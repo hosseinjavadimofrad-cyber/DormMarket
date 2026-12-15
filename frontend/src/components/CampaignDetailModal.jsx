@@ -22,6 +22,8 @@ import {
   formatPrice,
   extractDrfErrors,
   getCampaignStatusMeta,
+  getCategoryDefaultImage,
+  getCategoryMeta,
   isAdminUser,
   formatPersianDateTime,
 } from '../utils/helpers';
@@ -51,13 +53,23 @@ export default function CampaignDetailModal({
   const [actionLoading, setActionLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
 
+  const customImg = campaign.image_url || campaign.product_image_link;
+  const defaultCatImg = getCategoryDefaultImage(campaign.category);
+  const catMeta = getCategoryMeta(campaign.category);
+  const [imgFallbackLevel, setImgFallbackLevel] = useState(customImg ? 0 : 1);
+
   const status = campaign.status === 'active' ? 'open' : campaign.status;
   const statusMeta = getCampaignStatusMeta(status);
   const isLeader = Boolean(user && campaign.leader === user.id);
   const admin = isAdminUser(user);
   const myPart = campaign.my_participation;
   const currentStepIdx = ESCROW_STEPS.findIndex((s) => s.id === status);
-  const imageSrc = campaign.image_url || campaign.product_image_link;
+  const imageSrc =
+    imgFallbackLevel === 0 && customImg
+      ? customImg
+      : imgFallbackLevel <= 1
+      ? defaultCatImg
+      : null;
 
   const fetchComments = useCallback(async () => {
     setChatLoading(true);
@@ -189,11 +201,21 @@ export default function CampaignDetailModal({
         <div className="overflow-y-auto p-5 flex-1">
           {tab === 'details' ? (
             <div className="space-y-4">
-              {imageSrc && (
-                <div className="rounded-2xl overflow-hidden h-40 border border-slate-200 dark:border-slate-800">
-                  <img src={imageSrc} alt={campaign.product_name} className="w-full h-full object-cover" />
-                </div>
-              )}
+              <div className={`rounded-2xl overflow-hidden aspect-[16/9] border border-slate-200 dark:border-slate-800 bg-gradient-to-br ${catMeta.gradient}`}>
+                {imageSrc ? (
+                  <img
+                    src={imageSrc}
+                    alt={campaign.product_name}
+                    loading="lazy"
+                    onError={() => setImgFallbackLevel((lvl) => lvl + 1)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
+                    {catMeta.label}
+                  </div>
+                )}
+              </div>
 
               {/* نوار مراحل امانی (Escrow) */}
               {status === 'expired' ? (

@@ -389,7 +389,13 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
                 />
                 {imagePreviewUrl ? (
                   <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                    <img src={imagePreviewUrl} alt="پیش‌نمایش کالا" className="w-full h-44 object-cover" />
+                    <img
+                      src={imagePreviewUrl}
+                      alt="پیش‌نمایش کالا"
+                      loading="lazy"
+                      onError={handleClearImageFile}
+                      className="w-full h-44 object-cover"
+                    />
                     <div className="p-2.5 flex items-center justify-between text-xs bg-white/95 dark:bg-slate-900/95 border-t border-slate-100 dark:border-slate-800">
                       <span className="font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[70%]">
                         {imageFile?.name} ({Math.round((imageFile?.size || 0) / 1024).toLocaleString('fa-IR')} کیلوبایت)

@@ -50,12 +50,12 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.92, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.92, y: 16 }}
-          className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl"
+          className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto my-auto tracking-normal"
         >
           <div className="flex items-center justify-between mb-5">
             <div>
@@ -88,7 +88,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
                 <Minus className="w-5 h-5" />
               </button>
 
-              <span className="text-3xl font-black text-slate-900 dark:text-white w-14 text-center">
+              <span className="text-3xl font-black text-slate-900 dark:text-white w-14 text-center tabular-nums">
                 {shares.toLocaleString('fa-IR')}
               </span>
 
@@ -112,7 +112,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
           </div>
 
           {/* ماشین‌حساب و موجودی کیف پول */}
-          <div className="space-y-2 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 mb-4">
+          <div className="space-y-2 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 mb-4 tabular-nums">
             <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
               <span>موجودی کیف پول شما:</span>
               <span className={`font-bold ${hasEnoughBalance ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>

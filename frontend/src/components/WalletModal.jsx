@@ -72,11 +72,11 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
   const numericAmount = Number(amount || 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.92, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl"
+        className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto my-auto tracking-normal"
       >
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
@@ -100,11 +100,11 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-bl from-emerald-500 via-teal-600 to-indigo-700 p-5 text-white shadow-lg shadow-emerald-500/20 mb-5">
           <div className="absolute -left-10 -bottom-10 w-36 h-36 bg-white/10 rounded-full blur-2xl" />
           <div className="flex items-center justify-between mb-5 relative z-10">
-            <span className="text-xs font-bold tracking-wider uppercase opacity-90">DormMarket Pay</span>
+            <span className="text-xs font-bold uppercase opacity-90">DormMarket Pay</span>
             <CreditCard className="w-5 h-5 opacity-85" />
           </div>
           <p className="text-xs text-emerald-100 relative z-10">موجودی فعلی شما</p>
-          <p className="text-2xl font-black mt-0.5 relative z-10">
+          <p className="text-2xl font-black mt-0.5 relative z-10 tabular-nums">
             {formatPrice(user?.wallet_balance)} <span className="text-xs font-medium">تومان</span>
           </p>
           <div className="flex items-center justify-between mt-4 pt-3 border-t border-white/15 text-xs relative z-10">

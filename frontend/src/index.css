@@ -1,12 +1,32 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap');
+@theme {
+  --font-sans: 'Vazirmatn FD', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+}
 
 @layer base {
+  html,
   body {
-    font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
+    letter-spacing: 0;
   }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 ::-webkit-scrollbar {

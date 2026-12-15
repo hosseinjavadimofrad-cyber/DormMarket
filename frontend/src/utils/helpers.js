@@ -71,6 +71,46 @@ export const CAMPAIGN_STATUS_META = {
 export const getCampaignStatusMeta = (status) =>
   CAMPAIGN_STATUS_META[status] || CAMPAIGN_STATUS_META.open;
 
+export const CATEGORY_DEFAULT_IMAGES = {
+  food: '/images/cat-food.jpg',
+  cleaning: '/images/cat-cleaning.jpg',
+  stationery: '/images/cat-stationery.jpg',
+  other: '/images/cat-other.jpg',
+};
+
+export const CATEGORY_META = {
+  food: {
+    label: 'خوراکی و آشامیدنی',
+    shortLabel: 'خوراکی',
+    gradient: 'from-amber-100 via-orange-50 to-rose-100 dark:from-amber-950/60 dark:via-slate-900 dark:to-rose-950/40',
+    iconColor: 'text-amber-500 dark:text-amber-400',
+  },
+  cleaning: {
+    label: 'شوینده و بهداشتی',
+    shortLabel: 'شوینده',
+    gradient: 'from-sky-100 via-cyan-50 to-indigo-100 dark:from-sky-950/60 dark:via-slate-900 dark:to-indigo-950/40',
+    iconColor: 'text-sky-500 dark:text-sky-400',
+  },
+  stationery: {
+    label: 'لوازم‌التحریر',
+    shortLabel: 'لوازم‌التحریر',
+    gradient: 'from-emerald-100 via-teal-50 to-sky-100 dark:from-emerald-950/60 dark:via-slate-900 dark:to-teal-950/40',
+    iconColor: 'text-emerald-500 dark:text-emerald-400',
+  },
+  other: {
+    label: 'متفرقه و خوابگاهی',
+    shortLabel: 'متفرقه',
+    gradient: 'from-violet-100 via-indigo-50 to-fuchsia-100 dark:from-violet-950/60 dark:via-slate-900 dark:to-fuchsia-950/40',
+    iconColor: 'text-indigo-500 dark:text-indigo-400',
+  },
+};
+
+export const getCategoryDefaultImage = (category) =>
+  CATEGORY_DEFAULT_IMAGES[category] || CATEGORY_DEFAULT_IMAGES.other;
+
+export const getCategoryMeta = (category) =>
+  CATEGORY_META[category] || CATEGORY_META.other;
+
 export const WALLET_TX_META = {
   topup: {
     label: 'شارژ زرین‌پال',

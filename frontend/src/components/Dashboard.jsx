@@ -29,6 +29,7 @@ import {
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
+import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
 
 const TX_FILTERS = [
   { id: '', label: 'همه تراکنش‌ها' },
@@ -146,13 +147,7 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
   };
 
   if (loading) {
-    return (
-      <div className="max-w-6xl mx-auto px-4 py-12 grid gap-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-3xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
-        ))}
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
@@ -186,11 +181,11 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur-md px-5 py-3.5 rounded-2xl">
+        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur-md border border-white/20 px-5 py-3.5 rounded-2xl">
           <Wallet className="w-7 h-7 text-amber-300" />
           <div>
             <p className="text-xs text-indigo-100">موجودی کیف پول</p>
-            <p className="text-xl font-black">{formatPrice(user?.wallet_balance)} تومان</p>
+            <p className="text-xl font-black tabular-nums">{formatPrice(user?.wallet_balance)} تومان</p>
           </div>
           <button
             type="button"
@@ -247,8 +242,16 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
       {/* محتوای تب‌ها */}
       {subTab === 'created' ? (
         data.created_campaigns.length === 0 ? (
-          <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
-            هنوز هیچ کمپینی به عنوان سرگروه نساخته‌ای.
+          <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-500 flex items-center justify-center mb-4">
+              <Users className="w-8 h-8" />
+            </div>
+            <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+              هنوز هیچ باکسی به عنوان سرگروه نساخته‌ای!
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
+              می‌توانی از دکمه «ساخت باکس» یک خرید گروهی جدید ایجاد کنی و هزینه خرید عمده را با هم‌خوابگاهی‌ها شریک شوی.
+            </p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -368,8 +371,16 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
         )
       ) : subTab === 'participations' ? (
         data.my_participations.length === 0 ? (
-          <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
-            هنوز در هیچ کمپینی سهمی رزرو نکرده‌ای.
+          <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div className="w-16 h-16 rounded-2xl bg-violet-50 dark:bg-violet-950/50 text-violet-500 flex items-center justify-center mb-4">
+              <ShoppingBag className="w-8 h-8" />
+            </div>
+            <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+              هنوز در هیچ باکسی سهمی رزرو نکرده‌ای!
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
+              سری به ویترین بزن و از میان باکس‌های فعال خوابگاه، سهم دلخواهت را با قیمت عمده بردار.
+            </p>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
@@ -503,14 +514,18 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
           </div>
 
           {txLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-20 rounded-2xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
-              ))}
-            </div>
+            <TransactionListSkeleton />
           ) : transactions.length === 0 ? (
-            <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
-              هنوز هیچ تراکنشی در دفتر کل کیف پول شما ثبت نشده است.
+            <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-500 flex items-center justify-center mb-4">
+                <ReceiptText className="w-8 h-8" />
+              </div>
+              <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+                تراکنشی در این فیلتر ثبت نشده است
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
+                پس از اولین شارژ کیف پول، رزرو سهم یا تسویه سرگروهی، تمام جزئیات مالی با تاریخ شمسی در اینجا ثبت می‌شوند.
+              </p>
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -554,7 +569,7 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
                       </div>
                     </div>
 
-                    <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0">
+                    <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0 tabular-nums">
                       <p className={`text-base font-black ${meta.amountClass}`} dir="ltr">
                         {isCredit ? '+' : '-'}{formatPrice(tx.amount)} تومان
                       </p>

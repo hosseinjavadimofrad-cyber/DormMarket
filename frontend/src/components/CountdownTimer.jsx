@@ -54,7 +54,7 @@ export default function CountdownTimer({ deadline, status, compact = false }) {
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 border font-bold ${
+      className={`inline-flex items-center gap-1.5 border font-bold tabular-nums tracking-normal ${
         compact ? 'px-2.5 py-1 rounded-xl text-[11px]' : 'px-3 py-1.5 rounded-xl text-xs'
       } ${colorClass}`}
     >
