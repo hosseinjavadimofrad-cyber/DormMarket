@@ -1,8 +1,7 @@
 import { motion } from 'framer-motion';
 import { Package, Users, CheckCircle2, Clock, Flame, Eye, Trash2, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-
-const formatPrice = (num) => Number(num || 0).toLocaleString('fa-IR');
+import { formatPrice, isAdminUser } from '../utils/helpers';
 
 export default function CampaignCard({ campaign, onParticipate, onOpenDetail, onDelete }) {
   const { user } = useAuth();
@@ -13,7 +12,7 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
       : 0;
   const isCompleted = campaign.status === 'completed' || campaign.remaining_capacity === 0;
   const isAlmostFull = !isCompleted && percent >= 70;
-  const isLeader = user && campaign.leader === user.id;
+  const canDelete = Boolean(user && (campaign.leader === user.id || isAdminUser(user)));
 
   return (
     <motion.div
@@ -64,8 +63,8 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
             )}
           </div>
 
-          {/* دکمه حذف برای سرگروه */}
-          {isLeader && (
+          {/* دکمه حذف برای سرگروه یا مدیر */}
+          {canDelete && (
             <button
               onClick={(e) => {
                 e.stopPropagation();

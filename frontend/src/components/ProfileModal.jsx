@@ -4,6 +4,7 @@ import { X, User, Building2, DoorOpen, Phone, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { extractDrfErrors } from '../utils/helpers';
 
 export default function ProfileModal({ onClose }) {
   const { user, fetchProfile } = useAuth();
@@ -23,12 +24,18 @@ export default function ProfileModal({ onClose }) {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.patch('/accounts/me/', form);
+      await api.patch('/accounts/me/', {
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
+        dormitory_name: form.dormitory_name.trim(),
+        room_number: form.room_number.trim(),
+      });
       await fetchProfile();
       toast.success('اطلاعات پروفایل با موفقیت به‌روزرسانی شد!');
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'خطا در ذخیره تغییرات پروفایل.');
+      const { message } = extractDrfErrors(err, 'خطا در ذخیره تغییرات پروفایل.');
+      toast.error(message);
     } finally {
       setLoading(false);
     }

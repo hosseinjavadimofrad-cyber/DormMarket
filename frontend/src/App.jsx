@@ -1,9 +1,24 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Sparkles, TrendingDown, Package, CheckCircle2, Wallet, Layers, Plus } from 'lucide-react';
+import {
+  Search,
+  Sparkles,
+  TrendingDown,
+  Package,
+  CheckCircle2,
+  Wallet,
+  Layers,
+  Plus,
+  Clock,
+  Flame,
+  ArrowUpDown,
+  SlidersHorizontal,
+  RotateCcw,
+} from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
+import { formatPrice, isAdminUser } from './utils/helpers';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
 import CampaignCard from './components/CampaignCard';
@@ -20,10 +35,20 @@ const CATEGORIES = [
   { id: 'food', label: 'خوراکی', icon: '🍔' },
   { id: 'cleaning', label: 'شوینده', icon: '🧼' },
   { id: 'stationery', label: 'لوازم‌التحریر', icon: '✏️' },
-  { id: 'other', label: 'متفرقه', icon: '📦' }
+  { id: 'other', label: 'متفرقه', icon: '📦' },
 ];
 
-const formatPrice = (num) => Number(num || 0).toLocaleString('fa-IR');
+const STATUS_FILTERS = [
+  { id: '', label: 'همه وضعیت‌ها', icon: SlidersHorizontal },
+  { id: 'active', label: 'در حال عضوگیری', icon: Clock },
+  { id: 'completed', label: 'تکمیل‌شده', icon: CheckCircle2 },
+];
+
+const SORT_OPTIONS = [
+  { id: 'newest', label: 'جدیدترین', icon: Sparkles },
+  { id: 'cheapest', label: 'ارزان‌ترین', icon: TrendingDown },
+  { id: 'almost_full', label: 'نزدیک به تکمیل', icon: Flame },
+];
 
 export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
@@ -33,8 +58,10 @@ export default function App() {
   const [loadingCampaigns, setLoadingCampaigns] = useState(false);
 
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [ordering, setOrdering] = useState('newest');
   const [search, setSearch] = useState('');
-  
+
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [detailCampaign, setDetailCampaign] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -54,37 +81,48 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // رصد پرداخت زرین‌پال
+  // رصد پرداخت زرین‌پال پس از اتمام بارگذاری احراز هویت
   useEffect(() => {
+    if (authLoading) return;
+
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('payment');
-    
+    if (!paymentStatus) return;
+
     if (paymentStatus === 'success') {
       const refId = params.get('ref_id');
-      toast.success(`کیف پول شارژ شد. کد پیگیری: ${refId}`, { duration: 6000 });
-      import('canvas-confetti').then((confetti) => confetti.default({ particleCount: 150, spread: 80, origin: { y: 0.6 } }));
+      toast.success(refId ? `کیف پول شارژ شد. کد پیگیری: ${refId}` : 'کیف پول شما با موفقیت شارژ شد.', {
+        duration: 6000,
+      });
+      import('canvas-confetti').then((confetti) =>
+        confetti.default({ particleCount: 150, spread: 80, origin: { y: 0.6 } })
+      );
       if (user) fetchProfile();
-      window.history.replaceState(null, '', window.location.pathname);
     } else if (paymentStatus === 'failed') {
       toast.error('پرداخت ناموفق بود یا لغو شد.', { duration: 5000 });
-      window.history.replaceState(null, '', window.location.pathname);
     } else if (paymentStatus === 'already_paid') {
       toast.error('این تراکنش قبلاً ثبت شده است.');
-      window.history.replaceState(null, '', window.location.pathname);
     }
-  }, [user, fetchProfile]);
 
-  // دریافت کمپین‌ها
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [authLoading, user, fetchProfile]);
+
+  // دریافت کمپین‌ها با فیلتر دسته‌بندی، وضعیت، مرتب‌سازی و جستجو
   const fetchCampaigns = useCallback(async () => {
     if (!user) return;
     setLoadingCampaigns(true);
     try {
-      const { data } = await api.get('/campaigns/', { params: { category: categoryFilter, search } });
+      const params = { ordering };
+      if (categoryFilter) params.category = categoryFilter;
+      if (statusFilter) params.status = statusFilter;
+      if (search.trim()) params.search = search.trim();
+
+      const { data } = await api.get('/campaigns/', { params });
       setCampaigns(data);
     } catch {} finally {
       setLoadingCampaigns(false);
     }
-  }, [user, categoryFilter, search]);
+  }, [user, categoryFilter, statusFilter, ordering, search]);
 
   useEffect(() => {
     const timer = setTimeout(fetchCampaigns, 250);
@@ -97,7 +135,18 @@ export default function App() {
       await api.delete(`/campaigns/${campaign.id}/`);
       toast.success('کمپین با موفقیت حذف شد.');
       await Promise.all([fetchCampaigns(), fetchProfile()]);
-    } catch (err) { toast.error(err.response?.data?.detail || 'خطا در حذف.'); }
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'خطا در حذف کمپین.');
+    }
+  };
+
+  const hasActiveFilters = Boolean(categoryFilter || statusFilter || ordering !== 'newest' || search.trim());
+
+  const resetFilters = () => {
+    setCategoryFilter('');
+    setStatusFilter('');
+    setOrdering('newest');
+    setSearch('');
   };
 
   if (authLoading) {
@@ -112,7 +161,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-hidden font-sans">
-      
+
       {/* هاله‌های نوری پس‌زمینه (Ambient Glow) */}
       <div className="fixed top-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-indigo-500/10 dark:bg-indigo-600/15 blur-[120px] pointer-events-none" />
       <div className="fixed bottom-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full bg-violet-500/10 dark:bg-violet-600/15 blur-[120px] pointer-events-none" />
@@ -133,13 +182,17 @@ export default function App() {
             setDarkMode={setDarkMode}
           />
 
-          {activeTab === 'admin' ? (
-            <AdminDashboard />
+          {activeTab === 'admin' && isAdminUser(user) ? (
+            <AdminDashboard onBackToExplore={() => setActiveTab('explore')} />
           ) : activeTab === 'dashboard' ? (
-            <Dashboard onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }} onOpenProfile={() => setShowProfileModal(true)} onDataChanged={fetchCampaigns} />
+            <Dashboard
+              onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
+              onOpenProfile={() => setShowProfileModal(true)}
+              onDataChanged={fetchCampaigns}
+            />
           ) : (
             <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 relative z-10">
-              
+
               {/* بنر اصلی و جذاب (Hero Section) */}
               <motion.section
                 initial={{ opacity: 0, y: 16 }}
@@ -148,7 +201,7 @@ export default function App() {
               >
                 <div className="absolute -left-20 -top-20 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute right-10 bottom-10 w-40 h-40 bg-black/10 rounded-full blur-2xl pointer-events-none" />
-                
+
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
                   <div className="max-w-2xl">
                     <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-bold mb-5 shadow-sm">
@@ -160,13 +213,13 @@ export default function App() {
                       <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-400">تا ۴۰٪ کمتر هزینه کن!</span>
                     </h2>
                     <p className="text-indigo-100/90 text-sm sm:text-base mt-4 leading-relaxed max-w-xl font-medium">
-                      در باکس‌های فعال سهم بردار یا یک کارتن جدید استارت بزن. به محض تکمیل ظرفیت، پول مستقیماً از کیف پولت کسر شده و خرید نهایی می‌شود.
+                      در باکس‌های فعال سهم بردار یا یک کارتن جدید استارت بزن. مبلغ سهم در لحظه رزرو از کیف پولت کسر می‌شود و در صورت لغو رزرو یا کمپین، فوراً به کیف پولت برمی‌گردد.
                     </p>
 
                     <div className="flex flex-wrap gap-3 mt-7">
                       <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-xs font-bold">
                         <Package className="w-4 h-4 text-sky-300" />
-                        <span>{activeCount.toLocaleString('fa-IR')} کارتن باز در این دسته</span>
+                        <span>{activeCount.toLocaleString('fa-IR')} کارتن باز در این نمایش</span>
                       </div>
                       <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-xs font-bold">
                         <TrendingDown className="w-4 h-4 text-emerald-300" />
@@ -194,11 +247,11 @@ export default function App() {
                 </div>
               </motion.section>
 
-              {/* نوار جستجو و دسته‌بندی‌های شیشه‌ای */}
-              <div className="flex flex-col lg:flex-row items-center justify-between gap-4 mb-8">
+              {/* نوار دسته‌بندی‌ها و جستجو */}
+              <div className="flex flex-col lg:flex-row items-center justify-between gap-4 mb-4">
                 {/* تب‌های دسته‌بندی */}
                 <div className="flex w-full lg:w-auto overflow-x-auto gap-2 pb-2 lg:pb-0 no-scrollbar">
-                  {CATEGORIES.map(cat => (
+                  {CATEGORIES.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => setCategoryFilter(cat.id)}
@@ -227,6 +280,72 @@ export default function App() {
                 </div>
               </div>
 
+              {/* نوار فیلتر وضعیت و مرتب‌سازی */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8">
+                {/* فیلتر وضعیت */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-400 dark:text-slate-500 ml-1.5">وضعیت:</span>
+                  {STATUS_FILTERS.map((st) => {
+                    const Icon = st.icon;
+                    const active = statusFilter === st.id;
+                    return (
+                      <button
+                        key={st.id || 'all'}
+                        type="button"
+                        onClick={() => setStatusFilter(st.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700 shadow-xs'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{st.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* مرتب‌سازی و ریست */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold text-slate-400 dark:text-slate-500 ml-1 inline-flex items-center gap-1">
+                    <ArrowUpDown className="w-3.5 h-3.5" />
+                    مرتب‌سازی:
+                  </span>
+                  {SORT_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const active = ordering === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setOrdering(opt.id)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          active
+                            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                            : 'bg-slate-100/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      title="پاک کردن فیلترها"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer mr-1"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>پاک‌سازی</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* گرید کمپین‌ها یا حالت خالی (Empty State) */}
               <AnimatePresence mode="wait">
                 {loadingCampaigns ? (
@@ -244,18 +363,29 @@ export default function App() {
                       <Layers className="w-10 h-10 text-slate-400 dark:text-slate-500" />
                     </div>
                     <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">
-                      هیچ کارتنی در این دسته باز نیست!
+                      هیچ کارتنی با این فیلترها پیدا نشد!
                     </h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
                       اگر محصول خاصی مد نظرت است، می‌توانی خودت به عنوان سرگروه یک کمپین جدید بسازی و لینک آن را در گروه خوابگاه بفرستی تا بقیه شریک شوند.
                     </p>
-                    <button
-                      onClick={() => setShowCreateModal(true)}
-                      className="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-500/30 flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
-                    >
-                      <Plus className="w-5 h-5" />
-                      من سرگروه می‌شوم
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      {hasActiveFilters && (
+                        <button
+                          onClick={resetFilters}
+                          className="px-5 py-3.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                          نمایش همه باکس‌ها
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setShowCreateModal(true)}
+                        className="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-lg shadow-indigo-500/30 flex items-center gap-2 transition-transform active:scale-95 cursor-pointer"
+                      >
+                        <Plus className="w-5 h-5" />
+                        من سرگروه می‌شوم
+                      </button>
+                    </div>
                   </motion.div>
                 ) : (
                   <motion.div key="grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -131,12 +131,7 @@ MAILERS = {
     },
 }
 AUTH_USER_MODEL = 'accounts.Student'
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
-    )
-}
+
 # تنظیمات امنیتی Django REST Framework
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
