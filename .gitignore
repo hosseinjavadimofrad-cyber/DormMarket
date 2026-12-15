@@ -1,0 +1,45 @@
+# Python / Django
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+$py.class
+*.egg-info/
+.Python
+.env
+.env.*
+!.env.example
+*.log
+local_settings.py
+staticfiles/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Note: db.sqlite3 is intentionally NOT ignored.
+
+# React / Vite / Node
+node_modules/
+dist/
+dist-ssr/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+
+# Operating System
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
