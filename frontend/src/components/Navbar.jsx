@@ -62,30 +62,36 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/75 dark:border-slate-800/80 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* لوگو */}
-          <div onClick={() => setActiveTab('explore')} className="flex items-center gap-2.5 cursor-pointer shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25">
-              <ShoppingBag className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={() => setActiveTab('explore')}
+            className="flex items-center gap-2.5 cursor-pointer shrink-0 text-right"
+          >
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-xs">
+              <ShoppingBag className="w-4.5 h-4.5" />
             </div>
             <div className="leading-tight">
-              <h1 className="font-extrabold text-base sm:text-lg bg-gradient-to-l from-indigo-600 to-violet-500 bg-clip-text text-transparent tracking-normal">
+              <span className="block font-black text-base text-slate-900 dark:text-white tracking-normal">
                 DormMarket
-              </h1>
-              <p className="text-[10px] font-medium text-slate-400 hidden sm:block">خرید گروهی خوابگاهی</p>
+              </span>
+              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 hidden sm:block">
+                خرید گروهی خوابگاه
+              </span>
             </div>
-          </div>
+          </button>
 
           {/* ناوبری اصلی (دسکتاپ و تبلت) */}
-          <nav className="hidden md:flex items-center bg-slate-100/90 dark:bg-slate-800/90 p-1 rounded-2xl gap-1 border border-slate-200/60 dark:border-slate-700/60">
+          <nav className="hidden md:flex items-center bg-slate-100/80 dark:bg-slate-800/70 p-1 rounded-xl gap-0.5 border border-slate-200/70 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setActiveTab('explore')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'explore'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               <Store className="w-3.5 h-3.5" />
@@ -95,10 +101,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setActiveTab('dashboard')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'dashboard'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
@@ -109,10 +115,10 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setActiveTab('admin')}
-                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'admin'
-                    ? 'bg-rose-500 text-white shadow-sm'
-                    : 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                    ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400'
                 }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -123,15 +129,26 @@ export default function Navbar({
 
           {/* ابزارهای کاربر */}
           <div className="flex items-center gap-1.5 sm:gap-2 relative">
-            {/* تغییر تم */}
+            {/* کیف پول */}
             <button
               type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-transparent dark:border-slate-700/80 transition-all active:scale-95 cursor-pointer"
+              onClick={onOpenWallet}
+              title="شارژ و مدیریت کیف پول"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-slate-200/70 dark:hover:bg-slate-700/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-bold text-xs transition-colors cursor-pointer tabular-nums"
             >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>{formatPrice(user?.wallet_balance)}</span>
+              <span className="hidden lg:inline text-[10px] font-medium text-slate-500 dark:text-slate-400">تومان</span>
+            </button>
+
+            {/* دکمه ساخت کمپین (دسکتاپ) */}
+            <button
+              type="button"
+              onClick={onOpenCreate}
+              className="hidden md:flex px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white text-xs font-bold shadow-xs items-center gap-1.5 transition-colors active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>ساخت باکس</span>
             </button>
 
             {/* نوتیفیکیشن */}
@@ -141,20 +158,20 @@ export default function Navbar({
                 onClick={handleToggleNotifs}
                 title="اعلان‌ها"
                 aria-label="اعلان‌ها"
-                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer relative"
+                className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer relative"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full animate-bounce tabular-nums">
+                  <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full tabular-nums">
                     {unreadCount.toLocaleString('fa-IR')}
                   </span>
                 )}
               </button>
 
               {showNotifs && (
-                <div className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-2.5 max-h-80 overflow-y-auto z-50">
+                <div className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-80 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xl p-2.5 max-h-80 overflow-y-auto z-50">
                   <div className="flex items-center justify-between px-2 py-1.5 border-b border-slate-100 dark:border-slate-800 mb-1.5">
-                    <p className="text-xs font-extrabold text-slate-700 dark:text-slate-200">اعلان‌های شما</p>
+                    <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">اعلان‌های شما</p>
                     <span className="text-[10px] text-slate-400 tabular-nums">
                       {notifs.length.toLocaleString('fa-IR')} مورد
                     </span>
@@ -167,12 +184,12 @@ export default function Navbar({
                         key={n.id}
                         className={`p-3 rounded-xl mb-1.5 text-xs transition-colors ${
                           n.is_read
-                            ? 'bg-slate-50 dark:bg-slate-800/70'
-                            : 'bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-100 dark:border-indigo-800'
+                            ? 'bg-slate-50 dark:bg-slate-800/60'
+                            : 'bg-indigo-50/80 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/60'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-bold text-indigo-700 dark:text-indigo-300">{n.title}</p>
+                          <p className="font-bold text-slate-900 dark:text-slate-100">{n.title}</p>
                           <span className="text-[10px] text-slate-400 shrink-0 tabular-nums">
                             {formatPersianDateTime(n.created_at)}
                           </span>
@@ -185,26 +202,15 @@ export default function Navbar({
               )}
             </div>
 
-            {/* کیف پول */}
+            {/* تغییر تم */}
             <button
               type="button"
-              onClick={onOpenWallet}
-              title="شارژ و مدیریت کیف پول"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 font-extrabold text-xs transition-colors cursor-pointer tabular-nums"
+              onClick={() => setDarkMode(!darkMode)}
+              title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+              aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+              className="p-2 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-95 cursor-pointer"
             >
-              <Wallet className="w-4 h-4 shrink-0" />
-              <span>{formatPrice(user?.wallet_balance)}</span>
-              <span className="hidden lg:inline text-[10px] font-semibold opacity-80">تومان</span>
-            </button>
-
-            {/* دکمه ساخت کمپین (دسکتاپ) */}
-            <button
-              type="button"
-              onClick={onOpenCreate}
-              className="hidden md:flex px-3.5 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>ساخت باکس</span>
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
             {/* دکمه پروفایل (دسکتاپ) */}
@@ -212,12 +218,12 @@ export default function Navbar({
               type="button"
               onClick={onOpenProfile}
               title="ویرایش پروفایل دانشجو"
-              className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
             >
-              <div className="w-5 h-5 rounded-lg bg-gradient-to-tr from-indigo-500 to-violet-500 text-white flex items-center justify-center shrink-0">
-                <User className="w-3 h-3" />
+              <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <User className="w-3.5 h-3.5" />
               </div>
-              <span className="max-w-[90px] truncate">{user?.first_name || 'پروفایل'}</span>
+              <span className="max-w-[85px] truncate">{user?.first_name || 'پروفایل'}</span>
             </button>
 
             {/* خروج */}
@@ -226,7 +232,7 @@ export default function Navbar({
               onClick={logout}
               title="خروج از حساب"
               aria-label="خروج از حساب"
-              className="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -235,7 +241,7 @@ export default function Navbar({
       </header>
 
       {/* نوار ناوبری پایین صفحه اختصاصی موبایل */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl bg-white/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.06)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
         <div className="max-w-md mx-auto flex items-center justify-around gap-1">
           <button
             type="button"
@@ -266,7 +272,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenCreate}
-            className="flex flex-col items-center justify-center px-3.5 py-2 -mt-5 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/35 active:scale-95 transition-transform cursor-pointer"
+            className="flex flex-col items-center justify-center px-3.5 py-2.5 -mt-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/30 active:scale-95 transition-transform cursor-pointer"
             aria-label="ساخت باکس جدید"
           >
             <Plus className="w-5 h-5" />

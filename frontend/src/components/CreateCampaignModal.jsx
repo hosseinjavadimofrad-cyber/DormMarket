@@ -202,34 +202,43 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
   const livePrice = cap > 0 && price > 0 ? Math.floor(price / cap) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md overflow-y-auto font-sans">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto font-sans"
+    >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-2xl rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl relative my-auto max-h-[92vh] overflow-y-auto tracking-normal"
       >
         {/* هدر مودال */}
-        <div className="flex justify-between items-start mb-6 pb-4 border-b border-slate-100 dark:border-slate-800/80">
-          <div className="flex gap-4 items-center">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/40 flex items-center justify-center shadow-inner">
-              <Package className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+        <div className="px-6 py-4 flex justify-between items-center border-b border-slate-100 dark:border-slate-800">
+          <div className="flex gap-3 items-center">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 flex items-center justify-center">
+              <Package className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
             </div>
             <div>
-              <h3 className="text-xl font-black text-slate-900 dark:text-white">راه‌اندازی کمپین خرید عمده</h3>
-              <p className="text-xs font-medium text-slate-500 mt-1">فیلدهای ستاره‌دار الزامی هستند</p>
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">راه‌اندازی کمپین خرید عمده</h3>
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">فیلدهای ستاره‌دار الزامی هستند</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* فرم */}
-        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+        <form onSubmit={handleSubmit} className="p-6 space-y-5" noValidate>
 
           {/* ردیف اول: نام و دسته‌بندی */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -463,11 +472,11 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
           </div>
 
           {/* پیش‌نمایش قیمت */}
-          <div className="p-4 bg-indigo-50/80 dark:bg-indigo-900/30 border border-indigo-100 dark:border-indigo-800/80 rounded-2xl flex flex-wrap items-center justify-between gap-4">
-            <span className="text-sm font-bold text-indigo-800 dark:text-indigo-300">
+          <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-xl flex flex-wrap items-center justify-between gap-4">
+            <span className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
               پیش‌نمایش قیمت هر سهم:
             </span>
-            <span className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400">
+            <span className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
               {livePrice > 0 ? `${formatPrice(livePrice)} تومان` : '---'}
             </span>
           </div>
@@ -476,13 +485,13 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-60 text-white font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/30 transition-transform active:scale-[0.98] cursor-pointer"
+            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition-all active:scale-[0.98] cursor-pointer"
           >
-            <CheckCircle2 className="w-5 h-5" />
+            <CheckCircle2 className="w-4 h-4" />
             <span>{loading ? 'در حال انتشار اطلاعات...' : 'انتشار نهایی کمپین'}</span>
           </button>
         </form>
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

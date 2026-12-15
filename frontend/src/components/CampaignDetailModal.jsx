@@ -139,15 +139,24 @@ export default function CampaignDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+    >
       <motion.div
-        initial={{ opacity: 0, scale: 0.94 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl my-8 flex flex-col max-h-[88vh]"
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xl my-8 flex flex-col max-h-[88vh] tracking-normal"
       >
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 gap-2">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/70 dark:bg-slate-800/40 gap-2">
           <div className="min-w-0">
-            <h3 className="font-extrabold text-sm truncate">{campaign.product_name}</h3>
+            <h3 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{campaign.product_name}</h3>
             <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${statusMeta.softClass}`}>
               {statusMeta.label}
             </span>
@@ -158,10 +167,10 @@ export default function CampaignDetailModal({
                 type="button"
                 onClick={() => onToggleBookmark(campaign)}
                 title={campaign.is_bookmarked ? 'حذف از نشان‌شده‌ها' : 'نشان‌کردن باکس'}
-                className={`p-2 rounded-full transition-colors cursor-pointer ${
+                className={`p-2 rounded-xl transition-colors cursor-pointer ${
                   campaign.is_bookmarked
                     ? 'bg-rose-500 text-white'
-                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-500'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${campaign.is_bookmarked ? 'fill-white' : ''}`} />
@@ -170,7 +179,7 @@ export default function CampaignDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 bg-slate-200 dark:bg-slate-700 rounded-full cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+              className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -360,7 +369,7 @@ export default function CampaignDetailModal({
                   <button
                     type="button"
                     onClick={() => { onClose(); onParticipate(campaign); }}
-                    className="w-full py-3 bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold rounded-xl shadow-lg cursor-pointer transition-all"
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-xs cursor-pointer transition-colors"
                   >
                     رزرو سهم از این باکس
                   </button>
@@ -371,7 +380,7 @@ export default function CampaignDetailModal({
                     type="button"
                     disabled={actionLoading}
                     onClick={handleMarkReady}
-                    className="w-full py-3 bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
                     <Truck className="w-4 h-4" />
                     <span>{actionLoading ? 'در حال ثبت...' : 'کالا خریداری شد و آماده تحویل است'}</span>
@@ -383,10 +392,10 @@ export default function CampaignDetailModal({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => handleConfirmDelivery(false)}
-                    className="w-full py-3 bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>{actionLoading ? 'در حال تایید...' : 'سهمم را تحویل گرفتم ✅'}</span>
+                    <span>{actionLoading ? 'در حال تایید...' : 'سهمم را تحویل گرفتم'}</span>
                   </button>
                 )}
 
@@ -395,7 +404,7 @@ export default function CampaignDetailModal({
                     type="button"
                     disabled={actionLoading}
                     onClick={() => handleConfirmDelivery(true)}
-                    className="w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-700 dark:text-amber-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                    className="w-full py-2.5 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <ShieldCheck className="w-4 h-4" />
                     <span>تایید نهایی اضطراری و تسویه با سرگروه (ادمین)</span>
@@ -406,9 +415,9 @@ export default function CampaignDetailModal({
                   <button
                     type="button"
                     onClick={() => setShowRatingModal(true)}
-                    className="w-full py-3 bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
-                    <Star className="w-4 h-4 fill-white" />
+                    <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
                     <span>ثبت امتیاز اعتماد برای سرگروه</span>
                   </button>
                 )}
@@ -489,6 +498,6 @@ export default function CampaignDetailModal({
           onRated={() => onRefresh?.()}
         />
       )}
-    </div>
+    </motion.div>
   );
 }

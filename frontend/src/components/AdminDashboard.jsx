@@ -87,37 +87,37 @@ export default function AdminDashboard({ onBackToExplore }) {
       title: 'مجموع پول در گردش (کیف پول‌ها)',
       value: `${formatPrice(stats.total_wallet)} تومان`,
       icon: Wallet,
-      gradient: 'from-indigo-600 to-violet-600',
+      iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
     },
     {
       title: 'مجموع تراکنش‌های موفق بانکی',
       value: `${formatPrice(stats.total_transactions)} تومان`,
       icon: CreditCard,
-      gradient: 'from-emerald-600 to-teal-500',
+      iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
     },
     {
       title: 'تعداد کل دانشجویان ثبت‌نامی',
       value: `${formatPrice(stats.total_users)} نفر`,
       icon: Users,
-      gradient: 'from-violet-600 to-fuchsia-600',
+      iconStyle: 'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/70',
     },
     {
       title: 'باکس‌های در حال عضوگیری',
       value: `${formatPrice(stats.active_campaigns)} باکس`,
       icon: Package,
-      gradient: 'from-sky-600 to-blue-600',
+      iconStyle: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
     },
     {
       title: 'باکس‌های تکمیل‌شده و در جریان',
       value: `${formatPrice(stats.completed_campaigns)} باکس`,
       icon: TrendingUp,
-      gradient: 'from-amber-500 to-orange-500',
+      iconStyle: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
     },
     {
       title: 'باکس‌های تحویل و تسویه‌شده',
       value: `${formatPrice(stats.delivered_campaigns || 0)} باکس`,
       icon: CheckCircle,
-      gradient: 'from-teal-600 to-emerald-600',
+      iconStyle: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
     },
   ];
 
@@ -133,7 +133,7 @@ export default function AdminDashboard({ onBackToExplore }) {
         <button
           type="button"
           onClick={fetchStats}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs cursor-pointer transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           به‌روزرسانی آمار
@@ -145,14 +145,13 @@ export default function AdminDashboard({ onBackToExplore }) {
           return (
             <div
               key={card.title}
-              className={`relative overflow-hidden bg-gradient-to-br ${card.gradient} text-white p-6 rounded-3xl shadow-lg`}
+              className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors"
             >
-              <div className="absolute -left-6 -bottom-6 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none" />
-              <div className="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mb-4">
-                <Icon className="w-5 h-5 text-white" />
+              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-4 ${card.iconStyle}`}>
+                <Icon className="w-5 h-5" />
               </div>
-              <p className="text-xs font-semibold text-white/85">{card.title}</p>
-              <p className="text-2xl sm:text-3xl font-black mt-1.5 tabular-nums">{card.value}</p>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{card.title}</p>
+              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">{card.value}</p>
             </div>
           );
         })}

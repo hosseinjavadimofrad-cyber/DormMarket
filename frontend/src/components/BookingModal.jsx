@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { X, Plus, Minus, Sparkles, CheckCircle2, Wallet, AlertTriangle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
@@ -49,32 +49,41 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
   };
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.92, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.92, y: 16 }}
-          className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto my-auto tracking-normal"
-        >
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">رزرو سهم از باکس</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{campaign.product_name}</p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl max-h-[90vh] overflow-y-auto my-auto tracking-normal"
+      >
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">رزرو سهم از باکس</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{campaign.product_name}</p>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
+        <div className="p-6">
           {/* انتخابگر تعداد سهم */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 mb-4">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 mb-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">تعداد سهم درخواستی</span>
-              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold">
+              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">
                 حداکثر: {maxShares.toLocaleString('fa-IR')} عدد
               </span>
             </div>
@@ -83,9 +92,9 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               <button
                 type="button"
                 onClick={() => setShares((s) => Math.max(1, s - 1))}
-                className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer"
               >
-                <Minus className="w-5 h-5" />
+                <Minus className="w-4 h-4" />
               </button>
 
               <span className="text-3xl font-black text-slate-900 dark:text-white w-14 text-center tabular-nums">
@@ -95,9 +104,9 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               <button
                 type="button"
                 onClick={() => setShares((s) => Math.min(maxShares, s + 1))}
-                className="w-11 h-11 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer"
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="w-4 h-4" />
               </button>
             </div>
 
@@ -112,16 +121,16 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
           </div>
 
           {/* ماشین‌حساب و موجودی کیف پول */}
-          <div className="space-y-2 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 mb-4 tabular-nums">
+          <div className="space-y-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 mb-5 tabular-nums">
             <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
               <span>موجودی کیف پول شما:</span>
               <span className={`font-bold ${hasEnoughBalance ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
                 {formatPrice(walletBalance)} تومان
               </span>
             </div>
-            <div className="flex justify-between text-sm font-black text-indigo-700 dark:text-indigo-300 pt-2 border-t border-indigo-200/60 dark:border-indigo-800/50">
+            <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200/70 dark:border-slate-700">
               <span>مبلغ قابل پرداخت:</span>
-              <span>{formatPrice(totalCost)} تومان</span>
+              <span className="text-indigo-600 dark:text-indigo-400">{formatPrice(totalCost)} تومان</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
               <Sparkles className="w-3.5 h-3.5" />
@@ -131,14 +140,14 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
 
           {!hasEnoughBalance ? (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-semibold">
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-semibold tabular-nums">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>برای رزرو این تعداد سهم، به {formatPrice(shortage)} تومان شارژ بیشتر نیاز داری.</span>
+                <span>برای رزرو این تعداد سهم، به {formatPrice(shortage)} تومان شارژ بیشتر نیاز دارید.</span>
               </div>
               <button
                 type="button"
                 onClick={() => onNeedTopUp(Math.ceil(shortage / 10000) * 10000)}
-                className="w-full py-3 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 cursor-pointer"
+                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 dark:hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer tabular-nums"
               >
                 <Wallet className="w-4 h-4" />
                 <span>شارژ سریع کیف پول ({formatPrice(Math.ceil(shortage / 10000) * 10000)} تومان)</span>
@@ -146,16 +155,17 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
             </div>
           ) : (
             <button
+              type="button"
               disabled={loading}
               onClick={handleConfirm}
-              className="w-full py-3 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/25 active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'در حال پرداخت و ثبت...' : 'پرداخت از کیف پول و رزرو سهم'}</span>
             </button>
           )}
-        </motion.div>
-      </div>
-    </AnimatePresence>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

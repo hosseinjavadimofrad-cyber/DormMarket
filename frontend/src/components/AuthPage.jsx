@@ -163,9 +163,9 @@ export default function AuthPage({ darkMode, setDarkMode }) {
       )}
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-5xl z-10 grid lg:grid-cols-12 rounded-[2.25rem] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-indigo-500/10 border border-slate-200/80 dark:border-slate-800 overflow-hidden"
+        className="w-full max-w-5xl z-10 grid lg:grid-cols-12 rounded-2xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden"
       >
         {/* ستون بصری (دسکتاپ) */}
         <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-10 text-white overflow-hidden bg-gradient-to-br from-indigo-700 via-violet-700 to-slate-900">
@@ -430,7 +430,7 @@ export default function AuthPage({ darkMode, setDarkMode }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 mt-4 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 transition-all active:scale-[0.98] cursor-pointer flex justify-center items-center gap-2"
+              className="w-full py-3.5 mt-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-sm shadow-xs transition-all active:scale-[0.98] cursor-pointer flex justify-center items-center gap-2"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

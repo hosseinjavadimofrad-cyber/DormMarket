@@ -38,33 +38,51 @@ export const formatPersianDateTime = (isoString) => {
 export const CAMPAIGN_STATUS_META = {
   open: {
     label: 'در حال عضوگیری',
-    badgeClass: 'bg-indigo-600/90 text-white',
-    softClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+    dotClass: 'bg-indigo-500',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80',
+    softClass:
+      'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70',
   },
   active: {
     label: 'در حال عضوگیری',
-    badgeClass: 'bg-indigo-600/90 text-white',
-    softClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+    dotClass: 'bg-indigo-500',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80',
+    softClass:
+      'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70',
   },
   completed: {
     label: 'تکمیل ظرفیت',
-    badgeClass: 'bg-emerald-500/95 text-white',
-    softClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+    dotClass: 'bg-emerald-500',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80',
+    softClass:
+      'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70',
   },
   ready_for_pickup: {
     label: 'آماده تحویل',
-    badgeClass: 'bg-sky-500/95 text-white',
-    softClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+    dotClass: 'bg-sky-500',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/80',
+    softClass:
+      'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/70',
   },
   delivered: {
     label: 'تحویل و تسویه‌شده',
-    badgeClass: 'bg-teal-600/95 text-white',
-    softClass: 'bg-teal-100 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300',
+    dotClass: 'bg-teal-500',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-teal-700 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/80',
+    softClass:
+      'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70',
   },
   expired: {
     label: 'منقضی‌شده',
-    badgeClass: 'bg-slate-600/95 text-white',
-    softClass: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    dotClass: 'bg-slate-400',
+    badgeClass:
+      'bg-white/92 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700',
+    softClass:
+      'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700',
   },
 };
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
   ShoppingBag,
@@ -151,46 +151,46 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* کارت پروفایل و کیف پول */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-purple-700 p-6 sm:p-7 text-white shadow-xl shadow-indigo-500/20 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-7 text-white shadow-lg mb-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="relative z-10">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-black">
-              سلام {user?.first_name || 'دانشجو'} {user?.last_name} 👋
+            <h2 className="text-xl sm:text-2xl font-black">
+              سلام {user?.first_name || 'دانشجو'} {user?.last_name}
             </h2>
             <button
               type="button"
               onClick={onOpenProfile}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold backdrop-blur-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               ویرایش پروفایل
             </button>
             {user?.rating_count > 0 && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-extrabold backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold tabular-nums">
                 <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
                 امتیاز سرگروهی: {Number(user.rating_avg).toLocaleString('fa-IR')} ({formatPrice(user.rating_count)} نظر)
               </span>
             )}
           </div>
-          <p className="text-indigo-100 text-sm mt-1.5">
+          <p className="text-slate-300 text-xs sm:text-sm mt-2">
             {user?.dormitory_name
               ? `${user.dormitory_name} — اتاق ${user.room_number} • ${user.phone_number}`
               : user?.phone_number}
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/15 backdrop-blur-md border border-white/20 px-5 py-3.5 rounded-2xl">
-          <Wallet className="w-7 h-7 text-amber-300" />
+        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/8 border border-white/15 px-4 py-3 rounded-xl">
+          <Wallet className="w-6 h-6 text-emerald-400" />
           <div>
-            <p className="text-xs text-indigo-100">موجودی کیف پول</p>
-            <p className="text-xl font-black tabular-nums">{formatPrice(user?.wallet_balance)} تومان</p>
+            <p className="text-[11px] text-slate-300">موجودی کیف پول</p>
+            <p className="text-lg font-black tabular-nums">{formatPrice(user?.wallet_balance)} تومان</p>
           </div>
           <button
             type="button"
             onClick={onOpenWallet}
-            className="mr-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold shadow-md transition-all active:scale-95 cursor-pointer"
+            className="mr-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
           >
             + شارژ کیف پول
           </button>
@@ -202,36 +202,36 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
         <button
           type="button"
           onClick={() => setSubTab('created')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
             subTab === 'created'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>باکس‌های من (سرگروه) ({data.created_campaigns.length.toLocaleString('fa-IR')})</span>
+          <span className="tabular-nums">باکس‌های من ({data.created_campaigns.length.toLocaleString('fa-IR')})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setSubTab('participations')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
             subTab === 'participations'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
-          <span>سهام رزرو شده من ({data.my_participations.length.toLocaleString('fa-IR')})</span>
+          <span className="tabular-nums">سهام رزروشده من ({data.my_participations.length.toLocaleString('fa-IR')})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setSubTab('transactions')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
             subTab === 'transactions'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <ReceiptText className="w-4 h-4" />
@@ -261,9 +261,9 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
               return (
                 <motion.div
                   key={camp.id}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm"
+                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                     <div className="space-y-1">
@@ -396,9 +396,9 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
               return (
                 <motion.div
                   key={item.id}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4"
+                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col justify-between gap-4 shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -585,15 +585,18 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
         </div>
       )}
 
-      {ratingTarget && (
-        <RatingModal
-          campaignId={ratingTarget.campaignId}
-          campaignName={ratingTarget.campaignName}
-          leaderName={ratingTarget.leaderName}
-          onClose={() => setRatingTarget(null)}
-          onRated={refreshAll}
-        />
-      )}
+      <AnimatePresence>
+        {ratingTarget && (
+          <RatingModal
+            key="dashboard-rating-modal"
+            campaignId={ratingTarget.campaignId}
+            campaignName={ratingTarget.campaignName}
+            leaderName={ratingTarget.leaderName}
+            onClose={() => setRatingTarget(null)}
+            onRated={refreshAll}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
