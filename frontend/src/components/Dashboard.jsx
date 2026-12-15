@@ -5,24 +5,52 @@ import {
   ShoppingBag,
   Phone,
   CheckCircle2,
-  Clock,
   Wallet,
   Edit3,
   Trash2,
   RotateCcw,
   Building2,
+  ReceiptText,
+  Truck,
+  Star,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Clock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import {
+  formatPrice,
+  formatPersianDateTime,
+  getCampaignStatusMeta,
+  WALLET_TX_META,
+  extractDrfErrors,
+} from '../utils/helpers';
+import CountdownTimer from './CountdownTimer';
+import RatingModal from './RatingModal';
 
-const formatPrice = (num) => Number(num || 0).toLocaleString('fa-IR');
+const TX_FILTERS = [
+  { id: '', label: 'همه تراکنش‌ها' },
+  { id: 'topup', label: 'شارژ زرین‌پال' },
+  { id: 'reserve', label: 'رزرو سهم' },
+  { id: 'refund', label: 'بازگشت وجه' },
+  { id: 'payout', label: 'تسویه سرگروه' },
+];
 
-export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }) {
+export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpenProfile, onDataChanged }) {
   const { user, fetchProfile } = useAuth();
   const [data, setData] = useState({ created_campaigns: [], my_participations: [] });
+  const [transactions, setTransactions] = useState([]);
+  const [txTypeFilter, setTxTypeFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const [subTab, setSubTab] = useState('created');
+  const [txLoading, setTxLoading] = useState(false);
+  const [subTab, setSubTab] = useState(initialTab);
+  const [ratingTarget, setRatingTarget] = useState(null);
+
+  useEffect(() => {
+    setSubTab(initialTab);
+  }, [initialTab]);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -35,9 +63,37 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
     }
   }, []);
 
+  const fetchTransactions = useCallback(async () => {
+    setTxLoading(true);
+    try {
+      const params = txTypeFilter ? { type: txTypeFilter } : {};
+      const res = await api.get('/accounts/wallet/transactions/', { params });
+      setTransactions(res.data);
+    } catch {
+      toast.error('خطا در دریافت تاریخچه تراکنش‌ها');
+    } finally {
+      setTxLoading(false);
+    }
+  }, [txTypeFilter]);
+
   useEffect(() => {
     fetchDashboard();
   }, [fetchDashboard]);
+
+  useEffect(() => {
+    if (subTab === 'transactions') {
+      fetchTransactions();
+    }
+  }, [subTab, fetchTransactions]);
+
+  const refreshAll = async () => {
+    await Promise.all([
+      fetchDashboard(),
+      fetchProfile(),
+      subTab === 'transactions' ? fetchTransactions() : Promise.resolve(),
+    ]);
+    onDataChanged?.();
+  };
 
   const handleDeleteCampaign = async (camp) => {
     if (!window.confirm(`آیا از حذف کمپین «${camp.product_name}» مطمئنی؟\nمبلغ سهم تمام مشارکت‌کنندگان به کیف پولشان برمی‌گردد.`)) {
@@ -46,10 +102,20 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
     try {
       const res = await api.delete(`/campaigns/${camp.id}/`);
       toast.success(res.data?.detail || 'کمپین حذف شد.');
-      await Promise.all([fetchDashboard(), fetchProfile()]);
-      onDataChanged?.();
+      await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'خطا در حذف کمپین.');
+      toast.error(extractDrfErrors(err, 'خطا در حذف کمپین.').message);
+    }
+  };
+
+  const handleMarkReady = async (camp) => {
+    if (!window.confirm(`آیا کالای باکس «${camp.product_name}» خریداری شده و آماده تحویل به اعضاست؟`)) return;
+    try {
+      const res = await api.post(`/campaigns/${camp.id}/mark-ready/`);
+      toast.success(res.data?.detail || 'وضعیت به «آماده تحویل» تغییر یافت.');
+      await refreshAll();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در تغییر وضعیت باکس.').message);
     }
   };
 
@@ -60,10 +126,22 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
     try {
       const res = await api.delete(`/campaigns/participations/${item.id}/`);
       toast.success(res.data?.detail || 'رزرو لغو شد و مبلغ به کیف پول بازگشت.');
-      await Promise.all([fetchDashboard(), fetchProfile()]);
-      onDataChanged?.();
+      await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'خطا در لغو رزرو.');
+      toast.error(extractDrfErrors(err, 'خطا در لغو رزرو.').message);
+    }
+  };
+
+  const handleConfirmDelivery = async (item) => {
+    if (!window.confirm(`آیا سهم خود از باکس «${item.campaign_name}» را تحویل گرفته‌اید؟\nبا تایید همه اعضا، مبلغ به کیف پول سرگروه واریز می‌شود.`)) {
+      return;
+    }
+    try {
+      const res = await api.post(`/campaigns/${item.campaign}/confirm-delivery/`);
+      toast.success(res.data?.detail || 'دریافت سهم شما تایید شد.');
+      await refreshAll();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در تایید تحویل کالا.').message);
     }
   };
 
@@ -82,17 +160,24 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
       {/* کارت پروفایل و کیف پول */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-purple-700 p-6 sm:p-7 text-white shadow-xl shadow-indigo-500/20 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="relative z-10">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-black">
               سلام {user?.first_name || 'دانشجو'} {user?.last_name} 👋
             </h2>
             <button
+              type="button"
               onClick={onOpenProfile}
               className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold backdrop-blur-md transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               ویرایش پروفایل
             </button>
+            {user?.rating_count > 0 && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-extrabold backdrop-blur-md">
+                <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+                امتیاز سرگروهی: {Number(user.rating_avg).toLocaleString('fa-IR')} ({formatPrice(user.rating_count)} نظر)
+              </span>
+            )}
           </div>
           <p className="text-indigo-100 text-sm mt-1.5">
             {user?.dormitory_name
@@ -108,6 +193,7 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
             <p className="text-xl font-black">{formatPrice(user?.wallet_balance)} تومان</p>
           </div>
           <button
+            type="button"
             onClick={onOpenWallet}
             className="mr-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold shadow-md transition-all active:scale-95 cursor-pointer"
           >
@@ -119,6 +205,7 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
       {/* تب‌های داشبورد */}
       <div className="flex flex-wrap gap-2 mb-6">
         <button
+          type="button"
           onClick={() => setSubTab('created')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
             subTab === 'created'
@@ -127,10 +214,11 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>باکس‌های من (سرگروه) ({data.created_campaigns.length})</span>
+          <span>باکس‌های من (سرگروه) ({data.created_campaigns.length.toLocaleString('fa-IR')})</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setSubTab('participations')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
             subTab === 'participations'
@@ -139,7 +227,20 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
-          <span>سهام رزرو شده من ({data.my_participations.length})</span>
+          <span>سهام رزرو شده من ({data.my_participations.length.toLocaleString('fa-IR')})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('transactions')}
+          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all cursor-pointer ${
+            subTab === 'transactions'
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
+          }`}
+        >
+          <ReceiptText className="w-4 h-4" />
+          <span>تاریخچه تراکنش‌ها</span>
         </button>
       </div>
 
@@ -151,138 +252,332 @@ export default function Dashboard({ onOpenWallet, onOpenProfile, onDataChanged }
           </div>
         ) : (
           <div className="space-y-4">
-            {data.created_campaigns.map((camp) => (
-              <motion.div
-                key={camp.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-                  <div>
-                    <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                      {camp.product_name}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      ظرفیت کل: {camp.total_capacity} • باقی‌مانده: {camp.remaining_capacity} • قیمت واحد:{' '}
-                      {formatPrice(camp.unit_price)} تومان
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
-                        camp.status === 'completed'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
-                      }`}
-                    >
-                      {camp.status === 'completed' ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" /> تکمیل شده
-                        </>
-                      ) : (
-                        <>
-                          <Clock className="w-3.5 h-3.5" /> فعال
-                        </>
-                      )}
-                    </span>
-
-                    <button
-                      onClick={() => handleDeleteCampaign(camp)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      حذف کمپین
-                    </button>
-                  </div>
-                </div>
-
-                {/* لیست مشارکت‌کنندگان */}
-                <div className="mt-4">
-                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">
-                    لیست هم‌خوابگاهی‌های مشارکت‌کننده برای تحویل:
-                  </p>
-                  {camp.participants?.length > 0 ? (
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                      {camp.participants.map((p) => (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs"
-                        >
-                          <div>
-                            <p className="font-bold text-slate-800 dark:text-slate-100">{p.user_name}</p>
-                            {p.user_dorm && (
-                              <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                                <Building2 className="w-3 h-3" /> {p.user_dorm} (اتاق {p.user_room})
-                              </p>
-                            )}
-                            <p className="text-slate-500 flex items-center gap-1 mt-0.5" dir="ltr">
-                              <Phone className="w-3 h-3" /> {p.user_phone}
-                            </p>
-                          </div>
-                          <div className="text-left">
-                            <span className="px-2 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold">
-                              {p.reserved_shares} سهم
-                            </span>
-                            <p className="text-[11px] text-slate-500 mt-1">{formatPrice(p.total_cost)} ت</p>
-                          </div>
-                        </div>
-                      ))}
+            {data.created_campaigns.map((camp) => {
+              const status = camp.status === 'active' ? 'open' : camp.status;
+              const statusMeta = getCampaignStatusMeta(status);
+              return (
+                <motion.div
+                  key={camp.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div className="space-y-1">
+                      <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                        {camp.product_name}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        ظرفیت کل: {formatPrice(camp.total_capacity)} • باقی‌مانده: {formatPrice(camp.remaining_capacity)} • قیمت واحد:{' '}
+                        {formatPrice(camp.unit_price)} تومان
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {camp.deadline && <CountdownTimer deadline={camp.deadline} status={status} compact />}
+                        {status === 'ready_for_pickup' && (
+                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">
+                            تایید تحویل اعضا: {formatPrice(camp.received_count)} از {formatPrice(camp.active_participants_count)}
+                          </span>
+                        )}
+                        {status === 'delivered' && camp.is_settled && (
+                          <span className="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300">
+                            تسویه‌شده: {formatPrice(camp.settled_amount)} تومان ({formatPersianDateTime(camp.settled_at)})
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  ) : (
-                    <p className="text-xs text-slate-400">هنوز کسی در این باکس سهمی رزرو نکرده است.</p>
-                  )}
-                </div>
-              </motion.div>
-            ))}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${statusMeta.softClass}`}>
+                        {statusMeta.label}
+                      </span>
+
+                      {status === 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkReady(camp)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          خریداری شد (آماده تحویل)
+                        </button>
+                      )}
+
+                      {status === 'open' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCampaign(camp)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          حذف کمپین
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* لیست مشارکت‌کنندگان */}
+                  <div className="mt-4">
+                    <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">
+                      لیست هم‌خوابگاهی‌های مشارکت‌کننده برای تحویل:
+                    </p>
+                    {camp.participants?.length > 0 ? (
+                      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {camp.participants.map((p) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs"
+                          >
+                            <div>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-bold text-slate-800 dark:text-slate-100">{p.user_name}</p>
+                                {p.is_received && (
+                                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                                    <CheckCircle2 className="w-3 h-3" /> تحویل گرفت
+                                  </span>
+                                )}
+                              </div>
+                              {p.user_dorm && (
+                                <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                                  <Building2 className="w-3 h-3" /> {p.user_dorm}
+                                  {p.user_room ? ` (اتاق ${p.user_room})` : ''}
+                                </p>
+                              )}
+                              {p.user_phone && (
+                                <p className="text-slate-500 flex items-center gap-1 mt-0.5" dir="ltr">
+                                  <Phone className="w-3 h-3" /> {p.user_phone}
+                                </p>
+                              )}
+                            </div>
+                            <div className="text-left shrink-0">
+                              <span className="px-2 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold">
+                                {formatPrice(p.reserved_shares)} سهم
+                              </span>
+                              <p className="text-[11px] text-slate-500 mt-1">{formatPrice(p.total_cost)} ت</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">هنوز کسی در این باکس سهمی رزرو نکرده است.</p>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         )
-      ) : data.my_participations.length === 0 ? (
-        <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
-          هنوز در هیچ کمپینی سهمی رزرو نکرده‌ای.
-        </div>
-      ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {data.my_participations.map((item) => (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h4 className="font-extrabold text-slate-900 dark:text-white">{item.campaign_name}</h4>
-                  <p className="text-xs text-slate-500 mt-1">
-                    تعداد سهم رزرو شده:{' '}
-                    <strong className="text-indigo-600 dark:text-indigo-400">{item.reserved_shares} عدد</strong>
-                  </p>
-                  <p className="text-sm font-black text-slate-800 dark:text-slate-100 mt-2">
-                    مبلغ پرداختی: {formatPrice(item.total_cost)} تومان
-                  </p>
-                </div>
-                <span
-                  className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${
-                    item.campaign_status === 'completed'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                      : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                  }`}
-                >
-                  {item.campaign_status === 'completed' ? 'تکمیل شده' : 'در انتظار تکمیل'}
-                </span>
-              </div>
+      ) : subTab === 'participations' ? (
+        data.my_participations.length === 0 ? (
+          <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
+            هنوز در هیچ کمپینی سهمی رزرو نکرده‌ای.
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 gap-4">
+            {data.my_participations.map((item) => {
+              const status = item.campaign_status === 'active' ? 'open' : item.campaign_status;
+              const statusMeta = getCampaignStatusMeta(status);
+              const canRate =
+                status === 'delivered' &&
+                !item.is_refunded &&
+                item.campaign_leader_id !== user?.id &&
+                !item.has_rated;
 
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h4 className="font-extrabold text-slate-900 dark:text-white">{item.campaign_name}</h4>
+                      <p className="text-xs text-slate-500 mt-1">
+                        تعداد سهم رزرو شده:{' '}
+                        <strong className="text-indigo-600 dark:text-indigo-400">
+                          {formatPrice(item.reserved_shares)} عدد
+                        </strong>
+                      </p>
+                      <p className="text-sm font-black text-slate-800 dark:text-slate-100 mt-2">
+                        مبلغ پرداختی: {formatPrice(item.total_cost)} تومان
+                      </p>
+                      {item.is_refunded && (
+                        <p className="text-[11px] font-bold text-sky-600 dark:text-sky-400 mt-1">
+                          مبلغ این سفارش به کیف پول شما بازگردانده شد.
+                        </p>
+                      )}
+                    </div>
+                    <span className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold ${statusMeta.softClass}`}>
+                      {statusMeta.label}
+                    </span>
+                  </div>
+
+                  {/* اکشن متناسب با مرحله Escrow */}
+                  {status === 'open' && !item.is_refunded && (
+                    <button
+                      type="button"
+                      onClick={() => handleCancelParticipation(item)}
+                      className="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>لغو رزرو و بازگشت وجه به کیف پول</span>
+                    </button>
+                  )}
+
+                  {status === 'completed' && !item.is_refunded && (
+                    <div className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>ظرفیت تکمیل شد — در انتظار خرید توسط سرگروه</span>
+                    </div>
+                  )}
+
+                  {status === 'ready_for_pickup' && !item.is_refunded && (
+                    item.is_received ? (
+                      <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>دریافت سهم شما تایید شد (در انتظار تایید سایر اعضا)</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleConfirmDelivery(item)}
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>سهمم را تحویل گرفتم ✅</span>
+                      </button>
+                    )
+                  )}
+
+                  {status === 'delivered' && !item.is_refunded && (
+                    canRate ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRatingTarget({
+                            campaignId: item.campaign,
+                            campaignName: item.campaign_name,
+                            leaderName: item.campaign_leader_name,
+                          })
+                        }
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                      >
+                        <Star className="w-4 h-4 fill-white" />
+                        <span>ثبت امتیاز اعتماد برای سرگروه</span>
+                      </button>
+                    ) : item.has_rated ? (
+                      <div className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span>امتیاز شما برای این سرگروه ثبت شده است</span>
+                      </div>
+                    ) : (
+                      <div className="w-full py-2.5 px-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>تحویل و تسویه نهایی تکمیل شد</span>
+                      </div>
+                    )
+                  )}
+                </motion.div>
+              );
+            })}
+          </div>
+        )
+      ) : (
+        /* تب سوم: تاریخچه تراکنش‌های کیف پول (دفتر کل) */
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {TX_FILTERS.map((f) => (
               <button
-                onClick={() => handleCancelParticipation(item)}
-                className="w-full py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                key={f.id || 'all'}
+                type="button"
+                onClick={() => setTxTypeFilter(f.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  txTypeFilter === f.id
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>لغو رزرو و بازگشت وجه به کیف پول</span>
+                {f.label}
               </button>
-            </motion.div>
-          ))}
+            ))}
+          </div>
+
+          {txLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-20 rounded-2xl bg-slate-200/70 dark:bg-slate-800 animate-pulse" />
+              ))}
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="text-center py-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500">
+              هنوز هیچ تراکنشی در دفتر کل کیف پول شما ثبت نشده است.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {transactions.map((tx) => {
+                const meta = WALLET_TX_META[tx.transaction_type] || WALLET_TX_META.topup;
+                const isCredit = tx.direction === 'credit';
+                return (
+                  <motion.div
+                    key={tx.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          isCredit
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400'
+                            : 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                        }`}
+                      >
+                        {isCredit ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
+                      </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${meta.badgeClass}`}>
+                            {tx.transaction_type_display || meta.label}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-medium">
+                            {formatPersianDateTime(tx.created_at)}
+                          </span>
+                        </div>
+                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1.5">
+                          {tx.description}
+                        </p>
+                        {tx.reference_code && (
+                          <p className="text-[11px] text-slate-400 mt-0.5" dir="ltr">
+                            کد مرجع: {tx.reference_code}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0">
+                      <p className={`text-base font-black ${meta.amountClass}`} dir="ltr">
+                        {isCredit ? '+' : '-'}{formatPrice(tx.amount)} تومان
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        مانده پس از تراکنش: <strong className="text-slate-700 dark:text-slate-200">{formatPrice(tx.balance_after)}</strong> تومان
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
         </div>
+      )}
+
+      {ratingTarget && (
+        <RatingModal
+          campaignId={ratingTarget.campaignId}
+          campaignName={ratingTarget.campaignName}
+          leaderName={ratingTarget.leaderName}
+          onClose={() => setRatingTarget(null)}
+          onRated={refreshAll}
+        />
       )}
     </div>
   );

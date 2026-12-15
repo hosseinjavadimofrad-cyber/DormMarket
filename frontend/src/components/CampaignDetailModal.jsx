@@ -1,16 +1,63 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { X, Users, Send, Lock, Building2, Phone, ExternalLink } from 'lucide-react';
+import {
+  X,
+  Users,
+  Send,
+  Lock,
+  Building2,
+  Phone,
+  ExternalLink,
+  Heart,
+  Star,
+  Truck,
+  CheckCircle2,
+  ShieldCheck,
+  AlertCircle,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
-import { formatPrice, extractDrfErrors } from '../utils/helpers';
+import { useAuth } from '../context/AuthContext';
+import {
+  formatPrice,
+  extractDrfErrors,
+  getCampaignStatusMeta,
+  isAdminUser,
+  formatPersianDateTime,
+} from '../utils/helpers';
+import CountdownTimer from './CountdownTimer';
+import RatingModal from './RatingModal';
 
-export default function CampaignDetailModal({ campaign, onClose, onParticipate }) {
+const ESCROW_STEPS = [
+  { id: 'open', label: 'عضوگیری' },
+  { id: 'completed', label: 'تکمیل ظرفیت' },
+  { id: 'ready_for_pickup', label: 'آماده تحویل' },
+  { id: 'delivered', label: 'تحویل و تسویه' },
+];
+
+export default function CampaignDetailModal({
+  campaign,
+  onClose,
+  onParticipate,
+  onToggleBookmark,
+  onRefresh,
+}) {
+  const { user, fetchProfile } = useAuth();
   const [tab, setTab] = useState('details'); // details or chat
   const [comments, setComments] = useState([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatForbidden, setChatForbidden] = useState(false);
   const [newComment, setNewComment] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
+  const [showRatingModal, setShowRatingModal] = useState(false);
+
+  const status = campaign.status === 'active' ? 'open' : campaign.status;
+  const statusMeta = getCampaignStatusMeta(status);
+  const isLeader = Boolean(user && campaign.leader === user.id);
+  const admin = isAdminUser(user);
+  const myPart = campaign.my_participation;
+  const currentStepIdx = ESCROW_STEPS.findIndex((s) => s.id === status);
+  const imageSrc = campaign.image_url || campaign.product_image_link;
 
   const fetchComments = useCallback(async () => {
     setChatLoading(true);
@@ -46,22 +93,76 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
     }
   };
 
+  const handleMarkReady = async () => {
+    if (!window.confirm('آیا کالا خریداری شده و آماده تحویل به اعضا در خوابگاه است؟')) return;
+    setActionLoading(true);
+    try {
+      const { data } = await api.post(`/campaigns/${campaign.id}/mark-ready/`);
+      toast.success(data?.detail || 'وضعیت باکس به «آماده تحویل» تغییر یافت.');
+      await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در تغییر وضعیت باکس.').message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleConfirmDelivery = async (adminFinalize = false) => {
+    const promptMsg = adminFinalize
+      ? 'آیا تحویل نهایی این باکس را به‌عنوان مدیر تایید و مبلغ را به کیف پول سرگروه تسویه می‌کنید؟'
+      : 'آیا سهم خود را از سرگروه تحویل گرفته‌اید؟ پس از تایید همه اعضا، مبلغ به کیف پول سرگروه واریز می‌شود.';
+    if (!window.confirm(promptMsg)) return;
+    setActionLoading(true);
+    try {
+      const { data } = await api.post(`/campaigns/${campaign.id}/confirm-delivery/`, {
+        admin_finalize: adminFinalize,
+      });
+      toast.success(data?.detail || 'تحویل با موفقیت تایید شد.');
+      await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در تایید تحویل.').message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl my-8 flex flex-col max-h-[85vh]"
+        className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl my-8 flex flex-col max-h-[88vh]"
       >
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-          <h3 className="font-extrabold text-sm">{campaign.product_name}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 bg-slate-200 dark:bg-slate-700 rounded-full cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 gap-2">
+          <div className="min-w-0">
+            <h3 className="font-extrabold text-sm truncate">{campaign.product_name}</h3>
+            <span className={`inline-block mt-1 px-2 py-0.5 rounded-lg text-[10px] font-bold ${statusMeta.softClass}`}>
+              {statusMeta.label}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleBookmark && (
+              <button
+                type="button"
+                onClick={() => onToggleBookmark(campaign)}
+                title={campaign.is_bookmarked ? 'حذف از نشان‌شده‌ها' : 'نشان‌کردن باکس'}
+                className={`p-2 rounded-full transition-colors cursor-pointer ${
+                  campaign.is_bookmarked
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${campaign.is_bookmarked ? 'fill-white' : ''}`} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 bg-slate-200 dark:bg-slate-700 rounded-full cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex border-b border-slate-200 dark:border-slate-800">
@@ -72,7 +173,7 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
               tab === 'details' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
             }`}
           >
-            اطلاعات باکس
+            اطلاعات و چرخه تحویل
           </button>
           <button
             type="button"
@@ -88,19 +189,83 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
         <div className="overflow-y-auto p-5 flex-1">
           {tab === 'details' ? (
             <div className="space-y-4">
-              <div className="text-center p-4 bg-indigo-50 dark:bg-indigo-950/40 rounded-2xl">
+              {imageSrc && (
+                <div className="rounded-2xl overflow-hidden h-40 border border-slate-200 dark:border-slate-800">
+                  <img src={imageSrc} alt={campaign.product_name} className="w-full h-full object-cover" />
+                </div>
+              )}
+
+              {/* نوار مراحل امانی (Escrow) */}
+              {status === 'expired' ? (
+                <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                  <AlertCircle className="w-4 h-4 text-slate-500 shrink-0" />
+                  <span>مهلت تکمیل این باکس به پایان رسیده و مبالغ مشارکت‌کنندگان به کیف پولشان بازگشته است.</span>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <div className="grid grid-cols-4 gap-1.5 text-center">
+                    {ESCROW_STEPS.map((step, idx) => {
+                      const done = currentStepIdx >= idx;
+                      const current = currentStepIdx === idx;
+                      return (
+                        <div key={step.id} className="flex flex-col items-center gap-1">
+                          <div
+                            className={`w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center ${
+                              done
+                                ? 'bg-indigo-600 text-white shadow-sm'
+                                : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
+                            } ${current ? 'ring-4 ring-indigo-500/20' : ''}`}
+                          >
+                            {(idx + 1).toLocaleString('fa-IR')}
+                          </div>
+                          <span
+                            className={`text-[10px] font-bold leading-tight ${
+                              done ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-400'
+                            }`}
+                          >
+                            {step.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {status === 'ready_for_pickup' && (
+                    <p className="text-[11px] text-center text-sky-600 dark:text-sky-400 font-bold mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                      تایید دریافت اعضا: {formatPrice(campaign.received_count)} از {formatPrice(campaign.active_participants_count)} نفر
+                    </p>
+                  )}
+                  {status === 'delivered' && campaign.is_settled && (
+                    <p className="text-[11px] text-center text-teal-600 dark:text-teal-400 font-bold mt-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700">
+                      تسویه نهایی به مبلغ {formatPrice(campaign.settled_amount)} تومان در {formatPersianDateTime(campaign.settled_at)} انجام شد.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="text-center p-4 bg-indigo-50 dark:bg-indigo-950/40 rounded-2xl space-y-2">
                 <p className="text-xs text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
                 <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
                   {formatPrice(campaign.unit_price)} تومان
                 </p>
-                <p className="text-[11px] mt-2 font-bold bg-indigo-200/60 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 px-2.5 py-1 rounded-lg inline-block">
-                  باقی‌مانده: {formatPrice(campaign.remaining_capacity)} عدد از {formatPrice(campaign.total_capacity)}
-                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[11px] font-bold bg-indigo-200/60 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 px-2.5 py-1 rounded-lg">
+                    باقی‌مانده: {formatPrice(campaign.remaining_capacity)} از {formatPrice(campaign.total_capacity)}
+                  </span>
+                  {campaign.deadline && <CountdownTimer deadline={campaign.deadline} status={status} compact />}
+                </div>
               </div>
 
-              {/* اطلاعات سرگروه (موبایل و اتاق فقط برای اعضای همان باکس نمایش داده می‌شود) */}
+              {/* اطلاعات سرگروه */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs space-y-1.5">
-                <p className="font-bold text-slate-700 dark:text-slate-200">سرگروه: {campaign.leader_name}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-slate-700 dark:text-slate-200">سرگروه: {campaign.leader_name}</p>
+                  {campaign.leader_rating_avg !== null && campaign.leader_rating_avg !== undefined && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-extrabold text-[11px]">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      {Number(campaign.leader_rating_avg).toLocaleString('fa-IR')} از ۵ ({formatPrice(campaign.leader_rating_count)} نظر)
+                    </span>
+                  )}
+                </div>
                 {campaign.leader_dorm && (
                   <p className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-violet-500" />
@@ -129,6 +294,7 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
                 )}
               </div>
 
+              {/* مشارکت‌کنندگان */}
               <div>
                 <p className="text-xs font-bold mb-2 flex items-center gap-1">
                   <Users className="w-4 h-4 text-indigo-500" /> مشارکت‌کنندگان
@@ -136,16 +302,21 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
                 {campaign.participants?.length > 0 ? (
                   <div className="space-y-1.5">
                     {campaign.participants.map((p) => (
-                      <div key={p.id} className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                      <div key={p.id} className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold gap-2">
                         <div>
-                          <span>
-                            {p.user_name}{' '}
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span>{p.user_name}</span>
                             {p.user_dorm && (
                               <span className="text-[10px] text-slate-400">
                                 ({p.user_dorm}{p.user_room ? ` - اتاق ${p.user_room}` : ''})
                               </span>
                             )}
-                          </span>
+                            {p.is_received && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                                <CheckCircle2 className="w-3 h-3" /> تحویل شد
+                              </span>
+                            )}
+                          </div>
                           {p.user_phone && (
                             <p className="text-[10px] text-slate-400 mt-0.5" dir="ltr">{p.user_phone}</p>
                           )}
@@ -161,15 +332,65 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
                 )}
               </div>
 
-              {campaign.status === 'active' && (
-                <button
-                  type="button"
-                  onClick={() => { onClose(); onParticipate(campaign); }}
-                  className="w-full py-3 bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold rounded-xl shadow-lg mt-4 cursor-pointer transition-all"
-                >
-                  رزرو سهم از این باکس
-                </button>
-              )}
+              {/* دکمه‌های عملیاتی Escrow و رزرو */}
+              <div className="space-y-2 pt-2">
+                {status === 'open' && campaign.remaining_capacity > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { onClose(); onParticipate(campaign); }}
+                    className="w-full py-3 bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold rounded-xl shadow-lg cursor-pointer transition-all"
+                  >
+                    رزرو سهم از این باکس
+                  </button>
+                )}
+
+                {status === 'completed' && (isLeader || admin) && (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={handleMarkReady}
+                    className="w-full py-3 bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Truck className="w-4 h-4" />
+                    <span>{actionLoading ? 'در حال ثبت...' : 'کالا خریداری شد و آماده تحویل است'}</span>
+                  </button>
+                )}
+
+                {status === 'ready_for_pickup' && myPart && !myPart.is_received && (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => handleConfirmDelivery(false)}
+                    className="w-full py-3 bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-60 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>{actionLoading ? 'در حال تایید...' : 'سهمم را تحویل گرفتم ✅'}</span>
+                  </button>
+                )}
+
+                {status === 'ready_for_pickup' && admin && (
+                  <button
+                    type="button"
+                    disabled={actionLoading}
+                    onClick={() => handleConfirmDelivery(true)}
+                    className="w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-700 dark:text-amber-300 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>تایید نهایی اضطراری و تسویه با سرگروه (ادمین)</span>
+                  </button>
+                )}
+
+                {status === 'delivered' && myPart && !isLeader && !campaign.user_has_rated && (
+                  <button
+                    type="button"
+                    onClick={() => setShowRatingModal(true)}
+                    className="w-full py-3 bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
+                  >
+                    <Star className="w-4 h-4 fill-white" />
+                    <span>ثبت امتیاز اعتماد برای سرگروه</span>
+                  </button>
+                )}
+              </div>
             </div>
           ) : chatLoading ? (
             <div className="py-16 text-center text-xs text-slate-400 animate-pulse">در حال بارگذاری گفتگو...</div>
@@ -184,7 +405,7 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
               <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-5">
                 برای حفظ حریم خصوصی اعضا، گفتگوی هماهنگی تحویل فقط برای خریداران این باکس، سرگروه و مدیر قابل مشاهده است.
               </p>
-              {campaign.status === 'active' && (
+              {status === 'open' && campaign.remaining_capacity > 0 && (
                 <button
                   type="button"
                   onClick={() => { onClose(); onParticipate(campaign); }}
@@ -236,6 +457,16 @@ export default function CampaignDetailModal({ campaign, onClose, onParticipate }
           )}
         </div>
       </motion.div>
+
+      {showRatingModal && (
+        <RatingModal
+          campaignId={campaign.id}
+          campaignName={campaign.product_name}
+          leaderName={campaign.leader_name}
+          onClose={() => setShowRatingModal(false)}
+          onRated={() => onRefresh?.()}
+        />
+      )}
     </div>
   );
 }

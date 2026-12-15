@@ -5,8 +5,8 @@ from rest_framework import generics, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
-from .models import Student, PaymentTransaction
-from .serializers import RegisterSerializer, StudentProfileSerializer
+from .models import Student, PaymentTransaction, WalletTransaction
+from .serializers import RegisterSerializer, StudentProfileSerializer, WalletTransactionSerializer
 
 # تنظیمات درگاه آزمایشی زرین‌پال
 MERCHANT = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'  # در حالت سندباکس اهمیتی ندارد
@@ -158,4 +158,26 @@ class WalletTopUpVerifyView(APIView):
             user.wallet_balance += locked_payment.amount
             user.save(update_fields=['wallet_balance'])
 
+            WalletTransaction.objects.create(
+                user=user,
+                transaction_type='topup',
+                direction='credit',
+                amount=locked_payment.amount,
+                balance_after=user.wallet_balance,
+                description='شارژ کیف پول از طریق درگاه زرین‌پال',
+                reference_code=locked_payment.ref_id or ref_id or None,
+            )
+
         return HttpResponseRedirect(f"{frontend_redirect_url}success&ref_id={locked_payment.ref_id or ref_id}")
+
+
+class WalletTransactionListView(generics.ListAPIView):
+    serializer_class = WalletTransactionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = WalletTransaction.objects.filter(user=self.request.user)
+        tx_type = self.request.query_params.get('type')
+        if tx_type in {'topup', 'reserve', 'refund', 'payout'}:
+            queryset = queryset.filter(transaction_type=tx_type)
+        return queryset[:100]

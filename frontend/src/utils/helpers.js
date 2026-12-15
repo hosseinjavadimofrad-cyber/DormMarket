@@ -18,6 +18,82 @@ export const formatNumericDisplay = (numericString) => {
 
 export const isAdminUser = (user) => Boolean(user && (user.is_staff || user.is_superuser));
 
+export const formatPersianDateTime = (isoString) => {
+  if (!isoString) return '---';
+  try {
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return '---';
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return new Date(isoString).toLocaleString('fa-IR');
+  }
+};
+
+export const CAMPAIGN_STATUS_META = {
+  open: {
+    label: 'در حال عضوگیری',
+    badgeClass: 'bg-indigo-600/90 text-white',
+    softClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+  },
+  active: {
+    label: 'در حال عضوگیری',
+    badgeClass: 'bg-indigo-600/90 text-white',
+    softClass: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+  },
+  completed: {
+    label: 'تکمیل ظرفیت',
+    badgeClass: 'bg-emerald-500/95 text-white',
+    softClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+  },
+  ready_for_pickup: {
+    label: 'آماده تحویل',
+    badgeClass: 'bg-sky-500/95 text-white',
+    softClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300',
+  },
+  delivered: {
+    label: 'تحویل و تسویه‌شده',
+    badgeClass: 'bg-teal-600/95 text-white',
+    softClass: 'bg-teal-100 text-teal-700 dark:bg-teal-950/70 dark:text-teal-300',
+  },
+  expired: {
+    label: 'منقضی‌شده',
+    badgeClass: 'bg-slate-600/95 text-white',
+    softClass: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  },
+};
+
+export const getCampaignStatusMeta = (status) =>
+  CAMPAIGN_STATUS_META[status] || CAMPAIGN_STATUS_META.open;
+
+export const WALLET_TX_META = {
+  topup: {
+    label: 'شارژ زرین‌پال',
+    badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+    amountClass: 'text-emerald-600 dark:text-emerald-400',
+  },
+  reserve: {
+    label: 'رزرو سهم باکس',
+    badgeClass: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800',
+    amountClass: 'text-rose-600 dark:text-rose-400',
+  },
+  refund: {
+    label: 'بازگشت وجه',
+    badgeClass: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800',
+    amountClass: 'text-sky-600 dark:text-sky-400',
+  },
+  payout: {
+    label: 'تسویه سرگروه',
+    badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+    amountClass: 'text-amber-600 dark:text-amber-400',
+  },
+};
+
 export const isValidHttpUrl = (value) => {
   if (!value || !value.trim()) return true;
   try {

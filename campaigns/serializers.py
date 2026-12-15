@@ -1,5 +1,12 @@
+from datetime import timedelta
+from PIL import Image, UnidentifiedImageError
+from django.db.models import Avg, Count
+from django.utils import timezone
 from rest_framework import serializers
-from .models import Campaign, Participation, Comment, Notification
+from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
+
+MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024  # 3MB
+ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 
 
 def _is_admin(user):
@@ -14,6 +21,11 @@ class ParticipationSerializer(serializers.ModelSerializer):
     user_room = serializers.SerializerMethodField()
     campaign_name = serializers.ReadOnlyField(source='campaign.product_name')
     campaign_status = serializers.ReadOnlyField(source='campaign.status')
+    campaign_status_display = serializers.CharField(source='campaign.get_status_display', read_only=True)
+    campaign_deadline = serializers.DateTimeField(source='campaign.deadline', read_only=True)
+    campaign_leader_id = serializers.IntegerField(source='campaign.leader_id', read_only=True)
+    campaign_leader_name = serializers.SerializerMethodField()
+    has_rated = serializers.SerializerMethodField()
 
     reserved_shares = serializers.IntegerField(
         min_value=1,
@@ -27,7 +39,7 @@ class ParticipationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Participation
         fields = '__all__'
-        read_only_fields = ['user', 'campaign', 'joined_at']
+        read_only_fields = ['user', 'campaign', 'is_received', 'received_at', 'is_refunded', 'joined_at']
 
     def _can_view_contact_details(self, obj):
         if 'can_view_contacts' in self.context:
@@ -39,7 +51,9 @@ class ParticipationSerializer(serializers.ModelSerializer):
             return False
         if _is_admin(user) or obj.user_id == user.id or obj.campaign.leader_id == user.id:
             return True
-        return Participation.objects.filter(campaign_id=obj.campaign_id, user_id=user.id).exists()
+        return Participation.objects.filter(
+            campaign_id=obj.campaign_id, user_id=user.id, is_refunded=False
+        ).exists()
 
     def get_user_name(self, obj):
         full = f"{obj.user.first_name} {obj.user.last_name}".strip()
@@ -51,14 +65,34 @@ class ParticipationSerializer(serializers.ModelSerializer):
     def get_user_room(self, obj):
         return obj.user.room_number if self._can_view_contact_details(obj) else None
 
+    def get_campaign_leader_name(self, obj):
+        leader = obj.campaign.leader
+        full = f"{leader.first_name} {leader.last_name}".strip()
+        return full or 'سرگروه'
+
+    def get_has_rated(self, obj):
+        rated_campaign_ids = self.context.get('rated_campaign_ids')
+        if rated_campaign_ids is not None:
+            return obj.campaign_id in rated_campaign_ids
+        return LeaderRating.objects.filter(campaign_id=obj.campaign_id, rater_id=obj.user_id).exists()
+
 
 class CampaignSerializer(serializers.ModelSerializer):
     leader_name = serializers.SerializerMethodField()
     leader_phone = serializers.SerializerMethodField()
     leader_dorm = serializers.ReadOnlyField(source='leader.dormitory_name')
     leader_room = serializers.SerializerMethodField()
+    leader_rating_avg = serializers.SerializerMethodField()
+    leader_rating_count = serializers.SerializerMethodField()
     participants = serializers.SerializerMethodField()
     is_member = serializers.SerializerMethodField()
+    is_bookmarked = serializers.SerializerMethodField()
+    user_has_rated = serializers.SerializerMethodField()
+    my_participation = serializers.SerializerMethodField()
+    received_count = serializers.SerializerMethodField()
+    active_participants_count = serializers.SerializerMethodField()
+    image_url = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
     unit_price = serializers.ReadOnlyField()
     remaining_capacity = serializers.ReadOnlyField()
 
@@ -93,6 +127,21 @@ class CampaignSerializer(serializers.ModelSerializer):
             'invalid': 'لینک تصویر کالا معتبر نیست؛ باید با http:// یا https:// شروع شود.',
         },
     )
+    product_image = serializers.ImageField(
+        required=False,
+        allow_null=True,
+        error_messages={
+            'invalid_image': 'فایل انتخاب‌شده یک تصویر معتبر نیست.',
+            'invalid': 'فایل تصویر نامعتبر است.',
+        },
+    )
+    deadline = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        error_messages={
+            'invalid': 'فرمت تاریخ مهلت زمانی معتبر نیست.',
+        },
+    )
     total_capacity = serializers.IntegerField(
         min_value=2,
         max_value=1000,
@@ -117,7 +166,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campaign
         fields = '__all__'
-        read_only_fields = ['leader', 'status', 'created_at']
+        read_only_fields = ['leader', 'status', 'is_settled', 'settled_at', 'settled_amount', 'created_at']
 
     def validate_product_name(self, value):
         cleaned = value.strip()
@@ -125,8 +174,33 @@ class CampaignSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('نام محصول باید حداقل ۲ کاراکتر باشد.')
         return cleaned
 
-    def _get_participations(self, obj):
-        return list(obj.participation_set.all())
+    def validate_product_image(self, value):
+        if not value:
+            return value
+        if value.size > MAX_IMAGE_SIZE_BYTES:
+            raise serializers.ValidationError('حجم تصویر نباید بیشتر از ۳ مگابایت باشد.')
+        try:
+            img = Image.open(value)
+            img.verify()
+            if img.format not in ALLOWED_IMAGE_FORMATS:
+                raise serializers.ValidationError('فرمت تصویر باید JPG، PNG یا WEBP باشد.')
+        except serializers.ValidationError:
+            raise
+        except (UnidentifiedImageError, OSError, ValueError):
+            raise serializers.ValidationError('فایل انتخاب‌شده یک تصویر معتبر نیست.')
+        finally:
+            if hasattr(value, 'seek'):
+                value.seek(0)
+        return value
+
+    def validate_deadline(self, value):
+        if value is not None and self.instance is None:
+            if value <= timezone.now() + timedelta(minutes=5):
+                raise serializers.ValidationError('مهلت زمانی باکس باید حداقل ۵ دقیقه بعد از زمان فعلی باشد.')
+        return value
+
+    def _get_active_participations(self, obj):
+        return [p for p in obj.participation_set.all() if not p.is_refunded]
 
     def _can_view_contact_details(self, obj):
         request = self.context.get('request')
@@ -135,10 +209,76 @@ class CampaignSerializer(serializers.ModelSerializer):
             return False
         if _is_admin(user) or obj.leader_id == user.id:
             return True
-        return any(p.user_id == user.id for p in self._get_participations(obj))
+        return any(p.user_id == user.id for p in self._get_active_participations(obj))
+
+    def _get_leader_rating_stats(self, obj):
+        ratings_map = self.context.get('leader_ratings_map')
+        if ratings_map is not None:
+            return ratings_map.get(obj.leader_id, (None, 0))
+        agg = LeaderRating.objects.filter(leader_id=obj.leader_id).aggregate(avg=Avg('score'), count=Count('id'))
+        return (round(agg['avg'], 1) if agg['avg'] is not None else None, agg['count'] or 0)
+
+    def get_leader_rating_avg(self, obj):
+        return self._get_leader_rating_stats(obj)[0]
+
+    def get_leader_rating_count(self, obj):
+        return self._get_leader_rating_stats(obj)[1]
 
     def get_is_member(self, obj):
         return self._can_view_contact_details(obj)
+
+    def get_is_bookmarked(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        bookmarked_ids = self.context.get('bookmarked_ids')
+        if bookmarked_ids is not None:
+            return obj.id in bookmarked_ids
+        return Bookmark.objects.filter(user_id=user.id, campaign_id=obj.id).exists()
+
+    def get_user_has_rated(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        rated_ids = self.context.get('rated_campaign_ids')
+        if rated_ids is not None:
+            return obj.id in rated_ids
+        return LeaderRating.objects.filter(campaign_id=obj.id, rater_id=user.id).exists()
+
+    def get_my_participation(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return None
+        for p in self._get_active_participations(obj):
+            if p.user_id == user.id:
+                return {
+                    'id': p.id,
+                    'reserved_shares': p.reserved_shares,
+                    'total_cost': p.total_cost,
+                    'is_received': p.is_received,
+                    'received_at': p.received_at,
+                }
+        return None
+
+    def get_received_count(self, obj):
+        return sum(1 for p in self._get_active_participations(obj) if p.is_received)
+
+    def get_active_participants_count(self, obj):
+        return len(self._get_active_participations(obj))
+
+    def get_image_url(self, obj):
+        if obj.product_image:
+            request = self.context.get('request')
+            try:
+                url = obj.product_image.url
+            except ValueError:
+                url = None
+            if url:
+                return request.build_absolute_uri(url) if request else url
+        return obj.product_image_link or None
 
     def get_leader_name(self, obj):
         full = f"{obj.leader.first_name} {obj.leader.last_name}".strip()
@@ -151,9 +291,39 @@ class CampaignSerializer(serializers.ModelSerializer):
         return obj.leader.room_number if self._can_view_contact_details(obj) else None
 
     def get_participants(self, obj):
-        participations = self._get_participations(obj)
+        participations = self._get_active_participations(obj)
         ctx = {**self.context, 'can_view_contacts': self._can_view_contact_details(obj)}
         return ParticipationSerializer(participations, many=True, context=ctx).data
+
+
+class LeaderRatingSerializer(serializers.ModelSerializer):
+    rater_name = serializers.SerializerMethodField()
+    score = serializers.IntegerField(
+        min_value=1,
+        max_value=5,
+        error_messages={
+            'required': 'انتخاب امتیاز بین ۱ تا ۵ الزامی است.',
+            'invalid': 'امتیاز باید یک عدد صحیح بین ۱ تا ۵ باشد.',
+            'min_value': 'حداقل امتیاز ۱ ستاره است.',
+            'max_value': 'حداکثر امتیاز ۵ ستاره است.',
+        },
+    )
+    comment = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=300,
+        error_messages={
+            'max_length': 'نظر کوتاه نباید بیشتر از ۳۰۰ کاراکتر باشد.',
+        },
+    )
+
+    class Meta:
+        model = LeaderRating
+        fields = ['id', 'score', 'comment', 'rater_name', 'created_at']
+
+    def get_rater_name(self, obj):
+        full = f"{obj.rater.first_name} {obj.rater.last_name}".strip()
+        return full or 'خریدار'
 
 
 class CommentSerializer(serializers.ModelSerializer):

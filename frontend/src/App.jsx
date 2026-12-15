@@ -15,6 +15,9 @@ import {
   ArrowUpDown,
   SlidersHorizontal,
   RotateCcw,
+  Heart,
+  Truck,
+  AlertCircle,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
@@ -40,8 +43,11 @@ const CATEGORIES = [
 
 const STATUS_FILTERS = [
   { id: '', label: 'همه وضعیت‌ها', icon: SlidersHorizontal },
-  { id: 'active', label: 'در حال عضوگیری', icon: Clock },
-  { id: 'completed', label: 'تکمیل‌شده', icon: CheckCircle2 },
+  { id: 'open', label: 'در حال عضوگیری', icon: Clock },
+  { id: 'completed', label: 'تکمیل ظرفیت', icon: CheckCircle2 },
+  { id: 'ready_for_pickup', label: 'آماده تحویل', icon: Truck },
+  { id: 'delivered', label: 'تحویل‌شده', icon: CheckCircle2 },
+  { id: 'expired', label: 'منقضی‌شده', icon: AlertCircle },
 ];
 
 const SORT_OPTIONS = [
@@ -54,11 +60,13 @@ export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
   const [activeTab, setActiveTab] = useState('explore');
+  const [dashboardInitialTab, setDashboardInitialTab] = useState('created');
   const [campaigns, setCampaigns] = useState([]);
   const [loadingCampaigns, setLoadingCampaigns] = useState(false);
 
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [ordering, setOrdering] = useState('newest');
   const [search, setSearch] = useState('');
 
@@ -107,7 +115,7 @@ export default function App() {
     window.history.replaceState(null, '', window.location.pathname);
   }, [authLoading, user, fetchProfile]);
 
-  // دریافت کمپین‌ها با فیلتر دسته‌بندی، وضعیت، مرتب‌سازی و جستجو
+  // دریافت کمپین‌ها با فیلتر دسته‌بندی، وضعیت، نشان‌شده‌ها، مرتب‌سازی و جستجو
   const fetchCampaigns = useCallback(async () => {
     if (!user) return;
     setLoadingCampaigns(true);
@@ -115,6 +123,7 @@ export default function App() {
       const params = { ordering };
       if (categoryFilter) params.category = categoryFilter;
       if (statusFilter) params.status = statusFilter;
+      if (bookmarkedOnly) params.bookmarked = 'true';
       if (search.trim()) params.search = search.trim();
 
       const { data } = await api.get('/campaigns/', { params });
@@ -122,7 +131,7 @@ export default function App() {
     } catch {} finally {
       setLoadingCampaigns(false);
     }
-  }, [user, categoryFilter, statusFilter, ordering, search]);
+  }, [user, categoryFilter, statusFilter, bookmarkedOnly, ordering, search]);
 
   useEffect(() => {
     const timer = setTimeout(fetchCampaigns, 250);
@@ -140,11 +149,45 @@ export default function App() {
     }
   };
 
-  const hasActiveFilters = Boolean(categoryFilter || statusFilter || ordering !== 'newest' || search.trim());
+  const handleToggleBookmark = async (campaign) => {
+    try {
+      const { data } = await api.post(`/campaigns/${campaign.id}/bookmark/`);
+      const nextBookmarked = Boolean(data?.bookmarked);
+      setCampaigns((prev) => {
+        if (bookmarkedOnly && !nextBookmarked) {
+          return prev.filter((c) => c.id !== campaign.id);
+        }
+        return prev.map((c) => (c.id === campaign.id ? { ...c, is_bookmarked: nextBookmarked } : c));
+      });
+      setDetailCampaign((prev) =>
+        prev && prev.id === campaign.id ? { ...prev, is_bookmarked: nextBookmarked } : prev
+      );
+      toast.success(data?.detail || (nextBookmarked ? 'به نشان‌شده‌ها اضافه شد.' : 'از نشان‌شده‌ها حذف شد.'));
+    } catch {
+      toast.error('خطا در تغییر وضعیت نشان‌کردن.');
+    }
+  };
+
+  const handleRefreshDetail = async (updatedCampaign) => {
+    await fetchCampaigns();
+    if (updatedCampaign) {
+      setDetailCampaign(updatedCampaign);
+    } else if (detailCampaign) {
+      try {
+        const { data } = await api.get(`/campaigns/${detailCampaign.id}/`);
+        setDetailCampaign(data);
+      } catch {}
+    }
+  };
+
+  const hasActiveFilters = Boolean(
+    categoryFilter || statusFilter || bookmarkedOnly || ordering !== 'newest' || search.trim()
+  );
 
   const resetFilters = () => {
     setCategoryFilter('');
     setStatusFilter('');
+    setBookmarkedOnly(false);
     setOrdering('newest');
     setSearch('');
   };
@@ -157,7 +200,7 @@ export default function App() {
     );
   }
 
-  const activeCount = campaigns.filter((c) => c.status === 'active').length;
+  const activeCount = campaigns.filter((c) => c.status === 'open' || c.status === 'active').length;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-hidden font-sans">
@@ -174,7 +217,10 @@ export default function App() {
         <>
           <Navbar
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
+            setActiveTab={(tab) => {
+              if (tab === 'dashboard') setDashboardInitialTab('created');
+              setActiveTab(tab);
+            }}
             onOpenCreate={() => setShowCreateModal(true)}
             onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
             onOpenProfile={() => setShowProfileModal(true)}
@@ -186,6 +232,7 @@ export default function App() {
             <AdminDashboard onBackToExplore={() => setActiveTab('explore')} />
           ) : activeTab === 'dashboard' ? (
             <Dashboard
+              initialTab={dashboardInitialTab}
               onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
               onOpenProfile={() => setShowProfileModal(true)}
               onDataChanged={fetchCampaigns}
@@ -213,7 +260,7 @@ export default function App() {
                       <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-400">تا ۴۰٪ کمتر هزینه کن!</span>
                     </h2>
                     <p className="text-indigo-100/90 text-sm sm:text-base mt-4 leading-relaxed max-w-xl font-medium">
-                      در باکس‌های فعال سهم بردار یا یک کارتن جدید استارت بزن. مبلغ سهم در لحظه رزرو از کیف پولت کسر می‌شود و در صورت لغو رزرو یا کمپین، فوراً به کیف پولت برمی‌گردد.
+                      در باکس‌های فعال سهم بردار یا یک کارتن جدید استارت بزن. مبلغ سهم در لحظه رزرو به‌صورت امانی از کیف پولت کسر شده و پس از تحویل کالا با سرگروه تسویه می‌شود.
                     </p>
 
                     <div className="flex flex-wrap gap-3 mt-7">
@@ -223,7 +270,7 @@ export default function App() {
                       </div>
                       <div className="flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-2xl text-xs font-bold">
                         <TrendingDown className="w-4 h-4 text-emerald-300" />
-                        <span>تضمین بازگشت فوری وجه</span>
+                        <span>تضمین امانی و بازگشت فوری وجه</span>
                       </div>
                     </div>
                   </div>
@@ -280,11 +327,24 @@ export default function App() {
                 </div>
               </div>
 
-              {/* نوار فیلتر وضعیت و مرتب‌سازی */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8">
-                {/* فیلتر وضعیت */}
+              {/* نوار فیلتر وضعیت، نشان‌شده‌ها و مرتب‌سازی */}
+              <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm mb-8">
+                {/* فیلتر وضعیت و نشان‌شده‌ها */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-400 dark:text-slate-500 ml-1.5">وضعیت:</span>
+                  <button
+                    type="button"
+                    onClick={() => setBookmarkedOnly((b) => !b)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                      bookmarkedOnly
+                        ? 'bg-rose-500 text-white border-rose-500 shadow-sm'
+                        : 'bg-rose-50/70 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-950/60'
+                    }`}
+                  >
+                    <Heart className={`w-3.5 h-3.5 ${bookmarkedOnly ? 'fill-white' : ''}`} />
+                    <span>نشان‌شده‌ها</span>
+                  </button>
+
+                  <span className="text-xs font-bold text-slate-400 dark:text-slate-500 mx-1">وضعیت:</span>
                   {STATUS_FILTERS.map((st) => {
                     const Icon = st.icon;
                     const active = statusFilter === st.id;
@@ -363,7 +423,7 @@ export default function App() {
                       <Layers className="w-10 h-10 text-slate-400 dark:text-slate-500" />
                     </div>
                     <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">
-                      هیچ کارتنی با این فیلترها پیدا نشد!
+                      {bookmarkedOnly ? 'هنوز هیچ باکسی را نشان نکرده‌اید!' : 'هیچ کارتنی با این فیلترها پیدا نشد!'}
                     </h3>
                     <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
                       اگر محصول خاصی مد نظرت است، می‌توانی خودت به عنوان سرگروه یک کمپین جدید بسازی و لینک آن را در گروه خوابگاه بفرستی تا بقیه شریک شوند.
@@ -396,6 +456,7 @@ export default function App() {
                         onParticipate={setSelectedCampaign}
                         onOpenDetail={setDetailCampaign}
                         onDelete={handleDeleteFromExplore}
+                        onToggleBookmark={handleToggleBookmark}
                       />
                     ))}
                   </motion.div>
@@ -405,10 +466,35 @@ export default function App() {
           )}
 
           {/* مودال‌ها */}
-          {detailCampaign && <CampaignDetailModal campaign={detailCampaign} onClose={() => setDetailCampaign(null)} onParticipate={setSelectedCampaign} />}
-          {selectedCampaign && <BookingModal campaign={selectedCampaign} onClose={() => setSelectedCampaign(null)} onSuccess={fetchCampaigns} onNeedTopUp={(amount) => { setSuggestedTopUp(amount); setShowWalletModal(true); }} />}
+          {detailCampaign && (
+            <CampaignDetailModal
+              campaign={detailCampaign}
+              onClose={() => setDetailCampaign(null)}
+              onParticipate={setSelectedCampaign}
+              onToggleBookmark={handleToggleBookmark}
+              onRefresh={handleRefreshDetail}
+            />
+          )}
+          {selectedCampaign && (
+            <BookingModal
+              campaign={selectedCampaign}
+              onClose={() => setSelectedCampaign(null)}
+              onSuccess={fetchCampaigns}
+              onNeedTopUp={(amount) => { setSuggestedTopUp(amount); setShowWalletModal(true); }}
+            />
+          )}
           {showCreateModal && <CreateCampaignModal onClose={() => setShowCreateModal(false)} onCreated={fetchCampaigns} />}
-          {showWalletModal && <WalletModal suggestedAmount={suggestedTopUp} onClose={() => setShowWalletModal(false)} />}
+          {showWalletModal && (
+            <WalletModal
+              suggestedAmount={suggestedTopUp}
+              onClose={() => setShowWalletModal(false)}
+              onOpenTransactions={() => {
+                setShowWalletModal(false);
+                setDashboardInitialTab('transactions');
+                setActiveTab('dashboard');
+              }}
+            />
+          )}
           {showProfileModal && <ProfileModal onClose={() => setShowProfileModal(false)} />}
         </>
       )}

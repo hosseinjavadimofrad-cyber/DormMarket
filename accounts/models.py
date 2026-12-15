@@ -43,3 +43,48 @@ class PaymentTransaction(models.Model):
 
     def __str__(self):
         return f"{self.user.phone_number} - {self.amount}T - {'Paid' if self.is_paid else 'Pending'}"
+
+
+class WalletTransaction(models.Model):
+    TYPE_CHOICES = [
+        ('topup', 'شارژ از درگاه زرین‌پال'),
+        ('reserve', 'رزرو سهم در باکس'),
+        ('refund', 'بازگشت وجه'),
+        ('payout', 'تسویه با سرگروه'),
+    ]
+    DIRECTION_CHOICES = [
+        ('credit', 'واریز'),
+        ('debit', 'برداشت'),
+    ]
+
+    user = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        related_name='wallet_transactions',
+        verbose_name='دانشجو',
+    )
+    transaction_type = models.CharField(
+        max_length=30,
+        choices=TYPE_CHOICES,
+        verbose_name='نوع تراکنش',
+    )
+    direction = models.CharField(
+        max_length=10,
+        choices=DIRECTION_CHOICES,
+        verbose_name='جهت تراکنش',
+    )
+    amount = models.PositiveIntegerField(verbose_name='مبلغ (تومان)')
+    balance_after = models.PositiveIntegerField(default=0, verbose_name='موجودی پس از تراکنش')
+    description = models.CharField(max_length=255, verbose_name='شرح تراکنش')
+    reference_code = models.CharField(max_length=100, null=True, blank=True, verbose_name='کد پیگیری / مرجع')
+    campaign_id = models.PositiveIntegerField(null=True, blank=True, verbose_name='شناسه باکس')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ثبت')
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'تراکنش کیف پول'
+        verbose_name_plural = 'تراکنش‌های کیف پول'
+
+    def __str__(self):
+        sign = '+' if self.direction == 'credit' else '-'
+        return f"{self.user.phone_number} | {sign}{self.amount}T | {self.get_transaction_type_display()}"

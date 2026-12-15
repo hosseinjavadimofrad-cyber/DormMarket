@@ -1,8 +1,9 @@
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Avg, Count
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from .models import Student
+from .models import Student, WalletTransaction
 
 
 PERSIAN_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
@@ -25,14 +26,20 @@ def translate_password_error(err):
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
+    rating_avg = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Student
         fields = [
             'id', 'phone_number', 'first_name', 'last_name',
             'dormitory_name', 'room_number', 'wallet_balance',
-            'is_staff', 'is_superuser',
+            'is_staff', 'is_superuser', 'rating_avg', 'rating_count',
         ]
-        read_only_fields = ['id', 'phone_number', 'wallet_balance', 'is_staff', 'is_superuser']
+        read_only_fields = [
+            'id', 'phone_number', 'wallet_balance',
+            'is_staff', 'is_superuser', 'rating_avg', 'rating_count',
+        ]
         extra_kwargs = {
             'first_name': {
                 'required': True,
@@ -55,6 +62,33 @@ class StudentProfileSerializer(serializers.ModelSerializer):
                 'error_messages': {'required': 'وارد کردن شماره اتاق الزامی است.', 'blank': 'شماره اتاق نمی‌تواند خالی باشد.'},
             },
         }
+
+    def _get_rating_stats(self, obj):
+        if not hasattr(obj, '_cached_rating_stats'):
+            agg = obj.received_ratings.aggregate(avg=Avg('score'), count=Count('id'))
+            obj._cached_rating_stats = (
+                round(agg['avg'], 1) if agg['avg'] is not None else None,
+                agg['count'] or 0,
+            )
+        return obj._cached_rating_stats
+
+    def get_rating_avg(self, obj):
+        return self._get_rating_stats(obj)[0]
+
+    def get_rating_count(self, obj):
+        return self._get_rating_stats(obj)[1]
+
+
+class WalletTransactionSerializer(serializers.ModelSerializer):
+    transaction_type_display = serializers.CharField(source='get_transaction_type_display', read_only=True)
+
+    class Meta:
+        model = WalletTransaction
+        fields = [
+            'id', 'transaction_type', 'transaction_type_display',
+            'direction', 'amount', 'balance_after',
+            'description', 'reference_code', 'campaign_id', 'created_at',
+        ]
 
 
 class RegisterSerializer(serializers.ModelSerializer):

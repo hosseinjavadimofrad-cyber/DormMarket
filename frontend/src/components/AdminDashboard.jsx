@@ -129,6 +129,11 @@ export default function AdminDashboard({ onBackToExplore }) {
           <p className="text-sm font-semibold opacity-90">باکس‌های موفق و تکمیل شده</p>
           <p className="text-3xl font-black mt-1">{formatPrice(stats.completed_campaigns)} باکس</p>
         </div>
+        <div className="bg-teal-600 text-white p-6 rounded-3xl shadow-lg">
+          <CheckCircle className="w-8 h-8 mb-3 opacity-80" />
+          <p className="text-sm font-semibold opacity-90">باکس‌های تحویل و تسویه‌شده</p>
+          <p className="text-3xl font-black mt-1">{formatPrice(stats.delivered_campaigns || 0)} باکس</p>
+        </div>
       </div>
     </div>
   );
