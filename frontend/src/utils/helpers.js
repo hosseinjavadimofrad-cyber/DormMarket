@@ -162,6 +162,158 @@ export const isValidHttpUrl = (value) => {
   }
 };
 
+export const STORE_BRANDS = {
+  digikala: {
+    id: 'digikala',
+    name: 'دیجی‌کالا',
+    domain: 'digikala.com',
+    baseUrl: 'https://www.digikala.com/search/?q=',
+    placeholder: 'https://www.digikala.com/product/dkp-...',
+    badgeClass:
+      'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80',
+    solidClass: 'bg-gradient-to-l from-rose-600 to-red-500 text-white shadow-sm shadow-rose-500/20',
+    outlineClass:
+      'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/40',
+    dotClass: 'bg-rose-500',
+  },
+  basalam: {
+    id: 'basalam',
+    name: 'باسلام',
+    domain: 'basalam.com',
+    baseUrl: 'https://basalam.com/s?q=',
+    placeholder: 'https://basalam.com/.../product/...',
+    badgeClass:
+      'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/80',
+    solidClass: 'bg-gradient-to-l from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/20',
+    outlineClass:
+      'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/80 hover:bg-orange-50 dark:hover:bg-orange-950/40',
+    dotClass: 'bg-orange-500',
+  },
+  torob: {
+    id: 'torob',
+    name: 'ترب',
+    domain: 'torob.com',
+    baseUrl: 'https://torob.com/search/?query=',
+    placeholder: 'https://torob.com/p/...',
+    badgeClass:
+      'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-200/80 dark:border-red-800/80',
+    solidClass: 'bg-gradient-to-l from-red-600 to-rose-600 text-white shadow-sm shadow-red-500/20',
+    outlineClass:
+      'bg-white dark:bg-slate-900 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/80 hover:bg-red-50 dark:hover:bg-red-950/40',
+    dotClass: 'bg-red-500',
+  },
+  snappmarket: {
+    id: 'snappmarket',
+    name: 'اسنپ‌مارکت',
+    domain: 'snapp.market',
+    baseUrl: 'https://snapp.market/search?query=',
+    placeholder: 'https://snapp.market/products/...',
+    badgeClass:
+      'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80',
+    solidClass: 'bg-gradient-to-l from-blue-600 to-cyan-500 text-white shadow-sm shadow-blue-500/20',
+    outlineClass:
+      'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/80 hover:bg-blue-50 dark:hover:bg-blue-950/40',
+    dotClass: 'bg-blue-500',
+  },
+  other: {
+    id: 'other',
+    name: 'فروشگاه مرجع',
+    domain: '',
+    baseUrl: '',
+    placeholder: 'https://...',
+    badgeClass:
+      'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80',
+    solidClass: 'bg-indigo-600 text-white',
+    outlineClass:
+      'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/40',
+    dotClass: 'bg-indigo-500',
+  },
+};
+
+export const STORE_BRAND_LIST = [
+  STORE_BRANDS.digikala,
+  STORE_BRANDS.basalam,
+  STORE_BRANDS.torob,
+  STORE_BRANDS.snappmarket,
+];
+
+export const parseStoreLinkMeta = (rawUrl) => {
+  if (!rawUrl || !String(rawUrl).trim()) {
+    return { store: null, cleanUrl: '', retailPrice: null };
+  }
+  try {
+    const parsed = new URL(String(rawUrl).trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { store: null, cleanUrl: '', retailPrice: null };
+    }
+    const host = parsed.hostname.toLowerCase();
+    let store = STORE_BRANDS.other;
+    if (host === 'digikala.com' || host.endsWith('.digikala.com')) {
+      store = STORE_BRANDS.digikala;
+    } else if (host === 'basalam.com' || host.endsWith('.basalam.com')) {
+      store = STORE_BRANDS.basalam;
+    } else if (host === 'torob.com' || host.endsWith('.torob.com')) {
+      store = STORE_BRANDS.torob;
+    } else if (
+      host === 'snapp.market' ||
+      host.endsWith('.snapp.market') ||
+      host === 'snappmarket.com' ||
+      host.endsWith('.snappmarket.com')
+    ) {
+      store = STORE_BRANDS.snappmarket;
+    }
+
+    let retailPrice = null;
+    if (parsed.hash) {
+      const hashMatch = parsed.hash.match(/dm_retail=(\d+)/);
+      if (hashMatch) {
+        const val = Number(hashMatch[1]);
+        if (val > 0 && val <= 500_000_000) {
+          retailPrice = val;
+        }
+      }
+    }
+
+    const cleanParsed = new URL(parsed.toString());
+    if (cleanParsed.hash && cleanParsed.hash.includes('dm_retail=')) {
+      cleanParsed.hash = '';
+    }
+
+    return {
+      store,
+      cleanUrl: cleanParsed.toString(),
+      retailPrice,
+    };
+  } catch {
+    return { store: null, cleanUrl: '', retailPrice: null };
+  }
+};
+
+export const attachRetailPriceToUrl = (rawUrl, retailPrice) => {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const numPrice = Number(retailPrice || 0);
+    if (numPrice >= 1000 && numPrice <= 500_000_000) {
+      parsed.hash = `dm_retail=${Math.round(numPrice)}`;
+    } else if (parsed.hash && parsed.hash.includes('dm_retail=')) {
+      parsed.hash = '';
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+};
+
+export const computeDiscountPercent = (unitPrice, retailPrice) => {
+  const unit = Number(unitPrice || 0);
+  const retail = Number(retailPrice || 0);
+  if (unit <= 0 || retail <= unit) return null;
+  const pct = Math.round(((retail - unit) / retail) * 100);
+  return pct >= 1 && pct <= 95 ? pct : null;
+};
+
 const ENGLISH_ERROR_MAP = [
   [/no active account found with the given credentials/i, 'شماره موبایل یا رمز عبور اشتباه است.'],
   [/this field is required/i, 'پر کردن این فیلد الزامی است.'],

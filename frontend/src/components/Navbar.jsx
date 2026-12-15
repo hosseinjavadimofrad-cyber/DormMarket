@@ -145,7 +145,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenCreate}
-              className="hidden md:flex px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white text-xs font-bold shadow-xs items-center gap-1.5 transition-colors active:scale-95 cursor-pointer"
+              className="hidden md:flex px-3.5 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-bold shadow-sm shadow-indigo-500/20 items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>ساخت باکس</span>

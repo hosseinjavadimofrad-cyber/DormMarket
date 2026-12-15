@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ShieldCheck,
   AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -26,9 +27,13 @@ import {
   getCategoryMeta,
   isAdminUser,
   formatPersianDateTime,
+  parseStoreLinkMeta,
+  computeDiscountPercent,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
+import ConfirmActionModal from './admin/ConfirmActionModal';
+import { StoreLogo } from './BrandLogos';
 
 const ESCROW_STEPS = [
   { id: 'open', label: 'عضوگیری' },
@@ -52,10 +57,13 @@ export default function CampaignDetailModal({
   const [newComment, setNewComment] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [showRatingModal, setShowRatingModal] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
 
   const customImg = campaign.image_url || campaign.product_image_link;
   const defaultCatImg = getCategoryDefaultImage(campaign.category);
   const catMeta = getCategoryMeta(campaign.category);
+  const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
+  const discountPct = computeDiscountPercent(campaign.unit_price, retailPrice);
   const [imgFallbackLevel, setImgFallbackLevel] = useState(customImg ? 0 : 1);
 
   const status = campaign.status === 'active' ? 'open' : campaign.status;
@@ -105,34 +113,47 @@ export default function CampaignDetailModal({
     }
   };
 
-  const handleMarkReady = async () => {
-    if (!window.confirm('آیا کالا خریداری شده و آماده تحویل به اعضا در خوابگاه است؟')) return;
-    setActionLoading(true);
-    try {
-      const { data } = await api.post(`/campaigns/${campaign.id}/mark-ready/`);
-      toast.success(data?.detail || 'وضعیت باکس به «آماده تحویل» تغییر یافت.');
-      await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
-    } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در تغییر وضعیت باکس.').message);
-    } finally {
-      setActionLoading(false);
-    }
+  const handleMarkReady = () => {
+    setConfirmState({
+      type: 'mark_ready',
+      tone: 'primary',
+      title: 'تایید خرید و آماده تحویل شدن کالا',
+      description: `آیا کالای باکس «${campaign.product_name}» خریداری شده و آماده تحویل به اعضا در خوابگاه است؟ پس از تایید، اعلان به تمام خریداران ارسال می‌شود.`,
+      confirmText: 'بله، آماده تحویل است',
+    });
   };
 
-  const handleConfirmDelivery = async (adminFinalize = false) => {
-    const promptMsg = adminFinalize
-      ? 'آیا تحویل نهایی این باکس را به‌عنوان مدیر تایید و مبلغ را به کیف پول سرگروه تسویه می‌کنید؟'
-      : 'آیا سهم خود را از سرگروه تحویل گرفته‌اید؟ پس از تایید همه اعضا، مبلغ به کیف پول سرگروه واریز می‌شود.';
-    if (!window.confirm(promptMsg)) return;
+  const handleConfirmDelivery = (adminFinalize = false) => {
+    setConfirmState({
+      type: 'confirm_delivery',
+      adminFinalize,
+      tone: adminFinalize ? 'warning' : 'success',
+      title: adminFinalize ? 'تایید اضطراری تحویل و تسویه امانی' : 'تایید دریافت سهم کالا',
+      description: adminFinalize
+        ? `آیا تحویل نهایی باکس «${campaign.product_name}» را به‌عنوان مدیر تایید و کل مبلغ جمع‌آوری‌شده را به کیف پول سرگروه (${campaign.leader_name}) واریز می‌کنید؟`
+        : `آیا سهم خود از باکس «${campaign.product_name}» را سالم تحویل گرفته‌اید؟ پس از تایید همه اعضا، مبلغ امانی با سرگروه تسویه می‌شود.`,
+      confirmText: adminFinalize ? 'تایید نهایی و تسویه' : 'تایید دریافت کالا',
+    });
+  };
+
+  const executeConfirmedAction = async () => {
+    if (!confirmState) return;
     setActionLoading(true);
     try {
-      const { data } = await api.post(`/campaigns/${campaign.id}/confirm-delivery/`, {
-        admin_finalize: adminFinalize,
-      });
-      toast.success(data?.detail || 'تحویل با موفقیت تایید شد.');
-      await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
+      if (confirmState.type === 'mark_ready') {
+        const { data } = await api.post(`/campaigns/${campaign.id}/mark-ready/`);
+        toast.success(data?.detail || 'وضعیت باکس به «آماده تحویل» تغییر یافت.');
+        await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
+      } else if (confirmState.type === 'confirm_delivery') {
+        const { data } = await api.post(`/campaigns/${campaign.id}/confirm-delivery/`, {
+          admin_finalize: Boolean(confirmState.adminFinalize),
+        });
+        toast.success(data?.detail || 'تحویل با موفقیت تایید شد.');
+        await Promise.all([onRefresh?.(data?.campaign), fetchProfile()]);
+      }
+      setConfirmState(null);
     } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در تایید تحویل.').message);
+      toast.error(extractDrfErrors(err, 'اجرای عملیات با خطا مواجه شد.').message);
     } finally {
       setActionLoading(false);
     }
@@ -273,18 +294,61 @@ export default function CampaignDetailModal({
                 </div>
               )}
 
-              <div className="text-center p-4 bg-indigo-50 dark:bg-indigo-950/40 rounded-2xl space-y-2">
-                <p className="text-xs text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
-                <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
-                  {formatPrice(campaign.unit_price)} تومان
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="text-center p-4 bg-gradient-to-br from-indigo-50 via-violet-50/60 to-indigo-50 dark:from-indigo-950/45 dark:via-slate-900 dark:to-violet-950/35 border border-indigo-200/70 dark:border-indigo-900/60 rounded-2xl space-y-2 tabular-nums">
+                <p className="text-xs text-slate-500 dark:text-slate-400">قیمت هر سهم در خرید گروهی</p>
+                <div className="flex flex-wrap items-baseline justify-center gap-2">
+                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                    {formatPrice(campaign.unit_price)} تومان
+                  </p>
+                  {retailPrice && discountPct && (
+                    <span className="text-xs font-bold text-slate-400 line-through">
+                      {formatPrice(retailPrice)} تومان
+                    </span>
+                  )}
+                </div>
+
+                {discountPct && (
+                  <div className="flex justify-center">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-black shadow-xs">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {formatPrice(discountPct)}٪ ارزان‌تر{store ? ` از ${store.name}` : ' از تک‌فروشی'} (صرفه‌جویی {formatPrice(retailPrice - campaign.unit_price)} تومان)
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
                   <span className="text-[11px] font-bold bg-indigo-200/60 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 px-2.5 py-1 rounded-lg">
                     باقی‌مانده: {formatPrice(campaign.remaining_capacity)} از {formatPrice(campaign.total_capacity)}
                   </span>
                   {campaign.deadline && <CountdownTimer deadline={campaign.deadline} status={status} compact />}
                 </div>
               </div>
+
+              {/* کارت مقایسه و اتصال مستقیم به فروشگاه مرجع */}
+              {store && cleanUrl && (
+                <div className={`p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 ${store.badgeClass}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <StoreLogo storeId={store.id} className="w-9 h-9 shrink-0 shadow-xs rounded-xl" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-black">مرجع قیمت: {store.name}</p>
+                      <p className="text-[11px] opacity-85">
+                        {retailPrice
+                          ? `قیمت تک‌فروشی ثبت‌شده: ${formatPrice(retailPrice)} تومان`
+                          : 'مقایسه مستقیم مشخصات و قیمت کالا در فروشگاه'}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={cleanUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-opacity hover:opacity-90 ${store.solidClass}`}
+                  >
+                    <span>بررسی در {store.name}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              )}
 
               {/* اطلاعات سرگروه */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs space-y-1.5">
@@ -311,17 +375,6 @@ export default function CampaignDetailModal({
                     <Phone className="w-3.5 h-3.5 text-emerald-500" />
                     <span>{campaign.leader_phone}</span>
                   </p>
-                )}
-                {campaign.product_link && (
-                  <a
-                    href={campaign.product_link}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-bold hover:underline pt-1"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    مشاهده لینک کالا در فروشگاه
-                  </a>
                 )}
               </div>
 
@@ -498,6 +551,17 @@ export default function CampaignDetailModal({
           onRated={() => onRefresh?.()}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        onClose={() => !actionLoading && setConfirmState(null)}
+        onConfirm={executeConfirmedAction}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmText={confirmState?.confirmText || 'تایید'}
+        tone={confirmState?.tone || 'primary'}
+        loading={actionLoading}
+      />
     </motion.div>
   );
 }

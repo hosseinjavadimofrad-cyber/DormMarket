@@ -1,4 +1,8 @@
 from datetime import datetime, time, timedelta
+from html import unescape
+import re
+from urllib.parse import urljoin, urlparse
+import requests
 from django.db import transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
@@ -761,4 +765,172 @@ class AdminCampaignListView(APIView):
         return Response({
             **meta,
             'results': CampaignSerializer(items, many=True, context=ctx).data,
+        })
+
+
+ALLOWED_PREVIEW_STORES = (
+    ('digikala', 'دیجی‌کالا', ('digikala.com',)),
+    ('basalam', 'باسلام', ('basalam.com',)),
+    ('torob', 'ترب', ('torob.com',)),
+    ('snappmarket', 'اسنپ‌مارکت', ('snapp.market', 'snappmarket.com')),
+)
+
+MAX_PREVIEW_HTML_BYTES = 262_144  # 256KB
+
+META_TAG_RE = re.compile(r'<meta\s+[^>]*>', re.IGNORECASE)
+ATTR_RE = re.compile(r'([a-zA-Z0-9_:-]+)\s*=\s*(?:"([^"]*)"|\'([^\']*)\')')
+TITLE_TAG_RE = re.compile(r'<title[^>]*>(.*?)</title>', re.IGNORECASE | re.DOTALL)
+JSONLD_PRICE_RE = re.compile(r'"price"\s*:\s*"?(\d{4,10})"?')
+
+
+def _match_allowed_store(hostname):
+    host = (hostname or '').lower().strip('.')
+    for store_id, store_label, domains in ALLOWED_PREVIEW_STORES:
+        for domain in domains:
+            if host == domain or host.endswith(f'.{domain}'):
+                return store_id, store_label
+    return None, None
+
+
+def _extract_og_metadata(html_text, base_url):
+    og_title = ''
+    og_image = ''
+    retail_price = None
+
+    for tag in META_TAG_RE.findall(html_text):
+        attrs = {}
+        for match in ATTR_RE.finditer(tag):
+            key = match.group(1).lower()
+            val = match.group(2) if match.group(2) is not None else match.group(3)
+            attrs[key] = unescape(val or '').strip()
+
+        prop = (attrs.get('property') or attrs.get('name') or '').lower()
+        content = attrs.get('content') or ''
+        if not prop or not content:
+            continue
+
+        if prop in ('og:title', 'twitter:title') and not og_title:
+            og_title = content
+        elif prop in ('og:image', 'twitter:image') and not og_image:
+            og_image = content
+        elif prop in ('product:price:amount', 'og:price:amount') and retail_price is None:
+            digits = re.sub(r'\D', '', content)
+            if digits:
+                val_int = int(digits)
+                if 1000 <= val_int <= 500_000_000:
+                    retail_price = val_int
+
+    if not og_title:
+        title_match = TITLE_TAG_RE.search(html_text)
+        if title_match:
+            og_title = unescape(re.sub(r'\s+', ' ', title_match.group(1))).strip()
+
+    if og_title:
+        og_title = re.sub(
+            r'\s*[\|\-–—]\s*(دیجی‌کالا|دیجی کالا|باسلام|ترب|اسنپ‌مارکت|اسنپ مارکت|Digikala|Basalam|Torob).*$',
+            '',
+            og_title,
+            flags=re.IGNORECASE,
+        ).strip()
+
+    if og_image:
+        og_image = urljoin(base_url, og_image)
+        img_parsed = urlparse(og_image)
+        if img_parsed.scheme not in ('http', 'https'):
+            og_image = ''
+
+    if retail_price is None:
+        price_match = JSONLD_PRICE_RE.search(html_text)
+        if price_match:
+            raw_price = int(price_match.group(1))
+            if 10_000 <= raw_price <= 500_000_000:
+                # دیجی‌کالا و برخی فروشگاه‌ها در JSON-LD قیمت را به ریال درج می‌کنند
+                if 'digikala.com' in base_url.lower() and raw_price >= 100_000 and raw_price % 10 == 0:
+                    raw_price = raw_price // 10
+                retail_price = raw_price
+
+    return og_title[:255], og_image, retail_price
+
+
+class PreviewProductLinkView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        raw_url = (request.data.get('url') or '').strip()
+        if not raw_url:
+            return Response({'detail': 'لطفاً لینک کالا را وارد کنید.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        parsed = urlparse(raw_url)
+        if parsed.scheme not in ('http', 'https') or not parsed.netloc or parsed.username or parsed.password:
+            return Response(
+                {'detail': 'لینک واردشده معتبر نیست؛ باید با http:// یا https:// شروع شود.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if parsed.port not in (None, 80, 443):
+            return Response({'detail': 'پورت لینک واردشده مجاز نیست.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        store_id, store_label = _match_allowed_store(parsed.hostname)
+        if not store_id:
+            return Response(
+                {'detail': 'استخراج خودکار فقط برای لینک‌های دیجی‌کالا، باسلام، ترب و اسنپ‌مارکت پشتیبانی می‌شود.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        clean_url = parsed._replace(fragment='').geturl()
+        headers = {
+            'User-Agent': (
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+            ),
+            'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'fa-IR,fa;q=0.9,en;q=0.7',
+        }
+
+        try:
+            with requests.get(clean_url, headers=headers, timeout=5, allow_redirects=True, stream=True) as resp:
+                final_parsed = urlparse(resp.url)
+                final_store_id, final_store_label = _match_allowed_store(final_parsed.hostname)
+                if final_parsed.scheme not in ('http', 'https') or not final_store_id:
+                    return Response(
+                        {'detail': 'مسیر تغییریافته این لینک خارج از فروشگاه‌های معتبر است.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                if resp.status_code >= 400:
+                    return Response(
+                        {'detail': f'فروشگاه {store_label} اجازه خواندن خودکار صفحه را نداد؛ می‌توانید عنوان و تصویر را دستی وارد کنید.'},
+                        status=status.HTTP_502_BAD_GATEWAY,
+                    )
+
+                chunks = []
+                total_read = 0
+                for chunk in resp.iter_content(chunk_size=16384):
+                    if not chunk:
+                        continue
+                    chunks.append(chunk)
+                    total_read += len(chunk)
+                    if total_read >= MAX_PREVIEW_HTML_BYTES:
+                        break
+                html_text = b''.join(chunks).decode(resp.encoding or 'utf-8', errors='ignore')
+        except requests.RequestException:
+            return Response(
+                {'detail': f'ارتباط با {store_label} برقرار نشد یا زمان پاسخ به پایان رسید؛ می‌توانید اطلاعات کالا را دستی وارد کنید.'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        title, image_url, retail_price = _extract_og_metadata(html_text, clean_url)
+        if not title and not image_url:
+            return Response(
+                {'detail': f'اطلاعات OpenGraph در این صفحه از {store_label} پیدا نشد؛ لطفاً عنوان کالا را دستی وارد کنید.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response({
+            'store': final_store_id or store_id,
+            'store_label': final_store_label or store_label,
+            'title': title,
+            'image_url': image_url,
+            'retail_price': retail_price,
+            'clean_url': clean_url,
         })

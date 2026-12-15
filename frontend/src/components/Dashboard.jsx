@@ -16,6 +16,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Clock,
+  Plus,
+  Store,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -29,6 +31,8 @@ import {
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
+import ConfirmActionModal from './admin/ConfirmActionModal';
+import EmptyStateIllustration from './EmptyStateIllustration';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
 
 const TX_FILTERS = [
@@ -39,7 +43,14 @@ const TX_FILTERS = [
   { id: 'payout', label: 'تسویه سرگروه' },
 ];
 
-export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpenProfile, onDataChanged }) {
+export default function Dashboard({
+  initialTab = 'created',
+  onOpenWallet,
+  onOpenProfile,
+  onOpenCreate,
+  onGoToExplore,
+  onDataChanged,
+}) {
   const { user, fetchProfile } = useAuth();
   const [data, setData] = useState({ created_campaigns: [], my_participations: [] });
   const [transactions, setTransactions] = useState([]);
@@ -48,6 +59,8 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
   const [txLoading, setTxLoading] = useState(false);
   const [subTab, setSubTab] = useState(initialTab);
   const [ratingTarget, setRatingTarget] = useState(null);
+  const [confirmState, setConfirmState] = useState(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
 
   useEffect(() => {
     setSubTab(initialTab);
@@ -96,53 +109,73 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
     onDataChanged?.();
   };
 
-  const handleDeleteCampaign = async (camp) => {
-    if (!window.confirm(`آیا از حذف کمپین «${camp.product_name}» مطمئنی؟\nمبلغ سهم تمام مشارکت‌کنندگان به کیف پولشان برمی‌گردد.`)) {
-      return;
-    }
-    try {
-      const res = await api.delete(`/campaigns/${camp.id}/`);
-      toast.success(res.data?.detail || 'کمپین حذف شد.');
-      await refreshAll();
-    } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در حذف کمپین.').message);
-    }
+  const handleDeleteCampaign = (camp) => {
+    setConfirmState({
+      type: 'delete_campaign',
+      target: camp,
+      tone: 'danger',
+      title: 'حذف باکس و بازگشت وجه اعضا',
+      description: `آیا از حذف کمپین «${camp.product_name}» مطمئن هستید؟ مبلغ سهم تمام مشارکت‌کنندگان به‌صورت خودکار و اتمیک به کیف پولشان بازگردانده می‌شود.`,
+      confirmText: 'بله، باکس حذف شود',
+    });
   };
 
-  const handleMarkReady = async (camp) => {
-    if (!window.confirm(`آیا کالای باکس «${camp.product_name}» خریداری شده و آماده تحویل به اعضاست؟`)) return;
-    try {
-      const res = await api.post(`/campaigns/${camp.id}/mark-ready/`);
-      toast.success(res.data?.detail || 'وضعیت به «آماده تحویل» تغییر یافت.');
-      await refreshAll();
-    } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در تغییر وضعیت باکس.').message);
-    }
+  const handleMarkReady = (camp) => {
+    setConfirmState({
+      type: 'mark_ready',
+      target: camp,
+      tone: 'primary',
+      title: 'تایید خرید و آماده تحویل شدن کالا',
+      description: `آیا کالای باکس «${camp.product_name}» خریداری شده و آماده تحویل به اعضا در خوابگاه است؟ پس از تایید، به همه اعضای باکس اعلان ارسال می‌شود.`,
+      confirmText: 'بله، آماده تحویل است',
+    });
   };
 
-  const handleCancelParticipation = async (item) => {
-    if (!window.confirm(`آیا رزرو «${item.campaign_name}» را لغو می‌کنی؟\nمبلغ ${formatPrice(item.total_cost)} تومان به کیف پولت برمی‌گردد.`)) {
-      return;
-    }
-    try {
-      const res = await api.delete(`/campaigns/participations/${item.id}/`);
-      toast.success(res.data?.detail || 'رزرو لغو شد و مبلغ به کیف پول بازگشت.');
-      await refreshAll();
-    } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در لغو رزرو.').message);
-    }
+  const handleCancelParticipation = (item) => {
+    setConfirmState({
+      type: 'cancel_participation',
+      target: item,
+      tone: 'warning',
+      title: 'لغو رزرو سهم و بازگشت وجه',
+      description: `آیا مطمئن هستید رزرو «${item.campaign_name}» را لغو کنید؟ مبلغ ${formatPrice(item.total_cost)} تومان بلافاصله به کیف پول شما برمی‌گردد.`,
+      confirmText: 'لغو رزرو و بازگشت وجه',
+    });
   };
 
-  const handleConfirmDelivery = async (item) => {
-    if (!window.confirm(`آیا سهم خود از باکس «${item.campaign_name}» را تحویل گرفته‌اید؟\nبا تایید همه اعضا، مبلغ به کیف پول سرگروه واریز می‌شود.`)) {
-      return;
-    }
+  const handleConfirmDelivery = (item) => {
+    setConfirmState({
+      type: 'confirm_delivery',
+      target: item,
+      tone: 'success',
+      title: 'تایید دریافت سهم کالا',
+      description: `آیا سهم خود از باکس «${item.campaign_name}» را سالم تحویل گرفته‌اید؟ با تایید همه اعضا، مبلغ امانی به کیف پول سرگروه واریز می‌شود.`,
+      confirmText: 'تایید دریافت کالا',
+    });
+  };
+
+  const executeConfirmedAction = async () => {
+    if (!confirmState) return;
+    setConfirmLoading(true);
     try {
-      const res = await api.post(`/campaigns/${item.campaign}/confirm-delivery/`);
-      toast.success(res.data?.detail || 'دریافت سهم شما تایید شد.');
+      if (confirmState.type === 'delete_campaign') {
+        const res = await api.delete(`/campaigns/${confirmState.target.id}/`);
+        toast.success(res.data?.detail || 'کمپین حذف و مبالغ اعضا به کیف پولشان برگشت.');
+      } else if (confirmState.type === 'mark_ready') {
+        const res = await api.post(`/campaigns/${confirmState.target.id}/mark-ready/`);
+        toast.success(res.data?.detail || 'وضعیت به «آماده تحویل» تغییر یافت.');
+      } else if (confirmState.type === 'cancel_participation') {
+        const res = await api.delete(`/campaigns/participations/${confirmState.target.id}/`);
+        toast.success(res.data?.detail || 'رزرو لغو شد و مبلغ به کیف پول بازگشت.');
+      } else if (confirmState.type === 'confirm_delivery') {
+        const res = await api.post(`/campaigns/${confirmState.target.campaign}/confirm-delivery/`);
+        toast.success(res.data?.detail || 'دریافت سهم شما تایید شد.');
+      }
+      setConfirmState(null);
       await refreshAll();
     } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در تایید تحویل کالا.').message);
+      toast.error(extractDrfErrors(err, 'اجرای عملیات با خطا مواجه شد.').message);
+    } finally {
+      setConfirmLoading(false);
     }
   };
 
@@ -242,16 +275,24 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
       {/* محتوای تب‌ها */}
       {subTab === 'created' ? (
         data.created_campaigns.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-500 flex items-center justify-center mb-4">
-              <Users className="w-8 h-8" />
-            </div>
-            <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+          <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-indigo-200 dark:border-slate-800 shadow-xs">
+            <EmptyStateIllustration variant="campaigns" className="w-44 h-34 mb-3" />
+            <p className="font-black text-base text-slate-900 dark:text-white">
               هنوز هیچ باکسی به عنوان سرگروه نساخته‌ای!
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
-              می‌توانی از دکمه «ساخت باکس» یک خرید گروهی جدید ایجاد کنی و هزینه خرید عمده را با هم‌خوابگاهی‌ها شریک شوی.
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
+              همین حالا اولین خرید گروهی خوابگاه را استارت بزن و هزینه خرید عمده را با هم‌خوابگاهی‌ها تقسیم کن.
             </p>
+            {onOpenCreate && (
+              <button
+                type="button"
+                onClick={onOpenCreate}
+                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                ساخت اولین باکس
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -371,16 +412,24 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
         )
       ) : subTab === 'participations' ? (
         data.my_participations.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
-            <div className="w-16 h-16 rounded-2xl bg-violet-50 dark:bg-violet-950/50 text-violet-500 flex items-center justify-center mb-4">
-              <ShoppingBag className="w-8 h-8" />
-            </div>
-            <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+          <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-emerald-200 dark:border-slate-800 shadow-xs">
+            <EmptyStateIllustration variant="participations" className="w-44 h-34 mb-3" />
+            <p className="font-black text-base text-slate-900 dark:text-white">
               هنوز در هیچ باکسی سهمی رزرو نکرده‌ای!
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
-              سری به ویترین بزن و از میان باکس‌های فعال خوابگاه، سهم دلخواهت را با قیمت عمده بردار.
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
+              سری به ویترین بزن و از میان باکس‌های فعال خوابگاه، سهم دلخواهت را با قیمت عمده و تا ۴۰٪ ارزان‌تر بردار.
             </p>
+            {onGoToExplore && (
+              <button
+                type="button"
+                onClick={onGoToExplore}
+                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-500/25 transition-all cursor-pointer"
+              >
+                <Store className="w-4 h-4" />
+                مشاهده ویترین باکس‌ها
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 gap-4">
@@ -516,16 +565,24 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
           {txLoading ? (
             <TransactionListSkeleton />
           ) : transactions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-center py-16 px-4 rounded-3xl bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-500 flex items-center justify-center mb-4">
-                <ReceiptText className="w-8 h-8" />
-              </div>
-              <p className="font-extrabold text-base text-slate-800 dark:text-slate-100">
+            <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-amber-200 dark:border-slate-800 shadow-xs">
+              <EmptyStateIllustration variant="transactions" className="w-44 h-34 mb-3" />
+              <p className="font-black text-base text-slate-900 dark:text-white">
                 تراکنشی در این فیلتر ثبت نشده است
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 max-w-sm leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
                 پس از اولین شارژ کیف پول، رزرو سهم یا تسویه سرگروهی، تمام جزئیات مالی با تاریخ شمسی در اینجا ثبت می‌شوند.
               </p>
+              {onOpenWallet && (
+                <button
+                  type="button"
+                  onClick={onOpenWallet}
+                  className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs sm:text-sm font-black shadow-md shadow-amber-500/25 transition-all cursor-pointer"
+                >
+                  <Wallet className="w-4 h-4" />
+                  شارژ سریع با زرین‌پال
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-2.5">
@@ -597,6 +654,16 @@ export default function Dashboard({ initialTab = 'created', onOpenWallet, onOpen
           />
         )}
       </AnimatePresence>
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        onClose={() => !confirmLoading && setConfirmState(null)}
+        onConfirm={executeConfirmedAction}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmText={confirmState?.confirmText || 'تایید'}
+        tone={confirmState?.tone || 'danger'}
+        loading={confirmLoading}
+      />
     </div>
   );
 }

@@ -8,6 +8,9 @@ import {
   Building2,
   Heart,
   Star,
+  ExternalLink,
+  Flame,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -16,14 +19,26 @@ import {
   getCampaignStatusMeta,
   getCategoryDefaultImage,
   getCategoryMeta,
+  parseStoreLinkMeta,
+  computeDiscountPercent,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
+import { StoreLogo } from './BrandLogos';
 
-export default function CampaignCard({ campaign, onParticipate, onOpenDetail, onDelete, onToggleBookmark }) {
+export default function CampaignCard({
+  campaign,
+  index = 0,
+  onParticipate,
+  onOpenDetail,
+  onDelete,
+  onToggleBookmark,
+}) {
   const { user } = useAuth();
   const customImage = campaign.image_url || campaign.product_image_link;
   const defaultCategoryImage = getCategoryDefaultImage(campaign.category);
   const categoryMeta = getCategoryMeta(campaign.category);
+  const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
+  const discountPct = computeDiscountPercent(campaign.unit_price, retailPrice);
 
   // 0: custom image (if exists), 1: local category image, 2: gradient placeholder fallback
   const [fallbackLevel, setFallbackLevel] = useState(customImage ? 0 : 1);
@@ -63,12 +78,13 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
   return (
     <motion.article
       layout
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
-      className="group h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/80 overflow-hidden shadow-xs hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30 transition-all tracking-normal"
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.25, delay: Math.min(index * 0.045, 0.28), ease: 'easeOut' }}
+      className="group h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/80 overflow-hidden shadow-xs hover:shadow-xl hover:shadow-indigo-950/8 dark:hover:shadow-black/40 transition-shadow tracking-normal"
     >
-      {/* بخش تصویر تمیز با نسبت استاندارد 16/10 */}
+      {/* بخش تصویر با نسبت استاندارد 16/10 */}
       <div
         onClick={() => onOpenDetail(campaign)}
         className={`relative aspect-[16/10] w-full shrink-0 bg-gradient-to-br ${categoryMeta.gradient} overflow-hidden cursor-pointer`}
@@ -78,7 +94,7 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
             src={activeImageSrc}
             alt={campaign.product_name}
             loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+            className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500"
             onError={() => setFallbackLevel((lvl) => lvl + 1)}
           />
         ) : (
@@ -90,29 +106,33 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
           </div>
         )}
 
-        {/* یک بج وضعیت ملایم در بالا-راست */}
+        {/* گرادینت ظریف پایین تصویر برای خوانایی بج‌ها */}
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent pointer-events-none" />
+
+        {/* بج وضعیت در بالا-راست */}
         <div className="absolute top-3 right-3">
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${
               isAlmostFull
-                ? 'bg-white/92 dark:bg-slate-900/90 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80'
+                ? 'bg-gradient-to-l from-amber-500 to-orange-500 text-white border border-amber-300/60'
                 : statusMeta.badgeClass
             }`}
           >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isAlmostFull ? 'bg-amber-500 animate-pulse' : statusMeta.dotClass
-              }`}
-            />
-            {isAlmostFull ? 'در حال تکمیل' : statusMeta.label}
+            {isAlmostFull ? (
+              <Flame className="w-3 h-3 fill-white animate-pulse" />
+            ) : (
+              <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+            )}
+            {isAlmostFull ? 'داغ • در حال تکمیل' : statusMeta.label}
           </span>
         </div>
 
-        {/* دکمه بوکمارک و حذف */}
+        {/* دکمه بوکمارک و حذف در بالا-چپ */}
         <div className="absolute top-3 left-3 flex items-center gap-1.5">
           {onToggleBookmark && (
             <motion.button
               type="button"
+              whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.85 }}
               onClick={(e) => {
                 e.stopPropagation();
@@ -132,7 +152,8 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
           {canDelete && (
             <motion.button
               type="button"
-              whileTap={{ scale: 0.9 }}
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.88 }}
               onClick={(e) => {
                 e.stopPropagation();
                 onDelete(campaign);
@@ -144,11 +165,21 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
             </motion.button>
           )}
         </div>
+
+        {/* بج تخفیف عمده در پایین-راست تصویر */}
+        {discountPct && (
+          <div className="absolute bottom-2.5 right-3">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-black shadow-sm tabular-nums">
+              <Sparkles className="w-3 h-3" />
+              {formatPrice(discountPct)}٪ تخفیف عمده
+            </span>
+          </div>
+        )}
       </div>
 
       {/* بدنه کارت با هم‌ترازی دقیق */}
       <div className="p-5 flex-1 flex flex-col">
-        {/* عنوان و دسته‌بندی */}
+        {/* عنوان و تعداد */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <h3
             onClick={() => onOpenDetail(campaign)}
@@ -186,6 +217,23 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
           )}
         </div>
 
+        {/* بج رسمی فروشگاه مرجع + مقایسه قیمت */}
+        {store && cleanUrl && (
+          <div className="mb-3">
+            <a
+              href={cleanUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-opacity hover:opacity-85 ${store.badgeClass}`}
+            >
+              <StoreLogo storeId={store.id} className="w-4 h-4 shrink-0 rounded" />
+              <span>مرجع قیمت: {store.name}</span>
+              <ExternalLink className="w-3 h-3 shrink-0 opacity-80" />
+            </a>
+          </div>
+        )}
+
         {/* تایمر شمارش معکوس (در صورت وجود) */}
         {campaign.deadline && (status === 'open' || isExpired) && (
           <div className="mb-3">
@@ -195,10 +243,17 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
 
         {/* بلوک پایین هم‌تراز: قیمت، نوار پیشرفت و دکمه اکشن */}
         <div className="mt-auto pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-3.5">
-          {/* قیمت هر سهم به‌صورت برجسته */}
+          {/* قیمت هر سهم به‌صورت برجسته + مقایسه تک‌فروشی */}
           <div className="flex items-end justify-between gap-2 tabular-nums">
             <div>
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
+              <div className="flex items-center gap-2">
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
+                {retailPrice && discountPct && (
+                  <span className="text-[11px] font-semibold text-slate-400 line-through">
+                    {formatPrice(retailPrice)}
+                  </span>
+                )}
+              </div>
               <p className="text-lg font-black text-slate-900 dark:text-white leading-tight mt-0.5">
                 {formatPrice(campaign.unit_price)}{' '}
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">تومان</span>
@@ -212,7 +267,7 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
             </div>
           </div>
 
-          {/* نوار پیشرفت ظریف */}
+          {/* نوار پیشرفت ظریف و پویا */}
           <div>
             <div className="flex items-center justify-between text-[11px] mb-1.5 tabular-nums">
               <span className="font-semibold text-slate-600 dark:text-slate-300">
@@ -222,7 +277,13 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
                   ? 'ظرفیت تکمیل شد'
                   : `${formatPrice(campaign.remaining_capacity)} سهم باقی‌مانده`}
               </span>
-              <span className="font-bold text-indigo-600 dark:text-indigo-400">
+              <span
+                className={`font-bold ${
+                  isAlmostFull
+                    ? 'text-orange-600 dark:text-orange-400'
+                    : 'text-indigo-600 dark:text-indigo-400'
+                }`}
+              >
                 {formatPrice(percent)}٪
               </span>
             </div>
@@ -230,15 +291,15 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${percent}%` }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.65, ease: 'easeOut' }}
                 className={`h-full rounded-full ${
                   isExpired
                     ? 'bg-slate-400'
                     : !isOpen
-                    ? 'bg-emerald-500'
+                    ? 'bg-gradient-to-l from-emerald-500 to-teal-400'
                     : isAlmostFull
-                    ? 'bg-amber-500'
-                    : 'bg-indigo-600 dark:bg-indigo-500'
+                    ? 'bg-gradient-to-l from-orange-500 via-amber-500 to-yellow-400'
+                    : 'bg-gradient-to-l from-indigo-600 to-violet-500'
                 }`}
               />
             </div>
@@ -246,27 +307,32 @@ export default function CampaignCard({ campaign, onParticipate, onOpenDetail, on
 
           {/* دکمه‌های پایین کارت */}
           <div className="flex items-center gap-2 pt-0.5">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => onOpenDetail(campaign)}
               title="جزئیات و گفتگو"
-              className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Eye className="w-4 h-4" />
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
               disabled={!isOpen}
+              whileHover={isOpen ? { scale: 1.015 } : undefined}
+              whileTap={isOpen ? { scale: 0.97 } : undefined}
               onClick={() => onParticipate(campaign)}
-              className={`flex-1 h-10 rounded-xl font-bold text-sm transition-colors ${
+              className={`flex-1 h-10 rounded-xl font-bold text-sm transition-all ${
                 !isOpen
                   ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
-                  : 'bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white shadow-xs active:scale-[0.98] cursor-pointer'
+                  : isAlmostFull
+                  ? 'bg-gradient-to-l from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-sm shadow-orange-500/25 cursor-pointer'
+                  : 'bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-sm shadow-indigo-500/25 cursor-pointer'
               }`}
             >
               {getCtaLabel()}
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

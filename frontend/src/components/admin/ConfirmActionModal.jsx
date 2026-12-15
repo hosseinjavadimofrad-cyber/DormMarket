@@ -6,17 +6,22 @@ const TONE_CONFIG = {
   danger: {
     icon: AlertTriangle,
     iconBox: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200/80 dark:border-rose-800/80',
-    confirmBtn: 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm',
+    confirmBtn: 'bg-gradient-to-l from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 text-white shadow-sm shadow-rose-500/25',
   },
   warning: {
     icon: ShieldAlert,
     iconBox: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/80',
-    confirmBtn: 'bg-amber-600 hover:bg-amber-500 text-white shadow-sm',
+    confirmBtn: 'bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-sm shadow-amber-500/25',
   },
   primary: {
     icon: CheckCircle2,
     iconBox: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/80 dark:border-indigo-800/80',
-    confirmBtn: 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm',
+    confirmBtn: 'bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-sm shadow-indigo-500/25',
+  },
+  success: {
+    icon: CheckCircle2,
+    iconBox: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/80',
+    confirmBtn: 'bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-sm shadow-emerald-500/25',
   },
 };
 

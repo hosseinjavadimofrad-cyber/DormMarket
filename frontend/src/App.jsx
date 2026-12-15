@@ -7,8 +7,6 @@ import {
   TrendingDown,
   Package,
   CheckCircle2,
-  Wallet,
-  Layers,
   Plus,
   Clock,
   Flame,
@@ -26,10 +24,20 @@ import {
   ShoppingBag,
   ShieldCheck,
   GraduationCap,
+  Star,
+  Quote,
+  Zap,
+  PiggyBank,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
-import { formatPrice, isAdminUser } from './utils/helpers';
+import {
+  formatPrice,
+  isAdminUser,
+  parseStoreLinkMeta,
+  getCategoryDefaultImage,
+  STORE_BRAND_LIST,
+} from './utils/helpers';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
 import CampaignCard from './components/CampaignCard';
@@ -40,23 +48,57 @@ import WalletModal from './components/WalletModal';
 import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import AdminDashboard from './components/AdminDashboard';
+import PaymentResultModal from './components/PaymentResultModal';
+import ConfirmActionModal from './components/admin/ConfirmActionModal';
+import EmptyStateIllustration from './components/EmptyStateIllustration';
+import { StoreLogo, ZarinpalLogo } from './components/BrandLogos';
 import { CampaignCardSkeleton } from './components/Skeletons';
 
 const CATEGORIES = [
-  { id: '', label: 'همه موارد', icon: LayoutGrid },
-  { id: 'food', label: 'خوراکی', icon: UtensilsCrossed },
-  { id: 'cleaning', label: 'شوینده', icon: Sparkles },
-  { id: 'stationery', label: 'لوازم‌التحریر', icon: BookOpen },
-  { id: 'other', label: 'متفرقه', icon: Package },
+  {
+    id: '',
+    label: 'همه موارد',
+    icon: LayoutGrid,
+    activeClass: 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25 border-transparent',
+    idleClass: 'bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-900/60 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60',
+  },
+  {
+    id: 'food',
+    label: 'خوراکی',
+    icon: UtensilsCrossed,
+    activeClass: 'bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-sm shadow-orange-500/25 border-transparent',
+    idleClass: 'bg-amber-50/75 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200/70 dark:border-amber-900/60 hover:bg-amber-100/80 dark:hover:bg-amber-950/60',
+  },
+  {
+    id: 'cleaning',
+    label: 'شوینده',
+    icon: Sparkles,
+    activeClass: 'bg-gradient-to-l from-sky-500 to-cyan-500 text-white shadow-sm shadow-sky-500/25 border-transparent',
+    idleClass: 'bg-sky-50/75 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-900/60 hover:bg-sky-100/80 dark:hover:bg-sky-950/60',
+  },
+  {
+    id: 'stationery',
+    label: 'لوازم‌التحریر',
+    icon: BookOpen,
+    activeClass: 'bg-gradient-to-l from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-500/25 border-transparent',
+    idleClass: 'bg-emerald-50/75 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-900/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/60',
+  },
+  {
+    id: 'other',
+    label: 'متفرقه',
+    icon: Package,
+    activeClass: 'bg-gradient-to-l from-fuchsia-600 to-purple-600 text-white shadow-sm shadow-purple-500/25 border-transparent',
+    idleClass: 'bg-purple-50/75 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200/70 dark:border-purple-900/60 hover:bg-purple-100/80 dark:hover:bg-purple-950/60',
+  },
 ];
 
 const STATUS_FILTERS = [
-  { id: '', label: 'همه وضعیت‌ها', icon: SlidersHorizontal },
-  { id: 'open', label: 'در حال عضوگیری', icon: Clock },
-  { id: 'completed', label: 'تکمیل ظرفیت', icon: CheckCircle2 },
+  { id: '', label: 'همه', icon: SlidersHorizontal },
+  { id: 'open', label: 'عضوگیری', icon: Clock },
+  { id: 'completed', label: 'تکمیل‌شده', icon: CheckCircle2 },
   { id: 'ready_for_pickup', label: 'آماده تحویل', icon: Truck },
   { id: 'delivered', label: 'تحویل‌شده', icon: CheckCircle2 },
-  { id: 'expired', label: 'منقضی‌شده', icon: AlertCircle },
+  { id: 'expired', label: 'منقضی', icon: AlertCircle },
 ];
 
 const SORT_OPTIONS = [
@@ -65,11 +107,54 @@ const SORT_OPTIONS = [
   { id: 'almost_full', label: 'نزدیک به تکمیل', icon: Flame },
 ];
 
+const STUDENT_TESTIMONIALS = [
+  {
+    id: 1,
+    name: 'امیرحسین مرادی',
+    initials: 'ام',
+    avatarImg: '/images/avatar-student-1.jpg',
+    dorm: 'خوابگاه کوی دانشگاه • بلوک ۴',
+    monthlySaving: 480000,
+    rating: 5,
+    avatarClass: 'from-indigo-500 to-violet-600',
+    accentClass: 'border-indigo-200/80 dark:border-indigo-900/60',
+    quote:
+      'با بچه‌های طبقه کارتن ۳۰ عددی نودل و شوینده رو عمده بستیم؛ هر کدوممون نزدیک ۳۵٪ ارزان‌تر از سوپرمارکت خریدیم و تسویه امانی باعث شد همه با خیال راحت سهم بردارند.',
+  },
+  {
+    id: 2,
+    name: 'زهرا کریمی',
+    initials: 'زک',
+    avatarImg: '/images/avatar-student-2.jpg',
+    dorm: 'خوابگاه خواهران بهار • اتاق ۲۱۲',
+    monthlySaving: 390000,
+    rating: 5,
+    avatarClass: 'from-rose-500 to-orange-500',
+    accentClass: 'border-rose-200/80 dark:border-rose-900/60',
+    quote:
+      'لینک دیجی‌کالا رو که می‌گذارند، قیمت سهم با قیمت تک‌فروشی مقایسه می‌شه و واقعاً تفاوتش چشم‌گیره! چت داخل باکس هم هماهنگی تحویل رو خیلی ساده کرده.',
+  },
+  {
+    id: 3,
+    name: 'محمدرضا حسینی',
+    initials: 'مح',
+    avatarImg: '/images/avatar-student-3.jpg',
+    dorm: 'خوابگاه شهید بهشتی • بلوک ۲',
+    monthlySaving: 540000,
+    rating: 5,
+    avatarClass: 'from-emerald-500 to-teal-600',
+    accentClass: 'border-emerald-200/80 dark:border-emerald-900/60',
+    quote:
+      'اول ترم بسته کاغذ A4 و لوازم‌التحریر رو سرگروه شدم؛ دو روزه ظرفیت پر شد و بعد از اینکه همه دریافت رو تایید کردند، پولش مستقیم و بی‌دردسر به کیف پولم نشست.',
+  },
+];
+
 const HOW_IT_WORKS_STEPS = [
   {
     step: '۱',
     title: 'انتخاب یا ساخت باکس',
     description: 'در باکس‌های فعال خوابگاه سهم بردارید یا به‌عنوان سرگروه یک خرید گروهی جدید ثبت کنید.',
+    image: '/images/step-box.jpg',
     icon: ShoppingBag,
     iconBox: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
   },
@@ -77,6 +162,7 @@ const HOW_IT_WORKS_STEPS = [
     step: '۲',
     title: 'پرداخت امن امانی',
     description: 'مبلغ سهم شما به‌صورت امانی نگهداری می‌شود و در صورت لغو یا پایان مهلت، خودکار به کیف پول برمی‌گردد.',
+    image: '/images/step-escrow.jpg',
     icon: ShieldCheck,
     iconBox: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
   },
@@ -84,6 +170,7 @@ const HOW_IT_WORKS_STEPS = [
     step: '۳',
     title: 'تحویل کالا و تسویه',
     description: 'در چت اختصاصی باکس برای تحویل در خوابگاه هماهنگ کنید؛ پس از تایید دریافت اعضا، وجه با سرگروه تسویه می‌شود.',
+    image: '/images/step-delivery.jpg',
     icon: Truck,
     iconBox: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
   },
@@ -110,6 +197,11 @@ export default function App() {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [suggestedTopUp, setSuggestedTopUp] = useState(200000);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [paymentResult, setPaymentResult] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [failedAvatars, setFailedAvatars] = useState({});
+  const [failedStepImgs, setFailedStepImgs] = useState({});
 
   useEffect(() => {
     const root = document.documentElement;
@@ -130,17 +222,20 @@ export default function App() {
     if (!paymentStatus) return;
 
     if (paymentStatus === 'success') {
-      const refId = params.get('ref_id');
+      const refId = params.get('ref_id') || '';
+      setPaymentResult({ status: 'success', refId });
       toast.success(refId ? `کیف پول شارژ شد. کد پیگیری: ${refId}` : 'کیف پول شما با موفقیت شارژ شد.', {
-        duration: 6000,
+        duration: 5000,
       });
       import('canvas-confetti').then((confetti) =>
-        confetti.default({ particleCount: 150, spread: 80, origin: { y: 0.6 } })
+        confetti.default({ particleCount: 160, spread: 85, origin: { y: 0.6 } })
       );
       if (user) fetchProfile();
     } else if (paymentStatus === 'failed') {
-      toast.error('پرداخت ناموفق بود یا لغو شد.', { duration: 5000 });
+      setPaymentResult({ status: 'failed', refId: '' });
+      toast.error('پرداخت ناموفق بود یا لغو شد.', { duration: 4500 });
     } else if (paymentStatus === 'already_paid') {
+      setPaymentResult({ status: 'already_paid', refId: params.get('ref_id') || '' });
       toast.error('این تراکنش قبلاً ثبت شده است.');
     }
 
@@ -169,14 +264,22 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [fetchCampaigns]);
 
-  const handleDeleteFromExplore = async (campaign) => {
-    if (!window.confirm(`کمپین «${campaign.product_name}» حذف شود؟`)) return;
+  const handleDeleteFromExplore = (campaign) => {
+    setDeleteTarget(campaign);
+  };
+
+  const confirmDeleteFromExplore = async () => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
     try {
-      await api.delete(`/campaigns/${campaign.id}/`);
-      toast.success('کمپین با موفقیت حذف شد.');
+      const res = await api.delete(`/campaigns/${deleteTarget.id}/`);
+      toast.success(res.data?.detail || 'کمپین حذف و مبالغ اعضا به کیف پولشان برگشت.');
+      setDeleteTarget(null);
       await Promise.all([fetchCampaigns(), fetchProfile()]);
     } catch (err) {
       toast.error(err.response?.data?.detail || 'خطا در حذف کمپین.');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -235,9 +338,16 @@ export default function App() {
   const openCampaigns = campaigns.filter((c) => c.status === 'open' || c.status === 'active');
   const activeCount = openCampaigns.length;
   const openRemainingShares = openCampaigns.reduce((sum, c) => sum + Number(c.remaining_capacity || 0), 0);
+  const hotCampaigns = openCampaigns
+    .filter((c) => {
+      if (!c.total_capacity || c.remaining_capacity <= 0) return false;
+      const pct = ((c.total_capacity - c.remaining_capacity) / c.total_capacity) * 100;
+      return pct >= 70;
+    })
+    .sort((a, b) => a.remaining_capacity / a.total_capacity - b.remaining_capacity / b.total_capacity);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-hidden font-sans tracking-normal">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-clip font-sans tracking-normal">
       <Toaster
         position="top-center"
         toastOptions={{
@@ -282,16 +392,18 @@ export default function App() {
                 initialTab={dashboardInitialTab}
                 onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
                 onOpenProfile={() => setShowProfileModal(true)}
+                onOpenCreate={() => setShowCreateModal(true)}
+                onGoToExplore={() => setActiveTab('explore')}
                 onDataChanged={fetchCampaigns}
               />
             ) : (
-              <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
-                {/* بخش Hero مدرن، خلوت و متعادل */}
+              <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-8 space-y-8">
+                {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
                 <motion.section
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25 }}
-                  className="relative overflow-hidden rounded-2xl bg-slate-900 p-6 sm:p-9 lg:p-10 text-white border border-slate-800 shadow-lg"
+                  transition={{ duration: 0.3 }}
+                  className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0d1538] via-[#1b1c54] to-[#2e1a66] px-6 pt-8 pb-7 sm:px-9 sm:pt-10 sm:pb-9 lg:px-11 lg:pt-11 lg:pb-10 text-white border border-indigo-400/20 shadow-xl shadow-indigo-950/20"
                 >
                   {!heroImgFailed && (
                     <img
@@ -302,88 +414,236 @@ export default function App() {
                       className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
                     />
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-l from-slate-950/92 via-slate-900/85 to-indigo-950/80 pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-l from-[#0b122f]/90 via-[#15194a]/80 to-[#2d1a68]/75 pointer-events-none" />
+
+                  {/* المان‌های نورپردازی شناور انیمیشنی */}
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ y: [0, -10, 0], opacity: [0.35, 0.55, 0.35] }}
+                    transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute -top-16 -left-16 w-60 h-60 rounded-full bg-amber-400/25 blur-3xl"
+                  />
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ y: [0, 12, 0], opacity: [0.25, 0.45, 0.25] }}
+                    transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute -bottom-20 right-1/3 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl"
+                  />
 
                   <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
                     <div className="max-w-2xl space-y-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-bold">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                        خرید گروهی و هوشمند خوابگاه
-                      </span>
+                      <motion.div
+                        initial={{ opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: 0.05 }}
+                        className="pt-0.5"
+                      >
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/12 border border-white/20 text-amber-200 text-xs font-extrabold leading-normal backdrop-blur-md shadow-xs">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                          خرید گروهی و هوشمند خوابگاه
+                        </span>
+                      </motion.div>
+
                       <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-snug tracking-normal">
                         خرید عمده خوابگاهی،{' '}
-                        <span className="text-indigo-300">ساده و تا ۴۰٪ ارزان‌تر</span>
+                        <span className="bg-gradient-to-l from-amber-300 via-yellow-200 to-cyan-200 bg-clip-text text-transparent">
+                          ساده و تا ۴۰٪ ارزان‌تر
+                        </span>
                       </h2>
-                      <p className="text-slate-300 text-sm sm:text-[15px] leading-relaxed max-w-xl font-medium">
-                        در باکس‌های فعال سهم بردار، با پرداخت امن امانی خرید کن و پس از تحویل کالا تسویه شود.
+
+                      <p className="text-slate-200/90 text-sm sm:text-[15px] leading-relaxed max-w-xl font-medium">
+                        قیمت کالاها را با دیجی‌کالا، باسلام، ترب و اسنپ‌مارکت مقایسه کن، با پرداخت امن امانی سهم بردار و پس از تحویل در خوابگاه تسویه شود.
                       </p>
 
                       <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <button
+                        <motion.button
                           type="button"
+                          whileHover={{ scale: 1.03 }}
+                          whileTap={{ scale: 0.96 }}
                           onClick={() => setShowCreateModal(true)}
-                          className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-colors active:scale-95 cursor-pointer"
+                          className="px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-500 via-violet-500 to-fuchsia-500 hover:from-indigo-400 hover:to-fuchsia-400 text-white font-extrabold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
                         >
                           <Plus className="w-4 h-4" />
                           ساخت باکس جدید
-                        </button>
+                        </motion.button>
 
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-200 tabular-nums">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/8 border border-white/10">
-                            <Package className="w-3.5 h-3.5 text-indigo-300" />
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-100 tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
+                            <Package className="w-3.5 h-3.5 text-cyan-300" />
                             {formatPrice(activeCount)} باکس فعال
                           </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/8 border border-white/10">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
                             <Users className="w-3.5 h-3.5 text-emerald-300" />
                             {formatPrice(openRemainingShares)} سهم آماده
                           </span>
                         </div>
                       </div>
+
+                      {/* نشان لوگوهای واقعی فروشگاه‌های متصل */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-200">
+                        <span className="font-semibold ml-0.5 text-slate-300">مقایسه مرجع قیمت با:</span>
+                        {STORE_BRAND_LIST.map((store) => (
+                          <span
+                            key={store.id}
+                            className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white/12 border border-white/18 text-white font-bold backdrop-blur-sm"
+                          >
+                            <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
+                            {store.name}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    {/* کارت مینیمال کیف پول */}
-                    <div className="bg-white/8 backdrop-blur-md border border-white/15 rounded-2xl p-5 lg:min-w-[250px] flex flex-col justify-between gap-3.5">
+                    {/* کارت گرافیکی شناور کیف پول در Hero */}
+                    <motion.div
+                      animate={{ y: [0, -5, 0] }}
+                      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                      className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 lg:min-w-[265px] flex flex-col justify-between gap-3.5 shadow-xl shadow-slate-950/30"
+                    >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-slate-300 font-medium">موجودی کیف پول</span>
-                        <Wallet className="w-4 h-4 text-emerald-400" />
+                        <span className="text-xs text-indigo-100 font-bold">موجودی کیف پول امانی</span>
+                        <ZarinpalLogo className="w-7 h-7 rounded-lg ring-1 ring-amber-300/60 shrink-0" />
                       </div>
                       <p className="text-2xl font-black text-white tabular-nums tracking-normal">
                         {formatPrice(user?.wallet_balance)}{' '}
-                        <span className="text-xs font-medium text-slate-300">تومان</span>
+                        <span className="text-xs font-medium text-amber-200">تومان</span>
                       </p>
-                      <button
+                      <motion.button
                         type="button"
-                        onClick={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
-                        className="w-full py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer"
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => {
+                          setSuggestedTopUp(200000);
+                          setShowWalletModal(true);
+                        }}
+                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-400 via-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/25 transition-all cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" /> شارژ سریع کیف پول
-                      </button>
-                    </div>
+                        <Plus className="w-3.5 h-3.5" /> شارژ سریع با زرین‌پال
+                      </motion.button>
+                    </motion.div>
                   </div>
                 </motion.section>
 
-                {/* پنل یکپارچه و منظم جستجو و فیلترها */}
+                {/* نوار برجسته «باکس‌های داغ و نزدیک به تکمیل» (ظرفیت ۷۰٪ به بالا) */}
+                {!loadingCampaigns && hotCampaigns.length > 0 && (
+                  <motion.section
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="rounded-2xl bg-gradient-to-l from-orange-50 via-amber-50/85 to-rose-50/75 dark:from-orange-950/35 dark:via-amber-950/20 dark:to-rose-950/25 border border-orange-200/80 dark:border-orange-900/60 p-4 sm:p-5 shadow-xs space-y-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-sm shadow-orange-500/30 flex items-center justify-center shrink-0">
+                          <Flame className="w-5 h-5 animate-pulse" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                            باکس‌های داغ و نزدیک به تکمیل
+                            <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black tabular-nums">
+                              {formatPrice(hotCampaigns.length)} باکس
+                            </span>
+                          </h3>
+                          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                            بیش از ۷۰٪ ظرفیت این باکس‌ها پر شده؛ آخرین سهم‌ها را قبل از بسته شدن رزرو کنید!
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {hotCampaigns.slice(0, 3).map((camp) => {
+                        const reserved = Math.max(0, camp.total_capacity - camp.remaining_capacity);
+                        const pct = Math.min(100, Math.round((reserved / camp.total_capacity) * 100));
+                        const thumb = camp.image_url || camp.product_image_link || getCategoryDefaultImage(camp.category);
+                        const { store } = parseStoreLinkMeta(camp.product_link);
+
+                        return (
+                          <motion.div
+                            key={`hot-${camp.id}`}
+                            whileHover={{ y: -2 }}
+                            onClick={() => setDetailCampaign(camp)}
+                            className="rounded-xl bg-white/95 dark:bg-slate-900/95 border border-orange-200/80 dark:border-orange-900/50 p-3 flex items-center gap-3 shadow-xs cursor-pointer hover:border-orange-400 transition-all"
+                          >
+                            <img
+                              src={thumb}
+                              alt={camp.product_name}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.src = getCategoryDefaultImage(camp.category);
+                              }}
+                              className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100 dark:border-slate-800"
+                            />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex items-start justify-between gap-1.5">
+                                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                                  {camp.product_name}
+                                </h4>
+                                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[10px] font-black tabular-nums">
+                                  {formatPrice(pct)}٪
+                                </span>
+                              </div>
+
+                              <div className="w-full h-1.5 rounded-full bg-orange-100 dark:bg-slate-800 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-l from-rose-500 via-orange-500 to-amber-400"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 pt-0.5">
+                                <div className="min-w-0 tabular-nums">
+                                  <p className="text-xs font-black text-slate-900 dark:text-white truncate">
+                                    {formatPrice(camp.unit_price)} ت
+                                  </p>
+                                  <p className="text-[10px] font-bold text-orange-600 dark:text-orange-400 flex items-center gap-1 truncate">
+                                    <span>فقط {formatPrice(camp.remaining_capacity)} سهم مانده</span>
+                                    {store && (
+                                      <StoreLogo storeId={store.id} className="w-3.5 h-3.5 rounded shrink-0 inline-block" />
+                                    )}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedCampaign(camp);
+                                  }}
+                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-l from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white text-[11px] font-extrabold shadow-xs cursor-pointer transition-all"
+                                >
+                                  <Zap className="w-3 h-3 fill-white" />
+                                  رزرو فوری
+                                </button>
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </motion.section>
+                )}
+
+                {/* پنل یکپارچه و تراز ۲-ردیفه جستجو و فیلترها */}
                 <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
-                  {/* ردیف بالا: دسته‌بندی‌ها و جستجو */}
+                  {/* ردیف اول: دسته‌بندی‌های رنگی + جستجو */}
                   <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
                       {CATEGORIES.map((cat) => {
                         const Icon = cat.icon;
                         const isActive = categoryFilter === cat.id;
                         return (
-                          <button
+                          <motion.button
                             key={cat.id || 'all'}
                             type="button"
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                              isActive
-                                ? 'bg-indigo-600 text-white shadow-xs'
-                                : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800'
+                            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                              isActive ? cat.activeClass : cat.idleClass
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5" />
                             <span>{cat.label}</span>
-                          </button>
+                          </motion.button>
                         );
                       })}
                     </div>
@@ -410,23 +670,24 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* ردیف پایین: نشان‌شده‌ها، وضعیت و مرتب‌سازی */}
-                  <div className="px-3.5 sm:px-4 py-3 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      <button
+                  {/* ردیف دوم: تراز و بدون شکستن دکمه پاک‌سازی به خط سوم */}
+                  <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.95 }}
                         onClick={() => setBookmarkedOnly((b) => !b)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
                           bookmarkedOnly
-                            ? 'bg-rose-500 text-white border-rose-500'
+                            ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white border-transparent shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400'
                         }`}
                       >
                         <Heart className={`w-3.5 h-3.5 ${bookmarkedOnly ? 'fill-white' : ''}`} />
                         <span>نشان‌شده‌ها</span>
-                      </button>
+                      </motion.button>
 
-                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" />
+                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
                       {STATUS_FILTERS.map((st) => {
                         const Icon = st.icon;
@@ -436,22 +697,22 @@ export default function App() {
                             key={st.id || 'all'}
                             type="button"
                             onClick={() => setStatusFilter(st.id)}
-                            className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-transparent'
                             }`}
                           >
-                            <Icon className="w-3.5 h-3.5" />
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
                             <span>{st.label}</span>
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-200/60 dark:border-slate-800">
-                      <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 ml-1 inline-flex items-center gap-1">
-                        <ArrowUpDown className="w-3.5 h-3.5" />
+                    <div className="flex items-center gap-1.5 shrink-0 flex-nowrap overflow-x-auto no-scrollbar pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/60 dark:border-slate-800">
+                      <span className="shrink-0 text-[11px] font-bold text-slate-400 dark:text-slate-500 inline-flex items-center gap-1 whitespace-nowrap">
+                        <ArrowUpDown className="w-3 h-3" />
                         مرتب‌سازی:
                       </span>
                       {SORT_OPTIONS.map((opt) => {
@@ -462,13 +723,13 @@ export default function App() {
                             key={opt.id}
                             type="button"
                             onClick={() => setOrdering(opt.id)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                               active
-                                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
                                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                             }`}
                           >
-                            <Icon className="w-3 h-3" />
+                            <Icon className="w-3 h-3 shrink-0" />
                             <span>{opt.label}</span>
                           </button>
                         );
@@ -478,9 +739,9 @@ export default function App() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer mr-auto xl:mr-1"
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <RotateCcw className="w-3.5 h-3.5" />
+                          <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                           <span>پاک‌سازی</span>
                         </button>
                       )}
@@ -508,26 +769,13 @@ export default function App() {
                         key="empty"
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        className="flex flex-col items-center justify-center text-center py-16 px-5 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700"
+                        className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-indigo-200 dark:border-slate-700 shadow-xs"
                       >
-                        <div
-                          className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 ${
-                            bookmarkedOnly
-                              ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-500'
-                              : hasActiveFilters
-                              ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
-                          }`}
-                        >
-                          {bookmarkedOnly ? (
-                            <Heart className="w-7 h-7" />
-                          ) : hasActiveFilters ? (
-                            <Search className="w-7 h-7" />
-                          ) : (
-                            <Layers className="w-7 h-7" />
-                          )}
-                        </div>
-                        <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-1.5">
+                        <EmptyStateIllustration
+                          variant={bookmarkedOnly ? 'bookmarks' : hasActiveFilters ? 'search' : 'campaigns'}
+                          className="w-48 h-36 mb-3"
+                        />
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-1.5">
                           {bookmarkedOnly
                             ? 'هنوز هیچ باکسی را نشان نکرده‌اید'
                             : hasActiveFilters
@@ -536,10 +784,10 @@ export default function App() {
                         </h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
                           {bookmarkedOnly
-                            ? 'با زدن دکمه قلب روی هر کارت، می‌توانید باکس‌های دلخواهتان را ذخیره کنید.'
+                            ? 'با زدن دکمه قلب روی هر کارت، می‌توانید باکس‌های دلخواهتان را برای دسترسی سریع ذخیره کنید.'
                             : hasActiveFilters
                             ? 'فیلترها را پاک کنید تا همه باکس‌ها نمایش داده شوند یا خودتان باکس جدید بسازید.'
-                            : 'اولین سرگروه خوابگاه باشید و یک خرید گروهی جدید استارت بزنید.'}
+                            : 'اولین سرگروه خوابگاه باشید و یک خرید گروهی جدید با مقایسه قیمت استارت بزنید.'}
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2.5">
                           {hasActiveFilters && (
@@ -555,7 +803,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => setShowCreateModal(true)}
-                            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                            className="px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white text-sm font-extrabold flex items-center gap-2 shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
                           >
                             <Plus className="w-4 h-4" />
                             ساخت باکس جدید
@@ -569,9 +817,10 @@ export default function App() {
                         animate={{ opacity: 1 }}
                         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
                       >
-                        {campaigns.map((camp) => (
+                        {campaigns.map((camp, idx) => (
                           <CampaignCard
                             key={camp.id}
+                            index={idx}
                             campaign={camp}
                             onParticipate={setSelectedCampaign}
                             onOpenDetail={setDetailCampaign}
@@ -597,31 +846,143 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-                    {HOW_IT_WORKS_STEPS.map((item) => {
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+                    {HOW_IT_WORKS_STEPS.map((item, idx) => {
                       const Icon = item.icon;
+                      const stepImgFailed = Boolean(failedStepImgs[item.step]);
                       return (
-                        <div
+                        <motion.div
                           key={item.step}
-                          className="h-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex flex-col gap-3"
+                          initial={{ opacity: 0, y: 16 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          whileHover={{ y: -3 }}
+                          viewport={{ once: true, amount: 0.25 }}
+                          transition={{ duration: 0.28, delay: idx * 0.08 }}
+                          className="group h-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all flex flex-col"
                         >
-                          <div className="flex items-center justify-between">
-                            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${item.iconBox}`}>
-                              <Icon className="w-5 h-5" />
+                          {/* تصویر واقعی بهینه‌شده هر گام */}
+                          <div className="relative h-32 w-full bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-slate-800 dark:to-indigo-950 overflow-hidden">
+                            {!stepImgFailed && (
+                              <img
+                                src={item.image}
+                                alt={item.title}
+                                loading="lazy"
+                                onError={() =>
+                                  setFailedStepImgs((prev) => ({ ...prev, [item.step]: true }))
+                                }
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/15 to-transparent" />
+                            <div className="absolute top-3 right-3">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-800 dark:text-white text-[11px] font-black shadow-xs tabular-nums">
+                                گام {item.step}
+                              </span>
                             </div>
-                            <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 tabular-nums">
-                              گام {item.step}
-                            </span>
+                            <div className="absolute bottom-3 left-3">
+                              <div className={`w-9 h-9 rounded-xl border backdrop-blur-md flex items-center justify-center shadow-sm ${item.iconBox}`}>
+                                <Icon className="w-4.5 h-4.5" />
+                              </div>
+                            </div>
                           </div>
-                          <div>
-                            <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1">
+
+                          <div className="p-5 flex-1 flex flex-col">
+                            <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">
                               {item.title}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                               {item.description}
                             </p>
                           </div>
-                        </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* بخش جدید و انیمیشنی «تجربه و نظرات دانشجویان خوابگاهی» */}
+                <section className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold mb-2">
+                        <Sparkles className="w-3 h-3" />
+                        صدای دانشجویان DormMarket
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                        تجربه و نظرات دانشجویان خوابگاهی
+                      </h3>
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                        دانشجویان چطور با خرید گروهی خوابگاهی هزینه‌های ماهانه خود را کاهش دادند؟
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+                    {STUDENT_TESTIMONIALS.map((review, idx) => {
+                      const avatarBroken = Boolean(failedAvatars[review.id]);
+                      return (
+                        <motion.article
+                          key={review.id}
+                          initial={{ opacity: 0, y: 20 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          whileHover={{ y: -4 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{ duration: 0.3, delay: idx * 0.08 }}
+                          className={`h-full rounded-2xl bg-white dark:bg-slate-900 border ${review.accentClass} p-5 shadow-xs hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30 transition-shadow flex flex-col justify-between gap-4`}
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-3 min-w-0">
+                                {!avatarBroken && review.avatarImg ? (
+                                  <img
+                                    src={review.avatarImg}
+                                    alt={review.name}
+                                    loading="lazy"
+                                    onError={() =>
+                                      setFailedAvatars((prev) => ({ ...prev, [review.id]: true }))
+                                    }
+                                    className="w-11 h-11 rounded-full object-cover shrink-0 ring-2 ring-indigo-500/20 shadow-sm"
+                                  />
+                                ) : (
+                                  <div
+                                    className={`w-11 h-11 rounded-full bg-gradient-to-br ${review.avatarClass} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm`}
+                                  >
+                                    {review.initials}
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                    {review.name}
+                                  </h4>
+                                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                                    {review.dorm}
+                                  </p>
+                                </div>
+                              </div>
+                              <Quote className="w-5 h-5 text-slate-200 dark:text-slate-700 shrink-0" />
+                            </div>
+
+                            <div className="flex items-center gap-0.5">
+                              {Array.from({ length: review.rating }).map((_, sIdx) => (
+                                <Star
+                                  key={sIdx}
+                                  className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
+                                />
+                              ))}
+                            </div>
+
+                            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                              «{review.quote}»
+                            </p>
+                          </div>
+
+                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
+                              <PiggyBank className="w-3.5 h-3.5 shrink-0" />
+                              صرفه‌جویی ماهانه: {formatPrice(review.monthlySaving)} تومان
+                            </span>
+                          </div>
+                        </motion.article>
                       );
                     })}
                   </div>
@@ -740,7 +1101,41 @@ export default function App() {
                 onClose={() => setShowProfileModal(false)}
               />
             )}
+            {paymentResult && (
+              <PaymentResultModal
+                key="payment-result-modal"
+                result={paymentResult}
+                walletBalance={user?.wallet_balance}
+                onClose={() => setPaymentResult(null)}
+                onOpenTransactions={() => {
+                  setPaymentResult(null);
+                  setDashboardInitialTab('transactions');
+                  setActiveTab('dashboard');
+                }}
+                onRetryTopUp={() => {
+                  setPaymentResult(null);
+                  setSuggestedTopUp(200000);
+                  setShowWalletModal(true);
+                }}
+              />
+            )}
           </AnimatePresence>
+
+          {/* مودال تایید اختصاصی حذف باکس از ویترین (بدون window.confirm) */}
+          <ConfirmActionModal
+            isOpen={Boolean(deleteTarget)}
+            onClose={() => !deleteLoading && setDeleteTarget(null)}
+            onConfirm={confirmDeleteFromExplore}
+            title="حذف باکس و بازگشت وجه اعضا"
+            description={
+              deleteTarget
+                ? `آیا از حذف کمپین «${deleteTarget.product_name}» مطمئن هستید؟ مبالغ تمام مشارکت‌کنندگان به‌صورت خودکار و اتمیک به کیف پولشان بازگردانده می‌شود.`
+                : ''
+            }
+            confirmText="بله، باکس حذف شود"
+            tone="danger"
+            loading={deleteLoading}
+          />
         </>
       )}
     </div>
