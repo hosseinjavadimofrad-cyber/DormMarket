@@ -1,5 +1,7 @@
+from datetime import datetime, time, timedelta
 from django.db import transaction
-from django.db.models import Avg, Count, Sum
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import Coalesce, TruncDate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -8,6 +10,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from accounts.models import Student, PaymentTransaction, WalletTransaction
+from accounts.views import IsPlatformAdmin, paginate_queryset
 from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
 from .serializers import (
     CampaignSerializer,
@@ -29,17 +32,44 @@ def is_campaign_member(campaign, user):
     return Participation.objects.filter(campaign=campaign, user=user, is_refunded=False).exists()
 
 
+def get_annotated_campaigns_queryset():
+    return (
+        Campaign.objects.select_related('leader')
+        .prefetch_related('participation_set__user')
+        .annotate(
+            reserved_shares_sum=Coalesce(
+                Sum('participation__reserved_shares', filter=Q(participation__is_refunded=False)),
+                0,
+            ),
+            active_participants_num=Count(
+                'participation',
+                filter=Q(participation__is_refunded=False),
+                distinct=True,
+            ),
+            received_num=Count(
+                'participation',
+                filter=Q(participation__is_refunded=False, participation__is_received=True),
+                distinct=True,
+            ),
+        )
+    )
+
+
 def build_campaign_serializer_context(request, campaigns):
     leader_ids = {c.leader_id for c in campaigns}
-    ratings_qs = (
-        LeaderRating.objects.filter(leader_id__in=leader_ids)
-        .values('leader_id')
-        .annotate(avg=Avg('score'), count=Count('id'))
-    )
-    leader_ratings_map = {
-        row['leader_id']: (round(row['avg'], 1) if row['avg'] is not None else None, row['count'] or 0)
-        for row in ratings_qs
-    }
+    if leader_ids:
+        ratings_qs = (
+            LeaderRating.objects.filter(leader_id__in=leader_ids)
+            .values('leader_id')
+            .annotate(avg=Avg('score'), count=Count('id'))
+        )
+        leader_ratings_map = {
+            row['leader_id']: (round(row['avg'], 1) if row['avg'] is not None else None, row['count'] or 0)
+            for row in ratings_qs
+        }
+    else:
+        leader_ratings_map = {}
+
     bookmarked_ids = set(
         Bookmark.objects.filter(user=request.user).values_list('campaign_id', flat=True)
     )
@@ -54,13 +84,6 @@ def build_campaign_serializer_context(request, campaigns):
     }
 
 
-class IsPlatformAdmin(permissions.BasePermission):
-    message = 'شما مجوز دسترسی به بخش مدیریت را ندارید.'
-
-    def has_permission(self, request, view):
-        return is_admin_user(request.user)
-
-
 class CampaignListCreateView(generics.ListCreateAPIView):
     serializer_class = CampaignSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -69,12 +92,7 @@ class CampaignListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         expire_overdue_campaigns()
 
-        queryset = (
-            Campaign.objects.select_related('leader')
-            .prefetch_related('participation_set__user')
-            .all()
-            .order_by('-created_at')
-        )
+        queryset = get_annotated_campaigns_queryset().order_by('-created_at')
         status_param = self.request.query_params.get('status')
         search_param = self.request.query_params.get('search')
         category_param = self.request.query_params.get('category')
@@ -89,7 +107,9 @@ class CampaignListCreateView(generics.ListCreateAPIView):
         if search_param:
             queryset = queryset.filter(product_name__icontains=search_param)
         if bookmarked_param in ('true', '1', 'yes'):
-            queryset = queryset.filter(bookmarks__user=self.request.user)
+            queryset = queryset.filter(
+                id__in=Bookmark.objects.filter(user=self.request.user).values('campaign_id')
+            )
         return queryset
 
     def list(self, request, *args, **kwargs):
@@ -101,7 +121,11 @@ class CampaignListCreateView(generics.ListCreateAPIView):
             queryset.sort(
                 key=lambda c: (
                     c.status != 'open',
-                    c.remaining_capacity / c.total_capacity if c.total_capacity else 1,
+                    (
+                        max(0, c.total_capacity - (c.reserved_shares_sum or 0))
+                        if hasattr(c, 'reserved_shares_sum')
+                        else c.remaining_capacity
+                    ) / c.total_capacity if c.total_capacity else 1,
                 )
             )
         ctx = build_campaign_serializer_context(request, queryset)
@@ -113,9 +137,11 @@ class CampaignListCreateView(generics.ListCreateAPIView):
 
 
 class CampaignDetailView(generics.RetrieveDestroyAPIView):
-    queryset = Campaign.objects.select_related('leader').prefetch_related('participation_set__user').all()
     serializer_class = CampaignSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return get_annotated_campaigns_queryset()
 
     def retrieve(self, request, *args, **kwargs):
         expire_campaign_by_id(self.kwargs.get('pk'))
@@ -144,11 +170,19 @@ class CampaignDetailView(generics.RetrieveDestroyAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        participations = (
+        participations = list(
             Participation.objects.select_for_update()
             .filter(campaign=campaign, is_refunded=False)
             .select_related('user')
         )
+        is_admin_cancel = request.user.id != campaign.leader_id
+        refund_desc = (
+            f'بازگشت وجه بابت لغو اضطراری کمپین «{campaign.product_name}» توسط مدیریت'
+            if is_admin_cancel
+            else f'بازگشت وجه بابت لغو کمپین «{campaign.product_name}»'
+        )
+        leader_notified = False
+
         for p in participations:
             refund_amount = int(p.total_cost)
             user = Student.objects.select_for_update().get(pk=p.user_id)
@@ -162,17 +196,31 @@ class CampaignDetailView(generics.RetrieveDestroyAPIView):
                     direction='credit',
                     amount=refund_amount,
                     balance_after=user.wallet_balance,
-                    description=f'بازگشت وجه بابت لغو کمپین «{campaign.product_name}»',
+                    description=refund_desc,
                     reference_code=f'DEL-{campaign.id}',
                     campaign_id=campaign.id,
                 )
 
-            if p.user_id != campaign.leader_id:
+            if p.user_id != request.user.id:
+                if p.user_id == campaign.leader_id:
+                    leader_notified = True
+                notif_msg = (
+                    f"کمپین «{campaign.product_name}» توسط مدیریت لغو شد و مبلغ {refund_amount:,} تومان به کیف پولتان برگشت."
+                    if is_admin_cancel
+                    else f"کمپین «{campaign.product_name}» لغو شد و مبلغ {refund_amount:,} تومان به کیف پولتان برگشت."
+                )
                 Notification.objects.create(
                     user=user,
-                    title="لغو کمپین ❌",
-                    message=f"کمپین «{campaign.product_name}» لغو شد و مبلغ {refund_amount:,} تومان به کیف پولتان برگشت.",
+                    title="لغو اضطراری کمپین ⚠️" if is_admin_cancel else "لغو کمپین ❌",
+                    message=notif_msg,
                 )
+
+        if is_admin_cancel and not leader_notified:
+            Notification.objects.create(
+                user=campaign.leader,
+                title="لغو اضطراری کمپین ⚠️",
+                message=f"باکس «{campaign.product_name}» توسط مدیریت لغو شد و مبالغ تمام اعضا به کیف پولشان بازگردانده شد.",
+            )
 
         campaign.delete()
         return Response({'detail': 'کمپین حذف و مبالغ اعضا به کیف پولشان بازگردانده شد.'})
@@ -268,9 +316,8 @@ class MyDashboardView(APIView):
         expire_overdue_campaigns()
 
         created = list(
-            Campaign.objects.filter(leader=request.user)
-            .select_related('leader')
-            .prefetch_related('participation_set__user')
+            get_annotated_campaigns_queryset()
+            .filter(leader=request.user)
             .order_by('-created_at')
         )
         participations = list(
@@ -373,7 +420,7 @@ class MarkCampaignReadyView(APIView):
         if active_participations and all(p.is_received for p in active_participations):
             campaign, settled = settle_campaign_to_leader(campaign.id)
 
-        campaign = Campaign.objects.select_related('leader').prefetch_related('participation_set__user').get(pk=campaign.id)
+        campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
         ctx = build_campaign_serializer_context(request, [campaign])
         return Response({
             'detail': 'وضعیت باکس به «خریداری‌شده و آماده تحویل» تغییر یافت.' if not settled else 'باکس تحویل و تسویه نهایی شد.',
@@ -411,7 +458,7 @@ class ConfirmDeliveryView(APIView):
                 is_received=True, received_at=now
             )
             campaign, settled = settle_campaign_to_leader(campaign.id)
-            campaign = Campaign.objects.select_related('leader').prefetch_related('participation_set__user').get(pk=campaign.id)
+            campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
             ctx = build_campaign_serializer_context(request, [campaign])
             return Response({
                 'detail': 'تحویل نهایی توسط مدیر تایید و تسویه امانی با سرگروه انجام شد.',
@@ -446,7 +493,7 @@ class ConfirmDeliveryView(APIView):
                 )
             detail_msg = 'دریافت سهم شما با موفقیت ثبت شد. پس از تایید سایر اعضا، تسویه با سرگروه انجام می‌شود.'
 
-        campaign = Campaign.objects.select_related('leader').prefetch_related('participation_set__user').get(pk=campaign.id)
+        campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
         ctx = build_campaign_serializer_context(request, [campaign])
         return Response({
             'detail': detail_msg,
@@ -473,7 +520,7 @@ class ExpireCampaignView(APIView):
         if not did_expire:
             return Response({'detail': 'انقضای این باکس قابل انجام نبود.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        campaign = Campaign.objects.select_related('leader').prefetch_related('participation_set__user').get(pk=campaign.id)
+        campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
         ctx = build_campaign_serializer_context(request, [campaign])
         return Response({
             'detail': 'باکس منقضی شد و مبلغ تمام مشارکت‌کنندگان به کیف پولشان بازگشت.',
@@ -584,14 +631,134 @@ class AdminStatsView(APIView):
 
     def get(self, request):
         expire_overdue_campaigns()
-        total_wallet = Student.objects.aggregate(total=Sum('wallet_balance'))['total'] or 0
-        total_transactions = PaymentTransaction.objects.filter(is_paid=True).aggregate(total=Sum('amount'))['total'] or 0
+
+        user_agg = Student.objects.aggregate(
+            total_users=Count('id'),
+            active_users=Count('id', filter=Q(is_active=True)),
+            total_wallet=Coalesce(Sum('wallet_balance'), 0),
+        )
+        total_transactions = (
+            PaymentTransaction.objects.filter(is_paid=True)
+            .aggregate(total=Coalesce(Sum('amount'), 0))['total']
+        )
+        total_settled_volume = (
+            Campaign.objects.filter(is_settled=True)
+            .aggregate(total=Coalesce(Sum('settled_amount'), 0))['total']
+        )
+
+        status_rows = Campaign.objects.values('status').annotate(count=Count('id'))
+        status_counts = {row['status']: row['count'] for row in status_rows}
+        total_campaigns = sum(status_counts.values())
+
+        status_breakdown = [
+            {
+                'status': key,
+                'label': label,
+                'count': status_counts.get(key, 0),
+            }
+            for key, label in Campaign.STATUS_CHOICES
+        ]
+
+        category_rows = Campaign.objects.values('category').annotate(
+            count=Count('id'),
+            total_value=Coalesce(Sum('gross_price'), 0),
+        )
+        category_map = {row['category']: row for row in category_rows}
+        category_breakdown = [
+            {
+                'category': key,
+                'label': label,
+                'count': category_map.get(key, {}).get('count', 0),
+                'total_value': int(category_map.get(key, {}).get('total_value', 0) or 0),
+            }
+            for key, label in Campaign.CATEGORY_CHOICES
+        ]
+
+        today = timezone.localdate()
+        start_date = today - timedelta(days=6)
+        start_dt = timezone.make_aware(datetime.combine(start_date, time.min))
+
+        daily_rows = (
+            WalletTransaction.objects.filter(created_at__gte=start_dt)
+            .annotate(day=TruncDate('created_at'))
+            .values('day')
+            .annotate(
+                topup=Coalesce(Sum('amount', filter=Q(transaction_type='topup')), 0),
+                reserve=Coalesce(Sum('amount', filter=Q(transaction_type='reserve')), 0),
+                payout=Coalesce(Sum('amount', filter=Q(transaction_type='payout')), 0),
+                refund=Coalesce(Sum('amount', filter=Q(transaction_type='refund')), 0),
+            )
+        )
+        daily_map = {row['day']: row for row in daily_rows}
+        daily_financials = []
+        for offset in range(7):
+            current_day = start_date + timedelta(days=offset)
+            row = daily_map.get(current_day, {})
+            topup_val = int(row.get('topup', 0) or 0)
+            reserve_val = int(row.get('reserve', 0) or 0)
+            payout_val = int(row.get('payout', 0) or 0)
+            refund_val = int(row.get('refund', 0) or 0)
+            daily_financials.append({
+                'date': current_day.isoformat(),
+                'topup': topup_val,
+                'reserve': reserve_val,
+                'payout': payout_val,
+                'refund': refund_val,
+                'total_volume': topup_val + reserve_val + payout_val + refund_val,
+            })
+
         return Response({
-            'total_users': Student.objects.count(),
-            'total_wallet': total_wallet,
-            'active_campaigns': Campaign.objects.filter(status='open').count(),
-            'completed_campaigns': Campaign.objects.filter(status__in=['completed', 'ready_for_pickup', 'delivered']).count(),
-            'delivered_campaigns': Campaign.objects.filter(status='delivered').count(),
-            'expired_campaigns': Campaign.objects.filter(status='expired').count(),
-            'total_transactions': total_transactions,
+            'total_users': user_agg['total_users'] or 0,
+            'active_users': user_agg['active_users'] or 0,
+            'total_wallet': int(user_agg['total_wallet'] or 0),
+            'total_transactions': int(total_transactions or 0),
+            'total_settled_volume': int(total_settled_volume or 0),
+            'total_campaigns': total_campaigns,
+            'active_campaigns': status_counts.get('open', 0),
+            'waiting_pickup_campaigns': status_counts.get('completed', 0),
+            'ready_for_pickup_campaigns': status_counts.get('ready_for_pickup', 0),
+            'completed_campaigns': (
+                status_counts.get('completed', 0)
+                + status_counts.get('ready_for_pickup', 0)
+                + status_counts.get('delivered', 0)
+            ),
+            'delivered_campaigns': status_counts.get('delivered', 0),
+            'expired_campaigns': status_counts.get('expired', 0),
+            'daily_financials': daily_financials,
+            'category_breakdown': category_breakdown,
+            'status_breakdown': status_breakdown,
+        })
+
+
+class AdminCampaignListView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def get(self, request):
+        expire_overdue_campaigns()
+        queryset = get_annotated_campaigns_queryset().order_by('-created_at', '-id')
+
+        search = (request.query_params.get('search') or '').strip()
+        status_param = request.query_params.get('status')
+        category_param = request.query_params.get('category')
+
+        if status_param == 'active':
+            status_param = 'open'
+        if status_param in {'open', 'completed', 'ready_for_pickup', 'delivered', 'expired'}:
+            queryset = queryset.filter(status=status_param)
+        if category_param in {'food', 'cleaning', 'stationery', 'other'}:
+            queryset = queryset.filter(category=category_param)
+        if search:
+            queryset = queryset.filter(
+                Q(product_name__icontains=search)
+                | Q(leader__first_name__icontains=search)
+                | Q(leader__last_name__icontains=search)
+                | Q(leader__phone_number__icontains=search)
+                | Q(leader__dormitory_name__icontains=search)
+            )
+
+        items, meta = paginate_queryset(queryset, request, default_page_size=10)
+        ctx = build_campaign_serializer_context(request, items)
+        return Response({
+            **meta,
+            'results': CampaignSerializer(items, many=True, context=ctx).data,
         })

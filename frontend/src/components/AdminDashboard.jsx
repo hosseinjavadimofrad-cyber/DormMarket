@@ -1,16 +1,205 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Users, Wallet, Package, CheckCircle, CreditCard, ShieldAlert, RefreshCw, ArrowRight, TrendingUp } from 'lucide-react';
+import {
+  Users,
+  Wallet,
+  Package,
+  CheckCircle2,
+  CreditCard,
+  ShieldAlert,
+  RefreshCw,
+  ArrowRight,
+  TrendingUp,
+  LayoutDashboard,
+  Receipt,
+  Search,
+  RotateCcw,
+  ChevronRight,
+  ChevronLeft,
+  Star,
+  UserCheck,
+  UserX,
+  Trash2,
+  Truck,
+  BadgeCheck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  ShieldCheck,
+  Building2,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../services/api';
-import { formatPrice, extractDrfErrors } from '../utils/helpers';
+import { useAuth } from '../context/AuthContext';
+import {
+  formatPrice,
+  formatPersianDateTime,
+  extractDrfErrors,
+  getCampaignStatusMeta,
+  getCategoryMeta,
+  WALLET_TX_META,
+} from '../utils/helpers';
 import { AdminStatsSkeleton } from './Skeletons';
+import { FinancialTrendChart, CategoryDonutChart } from './admin/AdminCharts';
+import ConfirmActionModal from './admin/ConfirmActionModal';
 
-export default function AdminDashboard({ onBackToExplore }) {
+const ADMIN_TABS = [
+  { id: 'overview', label: 'نمای کلی و نمودارها', icon: LayoutDashboard },
+  { id: 'campaigns', label: 'مدیریت باکس‌ها', icon: Package },
+  { id: 'users', label: 'مدیریت کاربران', icon: Users },
+  { id: 'transactions', label: 'گزارش تراکنش‌ها', icon: Receipt },
+];
+
+function ListSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      {[1, 2, 3, 4, 5].map((row) => (
+        <div
+          key={row}
+          className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-2 flex-1">
+            <div className="h-4 w-48 rounded-md bg-slate-200 dark:bg-slate-800" />
+            <div className="h-3.5 w-72 max-w-full rounded-md bg-slate-100 dark:bg-slate-800/70" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-24 rounded-lg bg-slate-100 dark:bg-slate-800" />
+            <div className="h-8 w-24 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PaginationBar({ meta, onPageChange }) {
+  if (!meta || meta.count <= 0) return null;
+  const start = (meta.page - 1) * meta.page_size + 1;
+  const end = Math.min(meta.page * meta.page_size, meta.count);
+
+  return (
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200/80 dark:border-slate-800">
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+        نمایش <span className="font-bold text-slate-800 dark:text-slate-200">{formatPrice(start)}</span> تا{' '}
+        <span className="font-bold text-slate-800 dark:text-slate-200">{formatPrice(end)}</span> از{' '}
+        <span className="font-bold text-slate-800 dark:text-slate-200">{formatPrice(meta.count)}</span> مورد
+      </p>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={meta.page <= 1}
+          onClick={() => onPageChange(meta.page - 1)}
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+          قبلی
+        </button>
+
+        <span className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+          صفحه {formatPrice(meta.page)} از {formatPrice(meta.total_pages)}
+        </span>
+
+        <button
+          type="button"
+          disabled={meta.page >= meta.total_pages}
+          onClick={() => onPageChange(meta.page + 1)}
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
+        >
+          بعدی
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EmptyStateCard({ icon, title, subtitle, hasFilters, onReset }) {
+  const IconComp = icon;
+  return (
+    <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-10 text-center">
+      <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 mx-auto mb-3.5 flex items-center justify-center">
+        <IconComp className="w-6 h-6" />
+      </div>
+      <h4 className="text-sm font-black text-slate-900 dark:text-white mb-1">{title}</h4>
+      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+        {subtitle}
+      </p>
+      {hasFilters && onReset && (
+        <button
+          type="button"
+          onClick={onReset}
+          className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-950 cursor-pointer transition-colors"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          پاک کردن فیلترها
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
+  const { user: currentUser } = useAuth();
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // آمار کلان و نمودارها
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [statsLoading, setStatsLoading] = useState(true);
   const [errorState, setErrorState] = useState(null);
 
-  const fetchStats = useCallback(async () => {
-    setLoading(true);
+  // تب مدیریت باکس‌ها
+  const [campaignsData, setCampaignsData] = useState({
+    results: [],
+    count: 0,
+    page: 1,
+    page_size: 10,
+    total_pages: 1,
+  });
+  const [campaignsLoading, setCampaignsLoading] = useState(false);
+  const [campSearchInput, setCampSearchInput] = useState('');
+  const [campSearch, setCampSearch] = useState('');
+  const [campStatus, setCampStatus] = useState('');
+  const [campCategory, setCampCategory] = useState('');
+  const [campPage, setCampPage] = useState(1);
+
+  // تب مدیریت کاربران
+  const [usersData, setUsersData] = useState({
+    results: [],
+    count: 0,
+    page: 1,
+    page_size: 10,
+    total_pages: 1,
+  });
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [userSearchInput, setUserSearchInput] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [userStatus, setUserStatus] = useState('');
+  const [userRole, setUserRole] = useState('');
+  const [userPage, setUserPage] = useState(1);
+
+  // تب گزارش تراکنش‌ها
+  const [txData, setTxData] = useState({
+    results: [],
+    count: 0,
+    page: 1,
+    page_size: 12,
+    total_pages: 1,
+    summary: { total_credit: 0, total_debit: 0 },
+  });
+  const [txLoading, setTxLoading] = useState(false);
+  const [txSearchInput, setTxSearchInput] = useState('');
+  const [txSearch, setTxSearch] = useState('');
+  const [txType, setTxType] = useState('');
+  const [txDirection, setTxDirection] = useState('');
+  const [txPage, setTxPage] = useState(1);
+
+  // پنجره تایید عملیات حساس
+  const [confirmState, setConfirmState] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  const fetchStats = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setStatsLoading(true);
+    }
     setErrorState(null);
     try {
       const res = await api.get('/campaigns/admin-stats/');
@@ -25,15 +214,174 @@ export default function AdminDashboard({ onBackToExplore }) {
       );
       setErrorState({ status, message });
     } finally {
-      setLoading(false);
+      setStatsLoading(false);
     }
   }, []);
 
+  const fetchCampaignsList = useCallback(async () => {
+    setCampaignsLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(campPage));
+      params.set('page_size', '10');
+      if (campSearch.trim()) params.set('search', campSearch.trim());
+      if (campStatus) params.set('status', campStatus);
+      if (campCategory) params.set('category', campCategory);
+
+      const res = await api.get(`/campaigns/admin/campaigns/?${params.toString()}`);
+      setCampaignsData(res.data);
+    } catch (err) {
+      const { message } = extractDrfErrors(err, 'خطا در دریافت لیست باکس‌ها.');
+      toast.error(message);
+    } finally {
+      setCampaignsLoading(false);
+    }
+  }, [campPage, campSearch, campStatus, campCategory]);
+
+  const fetchUsersList = useCallback(async () => {
+    setUsersLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(userPage));
+      params.set('page_size', '10');
+      if (userSearch.trim()) params.set('search', userSearch.trim());
+      if (userStatus) params.set('status', userStatus);
+      if (userRole) params.set('role', userRole);
+
+      const res = await api.get(`/accounts/admin/users/?${params.toString()}`);
+      setUsersData(res.data);
+    } catch (err) {
+      const { message } = extractDrfErrors(err, 'خطا در دریافت لیست کاربران.');
+      toast.error(message);
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [userPage, userSearch, userStatus, userRole]);
+
+  const fetchTransactionsList = useCallback(async () => {
+    setTxLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set('page', String(txPage));
+      params.set('page_size', '12');
+      if (txSearch.trim()) params.set('search', txSearch.trim());
+      if (txType) params.set('type', txType);
+      if (txDirection) params.set('direction', txDirection);
+
+      const res = await api.get(`/accounts/admin/transactions/?${params.toString()}`);
+      setTxData(res.data);
+    } catch (err) {
+      const { message } = extractDrfErrors(err, 'خطا در دریافت گزارش تراکنش‌ها.');
+      toast.error(message);
+    } finally {
+      setTxLoading(false);
+    }
+  }, [txPage, txSearch, txType, txDirection]);
+
+  // بارگذاری اولیه آمار
   useEffect(() => {
     fetchStats();
   }, [fetchStats]);
 
-  if (loading) {
+  // دیبانس جستجوها
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setCampSearch(campSearchInput);
+      setCampPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [campSearchInput]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setUserSearch(userSearchInput);
+      setUserPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [userSearchInput]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTxSearch(txSearchInput);
+      setTxPage(1);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [txSearchInput]);
+
+  // واکشی داده‌های تب فعال
+  useEffect(() => {
+    if (errorState) return;
+    if (activeTab === 'campaigns') {
+      fetchCampaignsList();
+    }
+  }, [activeTab, errorState, fetchCampaignsList]);
+
+  useEffect(() => {
+    if (errorState) return;
+    if (activeTab === 'users') {
+      fetchUsersList();
+    }
+  }, [activeTab, errorState, fetchUsersList]);
+
+  useEffect(() => {
+    if (errorState) return;
+    if (activeTab === 'transactions') {
+      fetchTransactionsList();
+    }
+  }, [activeTab, errorState, fetchTransactionsList]);
+
+  const handleRefreshCurrent = () => {
+    if (activeTab === 'overview') {
+      fetchStats();
+    } else if (activeTab === 'campaigns') {
+      fetchCampaignsList();
+      fetchStats({ silent: true });
+    } else if (activeTab === 'users') {
+      fetchUsersList();
+      fetchStats({ silent: true });
+    } else if (activeTab === 'transactions') {
+      fetchTransactionsList();
+      fetchStats({ silent: true });
+    }
+  };
+
+  // اجرای اکشن تاییدشده از پنجره ConfirmActionModal
+  const handleExecuteConfirmedAction = async () => {
+    if (!confirmState) return;
+    setActionLoading(true);
+    try {
+      if (confirmState.type === 'cancel_campaign') {
+        const res = await api.delete(`/campaigns/${confirmState.target.id}/`);
+        toast.success(res.data?.detail || 'باکس لغو شد و وجوه اعضا به کیف پولشان بازگشت.');
+        await Promise.all([fetchCampaignsList(), fetchStats({ silent: true })]);
+        onDataChanged?.();
+      } else if (confirmState.type === 'mark_ready') {
+        const res = await api.post(`/campaigns/${confirmState.target.id}/mark-ready/`);
+        toast.success(res.data?.detail || 'وضعیت باکس به «آماده تحویل» تغییر یافت.');
+        await Promise.all([fetchCampaignsList(), fetchStats({ silent: true })]);
+        onDataChanged?.();
+      } else if (confirmState.type === 'finalize_delivery') {
+        const res = await api.post(`/campaigns/${confirmState.target.id}/confirm-delivery/`, {
+          admin_finalize: true,
+        });
+        toast.success(res.data?.detail || 'تحویل نهایی تایید و تسویه با سرگروه انجام شد.');
+        await Promise.all([fetchCampaignsList(), fetchStats({ silent: true })]);
+        onDataChanged?.();
+      } else if (confirmState.type === 'toggle_user') {
+        const res = await api.post(`/accounts/admin/users/${confirmState.target.id}/toggle-active/`);
+        toast.success(res.data?.detail || 'وضعیت حساب کاربر به‌روزرسانی شد.');
+        await Promise.all([fetchUsersList(), fetchStats({ silent: true })]);
+      }
+      setConfirmState(null);
+    } catch (err) {
+      const { message } = extractDrfErrors(err, 'اجرای عملیات مدیریتی با خطا مواجه شد.');
+      toast.error(message);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (statsLoading && !stats) {
     return <AdminStatsSkeleton />;
   }
 
@@ -41,12 +389,14 @@ export default function AdminDashboard({ onBackToExplore }) {
     const isForbidden = errorState.status === 403;
     return (
       <div className="max-w-xl mx-auto px-4 py-16">
-        <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center shadow-xl">
-          <div className={`w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center ${
-            isForbidden
-              ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-500'
-              : 'bg-amber-50 dark:bg-amber-950/50 text-amber-500'
-          }`}>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 text-center shadow-lg">
+          <div
+            className={`w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center ${
+              isForbidden
+                ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-500'
+                : 'bg-amber-50 dark:bg-amber-950/50 text-amber-500'
+            }`}
+          >
             <ShieldAlert className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2">
@@ -59,7 +409,7 @@ export default function AdminDashboard({ onBackToExplore }) {
             {!isForbidden && (
               <button
                 type="button"
-                onClick={fetchStats}
+                onClick={() => fetchStats()}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold cursor-pointer transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
@@ -82,80 +432,1165 @@ export default function AdminDashboard({ onBackToExplore }) {
     );
   }
 
+  const inProgressCount =
+    Number(stats?.waiting_pickup_campaigns || 0) + Number(stats?.ready_for_pickup_campaigns || 0);
+
   const statCards = [
     {
-      title: 'مجموع پول در گردش (کیف پول‌ها)',
-      value: `${formatPrice(stats.total_wallet)} تومان`,
+      title: 'مجموع موجودی کیف پول‌ها',
+      value: `${formatPrice(stats?.total_wallet)} تومان`,
+      hint: 'اعتبار در گردش حساب دانشجویان',
       icon: Wallet,
-      iconStyle: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
+      iconStyle:
+        'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
     },
     {
-      title: 'مجموع تراکنش‌های موفق بانکی',
-      value: `${formatPrice(stats.total_transactions)} تومان`,
+      title: 'مجموع شارژ موفق بانکی',
+      value: `${formatPrice(stats?.total_transactions)} تومان`,
+      hint: 'واریزهای تاییدشده درگاه زرین‌پال',
       icon: CreditCard,
-      iconStyle: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+      iconStyle:
+        'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
     },
     {
-      title: 'تعداد کل دانشجویان ثبت‌نامی',
-      value: `${formatPrice(stats.total_users)} نفر`,
-      icon: Users,
-      iconStyle: 'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/70',
-    },
-    {
-      title: 'باکس‌های در حال عضوگیری',
-      value: `${formatPrice(stats.active_campaigns)} باکس`,
-      icon: Package,
-      iconStyle: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
-    },
-    {
-      title: 'باکس‌های تکمیل‌شده و در جریان',
-      value: `${formatPrice(stats.completed_campaigns)} باکس`,
+      title: 'حجم تسویه‌شده با سرگروه‌ها',
+      value: `${formatPrice(stats?.total_settled_volume || 0)} تومان`,
+      hint: 'آزادسازی امانی پس از تایید تحویل',
       icon: TrendingUp,
-      iconStyle: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
+      iconStyle:
+        'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
+    },
+    {
+      title: 'کل دانشجویان ثبت‌نامی',
+      value: `${formatPrice(stats?.total_users)} نفر`,
+      hint: `${formatPrice(stats?.active_users ?? stats?.total_users)} حساب کاربری فعال`,
+      icon: Users,
+      iconStyle:
+        'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/70',
+    },
+    {
+      title: 'باکس‌های فعال و در جریان',
+      value: `${formatPrice(stats?.active_campaigns)} فعال`,
+      hint: `${formatPrice(inProgressCount)} باکس در انتظار خرید یا تحویل`,
+      icon: Package,
+      iconStyle:
+        'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
     },
     {
       title: 'باکس‌های تحویل و تسویه‌شده',
-      value: `${formatPrice(stats.delivered_campaigns || 0)} باکس`,
-      icon: CheckCircle,
-      iconStyle: 'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
+      value: `${formatPrice(stats?.delivered_campaigns || 0)} باکس`,
+      hint: `${formatPrice(stats?.expired_campaigns || 0)} باکس منقضی‌شده و بازگشت وجه`,
+      icon: CheckCircle2,
+      iconStyle:
+        'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
     },
   ];
 
+  const hasCampFilters = Boolean(campSearchInput.trim() || campStatus || campCategory);
+  const hasUserFilters = Boolean(userSearchInput.trim() || userStatus || userRole);
+  const hasTxFilters = Boolean(txSearchInput.trim() || txType || txDirection);
+
+  const isCurrentRefreshing =
+    (activeTab === 'overview' && statsLoading) ||
+    (activeTab === 'campaigns' && campaignsLoading) ||
+    (activeTab === 'users' && usersLoading) ||
+    (activeTab === 'transactions' && txLoading);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 tracking-normal">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 tracking-normal">
+      {/* هدر پنل مدیریت */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white">داشبورد مدیریت کلان پلتفرم</h2>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold mb-2">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            پنل عملیاتی مدیریت DormMarket
+          </div>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+            مدیریت کلان، آمار و نظارت مالی
+          </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            نمای زنده از وضعیت مالی، کاربران و چرخه باکس‌های DormMarket
+            تحلیل زنده گردش مالی، مدیریت چرخه امانی باکس‌ها، کاربران و دفتر کل تراکنش‌ها
           </p>
         </div>
+
         <button
           type="button"
-          onClick={fetchStats}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs cursor-pointer transition-colors"
+          onClick={handleRefreshCurrent}
+          disabled={isCurrentRefreshing}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs cursor-pointer transition-colors disabled:opacity-60"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          به‌روزرسانی آمار
+          <RefreshCw className={`w-3.5 h-3.5 ${isCurrentRefreshing ? 'animate-spin' : ''}`} />
+          به‌روزرسانی اطلاعات
         </button>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {statCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <div
-              key={card.title}
-              className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors"
-            >
-              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-4 ${card.iconStyle}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{card.title}</p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">{card.value}</p>
-            </div>
-          );
-        })}
+
+      {/* نوار ۴ تب عملیاتی */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 shadow-xs">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+          {ADMIN_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {/* ================= تب ۱: نمای کلی و نمودارها ================= */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {statCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <div
+                  key={card.title}
+                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        {card.title}
+                      </p>
+                      <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-2 tabular-nums">
+                        {card.value}
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1.5 tabular-nums">
+                        {card.hint}
+                      </p>
+                    </div>
+                    <div
+                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.iconStyle}`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div className="xl:col-span-7 min-w-0">
+              <FinancialTrendChart data={stats?.daily_financials || []} />
+            </div>
+            <div className="xl:col-span-5 min-w-0">
+              <CategoryDonutChart
+                categoryBreakdown={stats?.category_breakdown || []}
+                statusBreakdown={stats?.status_breakdown || []}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= تب ۲: مدیریت باکس‌ها ================= */}
+      {activeTab === 'campaigns' && (
+        <div className="space-y-4">
+          {/* نوار جستجو و فیلتر باکس‌ها */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={campSearchInput}
+                  onChange={(e) => setCampSearchInput(e.target.value)}
+                  placeholder="جستجوی نام باکس، سرگروه، موبایل یا خوابگاه..."
+                  className="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={campStatus}
+                  onChange={(e) => {
+                    setCampStatus(e.target.value);
+                    setCampPage(1);
+                  }}
+                  aria-label="فیلتر وضعیت باکس"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه وضعیت‌ها</option>
+                  <option value="open">در حال عضوگیری</option>
+                  <option value="completed">تکمیل ظرفیت</option>
+                  <option value="ready_for_pickup">آماده تحویل</option>
+                  <option value="delivered">تحویل و تسویه‌شده</option>
+                  <option value="expired">منقضی‌شده</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <select
+                  value={campCategory}
+                  onChange={(e) => {
+                    setCampCategory(e.target.value);
+                    setCampPage(1);
+                  }}
+                  aria-label="فیلتر دسته‌بندی باکس"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه دسته‌ها</option>
+                  <option value="food">خوراکی</option>
+                  <option value="cleaning">شوینده</option>
+                  <option value="stationery">لوازم‌التحریر</option>
+                  <option value="other">متفرقه</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                {hasCampFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCampSearchInput('');
+                      setCampSearch('');
+                      setCampStatus('');
+                      setCampCategory('');
+                      setCampPage(1);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    حذف فیلتر
+                  </button>
+                )}
+                <span className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold tabular-nums shrink-0">
+                  {formatPrice(campaignsData.count)} باکس
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {campaignsLoading ? (
+            <ListSkeleton />
+          ) : campaignsData.results.length === 0 ? (
+            <EmptyStateCard
+              icon={Package}
+              title="باکسی مطابق فیلتر انتخابی یافت نشد"
+              subtitle="می‌توانید عبارت جستجو یا فیلترهای وضعیت و دسته‌بندی را تغییر دهید."
+              hasFilters={hasCampFilters}
+              onReset={() => {
+                setCampSearchInput('');
+                setCampSearch('');
+                setCampStatus('');
+                setCampCategory('');
+                setCampPage(1);
+              }}
+            />
+          ) : (
+            <>
+              {/* جدول دسکتاپ باکس‌ها */}
+              <div className="hidden lg:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <th className="py-3.5 px-4">عنوان باکس و دسته</th>
+                        <th className="py-3.5 px-4">سرگروه و خوابگاه</th>
+                        <th className="py-3.5 px-4">ظرفیت و مبلغ کل</th>
+                        <th className="py-3.5 px-4">وضعیت</th>
+                        <th className="py-3.5 px-4 text-left">عملیات مدیریتی</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                      {campaignsData.results.map((camp) => {
+                        const statusMeta = getCampaignStatusMeta(camp.status);
+                        const catMeta = getCategoryMeta(camp.category);
+                        const reservedShares = Math.max(
+                          0,
+                          Number(camp.total_capacity || 0) - Number(camp.remaining_capacity || 0)
+                        );
+                        const fillPct = camp.total_capacity
+                          ? Math.min(100, Math.round((reservedShares / camp.total_capacity) * 100))
+                          : 0;
+
+                        return (
+                          <tr
+                            key={camp.id}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                          >
+                            <td className="py-3.5 px-4 max-w-[260px]">
+                              <p className="font-bold text-slate-900 dark:text-white truncate">
+                                {camp.product_name}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-semibold">
+                                  {catMeta.shortLabel}
+                                </span>
+                                <span className="tabular-nums">
+                                  {formatPersianDateTime(camp.created_at)}
+                                </span>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <p className="font-bold text-slate-800 dark:text-slate-200">
+                                {camp.leader_name}
+                              </p>
+                              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                <span>{camp.leader_dorm || '---'}</span>
+                                {camp.leader_phone && (
+                                  <span dir="ltr" className="tabular-nums font-medium">
+                                    {camp.leader_phone}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4 min-w-[180px]">
+                              <div className="flex items-center justify-between text-[11px] font-bold tabular-nums mb-1">
+                                <span className="text-slate-800 dark:text-slate-200">
+                                  {formatPrice(camp.gross_price)} تومان
+                                </span>
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  {formatPrice(reservedShares)} / {formatPrice(camp.total_capacity)} سهم
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-indigo-500"
+                                  style={{ width: `${fillPct}%` }}
+                                />
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${statusMeta.softClass}`}
+                              >
+                                <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                                {statusMeta.label}
+                              </span>
+                              {(camp.status === 'ready_for_pickup' || camp.status === 'delivered') && (
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                                  تایید دریافت: {formatPrice(camp.received_count)} از{' '}
+                                  {formatPrice(camp.active_participants_count)} عضو
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center justify-end gap-1.5">
+                                {camp.status === 'completed' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmState({
+                                        type: 'mark_ready',
+                                        target: camp,
+                                        tone: 'primary',
+                                        title: 'تغییر وضعیت به «آماده تحویل»',
+                                        description: `آیا مطمئن هستید باکس «${camp.product_name}» را به وضعیت «خریداری‌شده و آماده تحویل» منتقل کنید؟ به تمام اعضا اعلان ارسال می‌شود.`,
+                                        confirmText: 'بله، آماده تحویل است',
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/80 font-bold hover:bg-sky-100 dark:hover:bg-sky-950 cursor-pointer transition-colors"
+                                  >
+                                    <Truck className="w-3.5 h-3.5" />
+                                    آماده تحویل
+                                  </button>
+                                )}
+
+                                {camp.status === 'ready_for_pickup' && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmState({
+                                        type: 'finalize_delivery',
+                                        target: camp,
+                                        tone: 'warning',
+                                        title: 'تایید تحویل و تسویه اضطراری',
+                                        description: `با تایید این عملیات، تحویل باکس «${camp.product_name}» به‌صورت اضطراری نهایی شده و کل مبلغ جمع‌آوری‌شده به‌صورت اتمیک به کیف پول سرگروه (${camp.leader_name}) واریز می‌شود.`,
+                                        confirmText: 'تایید تحویل و تسویه',
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80 font-bold hover:bg-amber-100 dark:hover:bg-amber-950 cursor-pointer transition-colors"
+                                  >
+                                    <BadgeCheck className="w-3.5 h-3.5" />
+                                    تسویه اضطراری
+                                  </button>
+                                )}
+
+                                {camp.status !== 'delivered' ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setConfirmState({
+                                        type: 'cancel_campaign',
+                                        target: camp,
+                                        tone: 'danger',
+                                        title: 'لغو اضطراری و بازگشت وجه اعضا',
+                                        description: `آیا از لغو و حذف اضطراری باکس «${camp.product_name}» مطمئن هستید؟ مبالغ تمام خریداران به‌صورت اتمیک به کیف پولشان برگشت داده می‌شود و این عملیات قابل بازگشت نیست.`,
+                                        confirmText: 'لغو و بازگشت وجه',
+                                      })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 font-bold hover:bg-rose-100 dark:hover:bg-rose-950 cursor-pointer transition-colors"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    لغو اضطراری
+                                  </button>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-bold">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    تسویه‌شده
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* کارت‌های موبایل باکس‌ها (بدون اسکرول افقی) */}
+              <div className="lg:hidden space-y-3">
+                {campaignsData.results.map((camp) => {
+                  const statusMeta = getCampaignStatusMeta(camp.status);
+                  const catMeta = getCategoryMeta(camp.category);
+                  const reservedShares = Math.max(
+                    0,
+                    Number(camp.total_capacity || 0) - Number(camp.remaining_capacity || 0)
+                  );
+                  const fillPct = camp.total_capacity
+                    ? Math.min(100, Math.round((reservedShares / camp.total_capacity) * 100))
+                    : 0;
+
+                  return (
+                    <div
+                      key={camp.id}
+                      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                            {camp.product_name}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {catMeta.label} • سرگروه: {camp.leader_name}
+                          </p>
+                        </div>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${statusMeta.softClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                          {statusMeta.label}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
+                        <div>
+                          <span className="text-[11px] text-slate-400">قیمت کل</span>
+                          <p className="font-bold text-slate-900 dark:text-white tabular-nums">
+                            {formatPrice(camp.gross_price)} تومان
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-400">ظرفیت پرشده</span>
+                          <p className="font-bold text-slate-900 dark:text-white tabular-nums">
+                            {formatPrice(reservedShares)} از {formatPrice(camp.total_capacity)} ({formatPrice(fillPct)}٪)
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {camp.status === 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({
+                                type: 'mark_ready',
+                                target: camp,
+                                tone: 'primary',
+                                title: 'تغییر وضعیت به «آماده تحویل»',
+                                description: `آیا مطمئن هستید باکس «${camp.product_name}» را به وضعیت «آماده تحویل» منتقل کنید؟`,
+                                confirmText: 'بله، آماده تحویل است',
+                              })
+                            }
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/80 text-xs font-bold cursor-pointer"
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            آماده تحویل
+                          </button>
+                        )}
+
+                        {camp.status === 'ready_for_pickup' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({
+                                type: 'finalize_delivery',
+                                target: camp,
+                                tone: 'warning',
+                                title: 'تایید تحویل و تسویه اضطراری',
+                                description: `تحویل باکس «${camp.product_name}» نهایی شده و مبلغ به کیف پول سرگروه (${camp.leader_name}) واریز می‌شود.`,
+                                confirmText: 'تایید و تسویه',
+                              })
+                            }
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/80 text-xs font-bold cursor-pointer"
+                          >
+                            <BadgeCheck className="w-3.5 h-3.5" />
+                            تسویه اضطراری
+                          </button>
+                        )}
+
+                        {camp.status !== 'delivered' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({
+                                type: 'cancel_campaign',
+                                target: camp,
+                                tone: 'danger',
+                                title: 'لغو اضطراری باکس',
+                                description: `باکس «${camp.product_name}» حذف شده و وجوه تمام اعضا به کیف پولشان بازگردانده می‌شود.`,
+                                confirmText: 'لغو و بازگشت وجه',
+                              })
+                            }
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 text-xs font-bold cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            لغو اضطراری
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <PaginationBar meta={campaignsData} onPageChange={(p) => setCampPage(p)} />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ================= تب ۳: مدیریت کاربران ================= */}
+      {activeTab === 'users' && (
+        <div className="space-y-4">
+          {/* نوار جستجو و فیلتر کاربران */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={userSearchInput}
+                  onChange={(e) => setUserSearchInput(e.target.value)}
+                  placeholder="جستجوی نام، نام خانوادگی، شماره موبایل یا خوابگاه..."
+                  className="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={userStatus}
+                  onChange={(e) => {
+                    setUserStatus(e.target.value);
+                    setUserPage(1);
+                  }}
+                  aria-label="فیلتر وضعیت حساب"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه وضعیت‌ها</option>
+                  <option value="active">حساب‌های فعال</option>
+                  <option value="inactive">حساب‌های غیرفعال</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <select
+                  value={userRole}
+                  onChange={(e) => {
+                    setUserRole(e.target.value);
+                    setUserPage(1);
+                  }}
+                  aria-label="فیلتر نقش کاربری"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه نقش‌ها</option>
+                  <option value="student">دانشجو</option>
+                  <option value="admin">مدیر</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                {hasUserFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserSearchInput('');
+                      setUserSearch('');
+                      setUserStatus('');
+                      setUserRole('');
+                      setUserPage(1);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    حذف فیلتر
+                  </button>
+                )}
+                <span className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold tabular-nums shrink-0">
+                  {formatPrice(usersData.count)} کاربر
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {usersLoading ? (
+            <ListSkeleton />
+          ) : usersData.results.length === 0 ? (
+            <EmptyStateCard
+              icon={Users}
+              title="کاربری با این مشخصات پیدا نشد"
+              subtitle="عبارت جستجو یا فیلتر وضعیت و نقش کاربری را تغییر دهید."
+              hasFilters={hasUserFilters}
+              onReset={() => {
+                setUserSearchInput('');
+                setUserSearch('');
+                setUserStatus('');
+                setUserRole('');
+                setUserPage(1);
+              }}
+            />
+          ) : (
+            <>
+              {/* جدول دسکتاپ کاربران */}
+              <div className="hidden lg:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <th className="py-3.5 px-4">کاربر و نقش</th>
+                        <th className="py-3.5 px-4">تماس و محل اقامت</th>
+                        <th className="py-3.5 px-4">موجودی کیف پول</th>
+                        <th className="py-3.5 px-4">فعالیت و امتیاز اعتماد</th>
+                        <th className="py-3.5 px-4">وضعیت</th>
+                        <th className="py-3.5 px-4 text-left">عملیات</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                      {usersData.results.map((u) => {
+                        const isSelf = u.id === currentUser?.id;
+                        const isProtectedSuperuser = u.is_superuser && !currentUser?.is_superuser;
+                        const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'دانشجو';
+
+                        return (
+                          <tr
+                            key={u.id}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                          >
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-slate-900 dark:text-white">
+                                  {fullName}
+                                </span>
+                                {(u.is_staff || u.is_superuser) && (
+                                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 text-[10px] font-bold">
+                                    {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
+                                عضویت: {formatPersianDateTime(u.date_joined)}
+                              </p>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <p dir="ltr" className="text-right font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                                {u.phone_number}
+                              </p>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                                <Building2 className="w-3 h-3 shrink-0" />
+                                {u.dormitory_name || '---'} • اتاق {u.room_number || '---'}
+                              </p>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <span className="font-black text-slate-900 dark:text-white tabular-nums">
+                                {formatPrice(u.wallet_balance)} تومان
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-semibold">
+                                  {formatPrice(u.created_campaigns_count)} باکس
+                                </span>
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-semibold">
+                                  {formatPrice(u.participations_count)} مشارکت
+                                </span>
+                                {u.rating_count > 0 && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold">
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                    {Number(u.rating_avg).toLocaleString('fa-IR')} ({formatPrice(u.rating_count)})
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              {u.is_active ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 text-[11px] font-bold">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                  فعال
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/70 text-[11px] font-bold">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                                  غیرفعال
+                                </span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-left">
+                              {isSelf ? (
+                                <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-bold">
+                                  حساب فعلی شما
+                                </span>
+                              ) : isProtectedSuperuser ? (
+                                <span className="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-bold">
+                                  محافظت‌شده
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmState({
+                                      type: 'toggle_user',
+                                      target: u,
+                                      tone: u.is_active ? 'danger' : 'primary',
+                                      title: u.is_active ? 'غیرفعال‌سازی حساب کاربری' : 'فعال‌سازی مجدد حساب کاربری',
+                                      description: u.is_active
+                                        ? `آیا مطمئن هستید حساب کاربری «${fullName}» (${u.phone_number}) غیرفعال شود؟ این کاربر تا زمان فعال‌سازی مجدد امکان ورود به سیستم را نخواهد داشت.`
+                                        : `آیا مطمئن هستید حساب کاربری «${fullName}» (${u.phone_number}) مجدداً فعال شود؟`,
+                                      confirmText: u.is_active ? 'غیرفعال کردن حساب' : 'فعال کردن حساب',
+                                    })
+                                  }
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                                    u.is_active
+                                      ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/80 hover:bg-rose-100 dark:hover:bg-rose-950'
+                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80 hover:bg-emerald-100 dark:hover:bg-emerald-950'
+                                  }`}
+                                >
+                                  {u.is_active ? (
+                                    <>
+                                      <UserX className="w-3.5 h-3.5" />
+                                      غیرفعال‌سازی
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UserCheck className="w-3.5 h-3.5" />
+                                      فعال‌سازی
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* کارت‌های موبایل کاربران */}
+              <div className="lg:hidden space-y-3">
+                {usersData.results.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  const isProtectedSuperuser = u.is_superuser && !currentUser?.is_superuser;
+                  const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'دانشجو';
+
+                  return (
+                    <div
+                      key={u.id}
+                      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                              {fullName}
+                            </h4>
+                            {(u.is_staff || u.is_superuser) && (
+                              <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                                {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
+                              </span>
+                            )}
+                          </div>
+                          <p dir="ltr" className="text-right text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                            {u.phone_number}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
+                            u.is_active
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
+                          {u.is_active ? 'فعال' : 'غیرفعال'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
+                        <div>
+                          <span className="text-[11px] text-slate-400">کیف پول</span>
+                          <p className="font-bold text-slate-900 dark:text-white tabular-nums">
+                            {formatPrice(u.wallet_balance)} تومان
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-400">خوابگاه</span>
+                          <p className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                            {u.dormitory_name || '---'} ({u.room_number || '---'})
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span>
+                          {formatPrice(u.created_campaigns_count)} باکس • {formatPrice(u.participations_count)} مشارکت
+                        </span>
+                        {!isSelf && !isProtectedSuperuser ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmState({
+                                type: 'toggle_user',
+                                target: u,
+                                tone: u.is_active ? 'danger' : 'primary',
+                                title: u.is_active ? 'غیرفعال‌سازی حساب کاربری' : 'فعال‌سازی حساب کاربری',
+                                description: u.is_active
+                                  ? `حساب «${fullName}» غیرفعال شده و امکان ورود نخواهد داشت.`
+                                  : `حساب «${fullName}» مجدداً فعال می‌شود.`,
+                                confirmText: u.is_active ? 'غیرفعال کردن' : 'فعال کردن',
+                              })
+                            }
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                              u.is_active
+                                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {u.is_active ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                          </button>
+                        ) : (
+                          <span className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold">
+                            {isSelf ? 'حساب شما' : 'محافظت‌شده'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <PaginationBar meta={usersData} onPageChange={(p) => setUserPage(p)} />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ================= تب ۴: گزارش تراکنش‌ها ================= */}
+      {activeTab === 'transactions' && (
+        <div className="space-y-4">
+          {/* خلاصه مالی فیلتر جاری */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  مجموع واریزها (بر اساس فیلتر فعلی)
+                </p>
+                <p className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                  + {formatPrice(txData.summary?.total_credit || 0)} تومان
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <ArrowDownLeft className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  مجموع برداشت‌ها (بر اساس فیلتر فعلی)
+                </p>
+                <p className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                  - {formatPrice(txData.summary?.total_debit || 0)} تومان
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/70 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
+
+          {/* نوار جستجو و فیلتر تراکنش‌ها */}
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={txSearchInput}
+                  onChange={(e) => setTxSearchInput(e.target.value)}
+                  placeholder="جستجوی نام کاربر، موبایل، شرح یا کد پیگیری..."
+                  className="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={txType}
+                  onChange={(e) => {
+                    setTxType(e.target.value);
+                    setTxPage(1);
+                  }}
+                  aria-label="فیلتر نوع تراکنش"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه انواع تراکنش</option>
+                  <option value="topup">شارژ زرین‌پال</option>
+                  <option value="reserve">رزرو سهم باکس</option>
+                  <option value="refund">بازگشت وجه</option>
+                  <option value="payout">تسویه سرگروه</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <select
+                  value={txDirection}
+                  onChange={(e) => {
+                    setTxDirection(e.target.value);
+                    setTxPage(1);
+                  }}
+                  aria-label="فیلتر جهت تراکنش"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه جهت‌ها</option>
+                  <option value="credit">واریز (+)</option>
+                  <option value="debit">برداشت (-)</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+                {hasTxFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTxSearchInput('');
+                      setTxSearch('');
+                      setTxType('');
+                      setTxDirection('');
+                      setTxPage(1);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    حذف فیلتر
+                  </button>
+                )}
+                <span className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold tabular-nums shrink-0">
+                  {formatPrice(txData.count)} تراکنش
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {txLoading ? (
+            <ListSkeleton />
+          ) : txData.results.length === 0 ? (
+            <EmptyStateCard
+              icon={Receipt}
+              title="تراکنشی در دفتر کل یافت نشد"
+              subtitle="هنوز تراکنشی مطابق فیلترهای انتخابی ثبت نشده است."
+              hasFilters={hasTxFilters}
+              onReset={() => {
+                setTxSearchInput('');
+                setTxSearch('');
+                setTxType('');
+                setTxDirection('');
+                setTxPage(1);
+              }}
+            />
+          ) : (
+            <>
+              {/* جدول دسکتاپ تراکنش‌ها */}
+              <div className="hidden lg:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <th className="py-3.5 px-4">کاربر</th>
+                        <th className="py-3.5 px-4">نوع تراکنش</th>
+                        <th className="py-3.5 px-4">شرح و کد پیگیری</th>
+                        <th className="py-3.5 px-4">تاریخ ثبت</th>
+                        <th className="py-3.5 px-4 text-left">مبلغ و مانده</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                      {txData.results.map((tx) => {
+                        const meta = WALLET_TX_META[tx.transaction_type] || WALLET_TX_META.topup;
+                        const isCredit = tx.direction === 'credit';
+
+                        return (
+                          <tr
+                            key={tx.id}
+                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
+                          >
+                            <td className="py-3.5 px-4">
+                              <p className="font-bold text-slate-900 dark:text-white">
+                                {tx.user_name}
+                              </p>
+                              <p dir="ltr" className="text-right text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                                {tx.user_phone}
+                              </p>
+                            </td>
+
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold ${meta.badgeClass}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-4 max-w-[300px]">
+                              <p className="font-medium text-slate-700 dark:text-slate-200 line-clamp-2">
+                                {tx.description}
+                              </p>
+                              {tx.reference_code && (
+                                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                                  کد مرجع:{' '}
+                                  <span dir="ltr" className="inline-block font-semibold">
+                                    {tx.reference_code}
+                                  </span>
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                              {formatPersianDateTime(tx.created_at)}
+                            </td>
+
+                            <td className="py-3.5 px-4 text-left whitespace-nowrap">
+                              <p
+                                className={`font-black tabular-nums ${
+                                  isCredit
+                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                }`}
+                              >
+                                {isCredit ? '+' : '-'} {formatPrice(tx.amount)} تومان
+                              </p>
+                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                                مانده: {formatPrice(tx.balance_after)} تومان
+                              </p>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* کارت‌های موبایل تراکنش‌ها */}
+              <div className="lg:hidden space-y-3">
+                {txData.results.map((tx) => {
+                  const meta = WALLET_TX_META[tx.transaction_type] || WALLET_TX_META.topup;
+                  const isCredit = tx.direction === 'credit';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold ${meta.badgeClass}`}
+                          >
+                            {meta.label}
+                          </span>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white mt-1.5">
+                            {tx.user_name}{' '}
+                            <span dir="ltr" className="inline-block text-slate-400 font-medium tabular-nums">
+                              ({tx.user_phone})
+                            </span>
+                          </p>
+                        </div>
+
+                        <div className="text-left shrink-0 tabular-nums">
+                          <p
+                            className={`text-sm font-black ${
+                              isCredit
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {isCredit ? '+' : '-'} {formatPrice(tx.amount)} ت
+                          </p>
+                          <p className="text-[10px] text-slate-400">
+                            مانده: {formatPrice(tx.balance_after)} ت
+                          </p>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {tx.description}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 tabular-nums">
+                        <span>{formatPersianDateTime(tx.created_at)}</span>
+                        {tx.reference_code && (
+                          <span dir="ltr" className="font-semibold">
+                            {tx.reference_code}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <PaginationBar meta={txData} onPageChange={(p) => setTxPage(p)} />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* پنجره تایید امن عملیات حساس */}
+      <ConfirmActionModal
+        isOpen={Boolean(confirmState)}
+        onClose={() => !actionLoading && setConfirmState(null)}
+        onConfirm={handleExecuteConfirmedAction}
+        title={confirmState?.title || ''}
+        description={confirmState?.description || ''}
+        confirmText={confirmState?.confirmText || 'تایید'}
+        tone={confirmState?.tone || 'danger'}
+        loading={actionLoading}
+      />
     </div>
   );
 }

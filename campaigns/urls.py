@@ -5,6 +5,7 @@ urlpatterns = [
     path('', views.CampaignListCreateView.as_view(), name='campaign-list-create'),
     path('my-dashboard/', views.MyDashboardView.as_view(), name='my-dashboard'),
     path('admin-stats/', views.AdminStatsView.as_view(), name='admin-stats'),
+    path('admin/campaigns/', views.AdminCampaignListView.as_view(), name='admin-campaign-list'),
     path('notifications/', views.NotificationListView.as_view(), name='notifications'),
     path('notifications/read/', views.MarkNotificationsReadView.as_view(), name='notifications-read'),
     path('participations/<int:pk>/', views.CancelParticipationView.as_view(), name='cancel-participation'),

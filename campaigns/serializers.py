@@ -94,7 +94,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     unit_price = serializers.ReadOnlyField()
-    remaining_capacity = serializers.ReadOnlyField()
+    remaining_capacity = serializers.SerializerMethodField()
 
     product_name = serializers.CharField(
         max_length=255,
@@ -263,10 +263,19 @@ class CampaignSerializer(serializers.ModelSerializer):
                 }
         return None
 
+    def get_remaining_capacity(self, obj):
+        if hasattr(obj, 'reserved_shares_sum'):
+            return max(0, obj.total_capacity - (obj.reserved_shares_sum or 0))
+        return obj.remaining_capacity
+
     def get_received_count(self, obj):
+        if hasattr(obj, 'received_num'):
+            return obj.received_num or 0
         return sum(1 for p in self._get_active_participations(obj) if p.is_received)
 
     def get_active_participants_count(self, obj):
+        if hasattr(obj, 'active_participants_num'):
+            return obj.active_participants_num or 0
         return len(self._get_active_participations(obj))
 
     def get_image_url(self, obj):

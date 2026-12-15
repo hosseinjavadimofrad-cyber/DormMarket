@@ -91,6 +91,59 @@ class WalletTransactionSerializer(serializers.ModelSerializer):
         ]
 
 
+class AdminStudentSerializer(serializers.ModelSerializer):
+    created_campaigns_count = serializers.SerializerMethodField()
+    participations_count = serializers.SerializerMethodField()
+    rating_avg = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Student
+        fields = [
+            'id', 'phone_number', 'first_name', 'last_name',
+            'dormitory_name', 'room_number', 'wallet_balance',
+            'is_active', 'is_staff', 'is_superuser', 'date_joined',
+            'created_campaigns_count', 'participations_count',
+            'rating_avg', 'rating_count',
+        ]
+
+    def get_created_campaigns_count(self, obj):
+        if hasattr(obj, 'created_campaigns_count'):
+            return obj.created_campaigns_count or 0
+        return obj.campaign_set.count()
+
+    def get_participations_count(self, obj):
+        if hasattr(obj, 'participations_count'):
+            return obj.participations_count or 0
+        return obj.participation_set.filter(is_refunded=False).count()
+
+    def get_rating_avg(self, obj):
+        if hasattr(obj, 'rating_avg_val'):
+            return round(obj.rating_avg_val, 1) if obj.rating_avg_val is not None else None
+        agg = obj.received_ratings.aggregate(avg=Avg('score'))
+        return round(agg['avg'], 1) if agg['avg'] is not None else None
+
+    def get_rating_count(self, obj):
+        if hasattr(obj, 'rating_count_val'):
+            return obj.rating_count_val or 0
+        return obj.received_ratings.count()
+
+
+class AdminWalletTransactionSerializer(WalletTransactionSerializer):
+    user_name = serializers.SerializerMethodField()
+    user_phone = serializers.ReadOnlyField(source='user.phone_number')
+    user_dorm = serializers.ReadOnlyField(source='user.dormitory_name')
+
+    class Meta(WalletTransactionSerializer.Meta):
+        fields = WalletTransactionSerializer.Meta.fields + [
+            'user_name', 'user_phone', 'user_dorm',
+        ]
+
+    def get_user_name(self, obj):
+        full = f"{obj.user.first_name} {obj.user.last_name}".strip()
+        return full or 'دانشجو'
+
+
 class RegisterSerializer(serializers.ModelSerializer):
     phone_number = serializers.CharField(
         max_length=11,

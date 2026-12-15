@@ -273,7 +273,10 @@ export default function App() {
 
           <div className="flex-1">
             {activeTab === 'admin' && isAdminUser(user) ? (
-              <AdminDashboard onBackToExplore={() => setActiveTab('explore')} />
+              <AdminDashboard
+                onBackToExplore={() => setActiveTab('explore')}
+                onDataChanged={fetchCampaigns}
+              />
             ) : activeTab === 'dashboard' ? (
               <Dashboard
                 initialTab={dashboardInitialTab}

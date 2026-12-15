@@ -1,12 +1,55 @@
+import math
 import requests
 from django.db import transaction
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import Coalesce
 from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import Student, PaymentTransaction, WalletTransaction
-from .serializers import RegisterSerializer, StudentProfileSerializer, WalletTransactionSerializer
+from .serializers import (
+    RegisterSerializer,
+    StudentProfileSerializer,
+    WalletTransactionSerializer,
+    AdminStudentSerializer,
+    AdminWalletTransactionSerializer,
+)
+
+
+class IsPlatformAdmin(permissions.BasePermission):
+    message = 'شما مجوز دسترسی به بخش مدیریت را ندارید.'
+
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+
+
+def paginate_queryset(queryset, request, default_page_size=10, max_page_size=50):
+    try:
+        page = max(1, int(request.query_params.get('page', 1)))
+    except (ValueError, TypeError):
+        page = 1
+    try:
+        page_size = int(request.query_params.get('page_size', default_page_size))
+        page_size = max(1, min(page_size, max_page_size))
+    except (ValueError, TypeError):
+        page_size = default_page_size
+
+    total_count = queryset.count()
+    total_pages = max(1, math.ceil(total_count / page_size)) if total_count else 1
+    if page > total_pages:
+        page = total_pages
+    start = (page - 1) * page_size
+    items = list(queryset[start:start + page_size])
+    return items, {
+        'count': total_count,
+        'page': page,
+        'page_size': page_size,
+        'total_pages': total_pages,
+    }
 
 # تنظیمات درگاه آزمایشی زرین‌پال
 MERCHANT = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'  # در حالت سندباکس اهمیتی ندارد
@@ -181,3 +224,109 @@ class WalletTransactionListView(generics.ListAPIView):
         if tx_type in {'topup', 'reserve', 'refund', 'payout'}:
             queryset = queryset.filter(transaction_type=tx_type)
         return queryset[:100]
+
+
+class AdminUserListView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def get(self, request):
+        queryset = Student.objects.annotate(
+            created_campaigns_count=Count('campaign', distinct=True),
+            participations_count=Count(
+                'participation',
+                filter=Q(participation__is_refunded=False),
+                distinct=True,
+            ),
+            rating_avg_val=Avg('received_ratings__score'),
+            rating_count_val=Count('received_ratings', distinct=True),
+        ).order_by('-date_joined', '-id')
+
+        search = (request.query_params.get('search') or '').strip()
+        status_param = request.query_params.get('status')
+        role_param = request.query_params.get('role')
+
+        if search:
+            queryset = queryset.filter(
+                Q(phone_number__icontains=search)
+                | Q(first_name__icontains=search)
+                | Q(last_name__icontains=search)
+                | Q(dormitory_name__icontains=search)
+            )
+        if status_param == 'active':
+            queryset = queryset.filter(is_active=True)
+        elif status_param == 'inactive':
+            queryset = queryset.filter(is_active=False)
+
+        if role_param == 'admin':
+            queryset = queryset.filter(Q(is_staff=True) | Q(is_superuser=True))
+        elif role_param == 'student':
+            queryset = queryset.filter(is_staff=False, is_superuser=False)
+
+        items, meta = paginate_queryset(queryset, request, default_page_size=10)
+        return Response({
+            **meta,
+            'results': AdminStudentSerializer(items, many=True).data,
+        })
+
+
+class AdminToggleUserActiveView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def post(self, request, pk):
+        target = get_object_or_404(Student, pk=pk)
+
+        if target.id == request.user.id:
+            return Response(
+                {'detail': 'شما نمی‌توانید حساب کاربری خودتان را غیرفعال کنید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if target.is_superuser and not request.user.is_superuser:
+            return Response(
+                {'detail': 'فقط مدیر ارشد می‌تواند وضعیت حساب مدیر ارشد دیگر را تغییر دهد.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        target.is_active = not target.is_active
+        target.save(update_fields=['is_active'])
+
+        status_text = 'فعال' if target.is_active else 'غیرفعال'
+        return Response({
+            'detail': f'حساب کاربری {target.first_name} {target.last_name} با موفقیت {status_text} شد.',
+            'user': AdminStudentSerializer(target).data,
+        })
+
+
+class AdminWalletTransactionListView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def get(self, request):
+        queryset = WalletTransaction.objects.select_related('user').all()
+
+        tx_type = request.query_params.get('type')
+        direction = request.query_params.get('direction')
+        search = (request.query_params.get('search') or '').strip()
+
+        if tx_type in {'topup', 'reserve', 'refund', 'payout'}:
+            queryset = queryset.filter(transaction_type=tx_type)
+        if direction in {'credit', 'debit'}:
+            queryset = queryset.filter(direction=direction)
+        if search:
+            queryset = queryset.filter(
+                Q(user__phone_number__icontains=search)
+                | Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(description__icontains=search)
+                | Q(reference_code__icontains=search)
+            )
+
+        summary = queryset.aggregate(
+            total_credit=Coalesce(Sum('amount', filter=Q(direction='credit')), 0),
+            total_debit=Coalesce(Sum('amount', filter=Q(direction='debit')), 0),
+        )
+        items, meta = paginate_queryset(queryset, request, default_page_size=12)
+        return Response({
+            **meta,
+            'summary': summary,
+            'results': AdminWalletTransactionSerializer(items, many=True).data,
+        })

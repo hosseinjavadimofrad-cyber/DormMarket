@@ -9,4 +9,9 @@ urlpatterns = [
     path('wallet/request/', views.WalletTopUpRequestView.as_view(), name='wallet-request'),
     path('wallet/verify/', views.WalletTopUpVerifyView.as_view(), name='wallet-verify'),
     path('wallet/transactions/', views.WalletTransactionListView.as_view(), name='wallet-transactions'),
+
+    # اندپوینت‌های مدیریت کلان (فقط ادمین)
+    path('admin/users/', views.AdminUserListView.as_view(), name='admin-user-list'),
+    path('admin/users/<int:pk>/toggle-active/', views.AdminToggleUserActiveView.as_view(), name='admin-user-toggle-active'),
+    path('admin/transactions/', views.AdminWalletTransactionListView.as_view(), name='admin-transaction-list'),
 ]
