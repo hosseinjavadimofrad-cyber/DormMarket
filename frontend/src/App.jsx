@@ -1397,6 +1397,7 @@ export default function App() {
 
           {/* فوتر تجاری ۴ ستونه با نمادهای اعتماد و لینک‌های سریع */}
           <Footer
+            campaigns={catalogSource}
             activeCount={activeCount}
             openRemainingShares={openRemainingShares}
             onNavigateExplore={() => {
