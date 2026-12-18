@@ -11,6 +11,8 @@ import {
   ExternalLink,
   Flame,
   Sparkles,
+  Scale,
+  Check,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -30,6 +32,8 @@ export default function CampaignCard({
   campaign,
   index = 0,
   viewMode = 'grid',
+  isCompared = false,
+  onToggleCompare,
   onParticipate,
   onOpenDetail,
   onDelete,
@@ -254,11 +258,27 @@ export default function CampaignCard({
 
             <ShareBoxMenu campaign={campaign} variant="list" />
 
+            {onToggleCompare && (
+              <button
+                type="button"
+                onClick={() => onToggleCompare(campaign)}
+                title={isCompared ? 'حذف از مقایسه کنارهم' : 'افزودن به مقایسه کنارهم'}
+                aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
+                className={`btn-icon-soft h-10 w-10 shrink-0 rounded-xl border ${
+                  isCompared
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400'
+                }`}
+              >
+                {isCompared ? <Check className="w-4 h-4" /> : <Scale className="w-4 h-4" />}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onOpenDetail(campaign)}
               title="جزئیات و گفتگو"
-              className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer"
+              className="btn-icon-soft h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400"
             >
               <Eye className="w-4 h-4" />
             </button>
@@ -267,10 +287,10 @@ export default function CampaignCard({
               type="button"
               disabled={!isOpen}
               onClick={() => onParticipate(campaign)}
-              className={`flex-1 px-3.5 h-10 rounded-xl font-bold text-xs whitespace-nowrap transition-all ${
+              className={`flex-1 px-3.5 h-10 rounded-xl text-xs whitespace-nowrap ${
                 !isOpen
-                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
-                  : 'bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-sm cursor-pointer'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold cursor-not-allowed'
+                  : 'btn-brand'
               }`}
             >
               {getCtaLabel()}
@@ -520,27 +540,43 @@ export default function CampaignCard({
               whileTap={{ scale: 0.94 }}
               onClick={() => onOpenDetail(campaign)}
               title="جزئیات و گفتگو"
-              className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="btn-icon-soft h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-300"
             >
               <Eye className="w-4 h-4" />
             </motion.button>
 
-            <motion.button
+            {onToggleCompare && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onClick={() => onToggleCompare(campaign)}
+                title={isCompared ? 'حذف از مقایسه کنارهم' : 'افزودن به مقایسه کنارهم'}
+                aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
+                className={`btn-icon-soft h-10 px-2.5 shrink-0 rounded-xl border text-[11px] font-bold gap-1 ${
+                  isCompared
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400'
+                }`}
+              >
+                {isCompared ? <Check className="w-3.5 h-3.5" /> : <Scale className="w-3.5 h-3.5" />}
+                <span>{isCompared ? 'مقایسه ✓' : 'مقایسه'}</span>
+              </motion.button>
+            )}
+
+            <button
               type="button"
               disabled={!isOpen}
-              whileHover={isOpen ? { scale: 1.015 } : undefined}
-              whileTap={isOpen ? { scale: 0.97 } : undefined}
               onClick={() => onParticipate(campaign)}
-              className={`flex-1 h-10 rounded-xl font-bold text-sm transition-all ${
+              className={`flex-1 h-10 rounded-xl text-sm ${
                 !isOpen
-                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold cursor-not-allowed'
                   : isAlmostFull
-                  ? 'bg-gradient-to-l from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-sm shadow-orange-500/25 cursor-pointer'
-                  : 'bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-sm shadow-indigo-500/25 cursor-pointer'
+                  ? 'btn-brand !bg-none bg-gradient-to-l from-orange-500 via-amber-500 to-rose-500'
+                  : 'btn-brand'
               }`}
             >
               {getCtaLabel()}
-            </motion.button>
+            </button>
           </div>
         </div>
       </div>

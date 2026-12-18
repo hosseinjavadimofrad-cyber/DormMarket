@@ -233,7 +233,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               type="button"
               disabled={loading || Boolean(shareError) || !isShareInRange}
               onClick={handleConfirm}
-              className="w-full py-3 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-55 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+              className="btn-brand w-full py-3 rounded-xl text-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'در حال پرداخت و ثبت...' : 'پرداخت از کیف پول و رزرو سهم'}</span>

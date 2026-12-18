@@ -46,11 +46,12 @@ export default function FaqSection() {
 
   return (
     <motion.section
+      id="faq-section"
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.28 }}
-      className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80 tracking-normal"
+      className="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 tracking-normal"
     >
       <div className="flex items-center gap-3 mb-5">
         <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">

@@ -21,6 +21,7 @@ import {
   Palette,
   CornerDownLeft,
   ArrowUpDown,
+  Headphones,
 } from 'lucide-react';
 import {
   formatPrice,
@@ -44,6 +45,8 @@ export default function CommandPalette({
   onOpenProfile,
   onOpenTransactions,
   onOpenTour,
+  onJumpRedLines,
+  onOpenSupport,
   onToggleDarkMode,
   onSelectAccent,
 }) {
@@ -202,6 +205,38 @@ export default function CommandPalette({
           onOpenTour?.();
         },
       },
+      ...(onJumpRedLines
+        ? [
+            {
+              id: 'act-redlines',
+              title: 'مشاهده خط قرمزها و منشور امنیت خرید',
+              subtitle: 'تضمین امانی Escrow، حریم خصوصی و بازگشت خودکار وجه',
+              keywords: 'خط قرمز امنیت منشور امانی حریم خصوصی escrow trust',
+              icon: ShieldCheck,
+              iconClass: 'bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400',
+              onSelect: () => {
+                onClose();
+                onJumpRedLines();
+              },
+            },
+          ]
+        : []),
+      ...(onOpenSupport
+        ? [
+            {
+              id: 'act-support',
+              title: 'باز کردن مرکز پشتیبانی و گزارش تخلف',
+              subtitle: 'ثبت تیکت با کد پیگیری اختصاصی و تاریخچه تیکت‌ها',
+              keywords: 'پشتیبانی تیکت گزارش تخلف اختلاف تماس support',
+              icon: Headphones,
+              iconClass: 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400',
+              onSelect: () => {
+                onClose();
+                onOpenSupport();
+              },
+            },
+          ]
+        : []),
       ...ACCENT_THEMES.map((t) => ({
         id: `accent-${t.id}`,
         title: `تغییر رنگ برند به «${t.label}»`,
@@ -339,6 +374,8 @@ export default function CommandPalette({
     onOpenProfile,
     onOpenTransactions,
     onOpenTour,
+    onJumpRedLines,
+    onOpenSupport,
     onToggleDarkMode,
     onSelectAccent,
   ]);

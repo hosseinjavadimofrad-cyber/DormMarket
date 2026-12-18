@@ -828,17 +828,15 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
             )}
           </div>
 
-          {/* دکمه ثبت با گرادینت مدرن */}
-          <motion.button
+          {/* دکمه ثبت با سیستم دکمه برند یکدست */}
+          <button
             type="submit"
             disabled={loading}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+            className="btn-brand w-full py-3.5 rounded-xl text-sm"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{loading ? 'در حال انتشار اطلاعات...' : 'انتشار نهایی کمپین'}</span>
-          </motion.button>
+          </button>
         </form>
       </motion.div>
     </motion.div>

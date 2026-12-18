@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,12 +23,8 @@ import {
   BookOpen,
   X,
   Users,
-  ShoppingBag,
-  ShieldCheck,
-  GraduationCap,
   Star,
   Quote,
-  Zap,
   PiggyBank,
   BadgeCheck,
   Compass,
@@ -39,8 +35,6 @@ import {
   formatPrice,
   formatPersianDateTime,
   isAdminUser,
-  parseStoreLinkMeta,
-  getCategoryDefaultImage,
   STORE_BRAND_LIST,
 } from './utils/helpers';
 import Navbar from './components/Navbar';
@@ -61,6 +55,14 @@ import SavingsCalculator from './components/SavingsCalculator';
 import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
 import FloatingActionHub from './components/FloatingActionHub';
+import WelcomeBar, { TopAnnouncementBar } from './components/WelcomeBar';
+import HotDealsCarousel from './components/HotDealsCarousel';
+import TrustAndHowItWorks from './components/TrustAndHowItWorks';
+import CompareDrawer from './components/CompareDrawer';
+import TopLeadersSection from './components/TopLeadersSection';
+import RecentlyViewedStrip from './components/RecentlyViewedStrip';
+import SupportModal from './components/SupportModal';
+import Footer from './components/Footer';
 import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
 import { StoreLogo, ZarinpalLogo } from './components/BrandLogos';
@@ -181,32 +183,19 @@ const STUDENT_TESTIMONIALS = [
   },
 ];
 
-const HOW_IT_WORKS_STEPS = [
-  {
-    step: '۱',
-    title: 'انتخاب یا ساخت باکس',
-    description: 'در باکس‌های فعال خوابگاه سهم بردارید یا به‌عنوان سرگروه یک خرید گروهی جدید ثبت کنید.',
-    image: '/images/step-box.jpg',
-    icon: ShoppingBag,
-    iconBox: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
-  },
-  {
-    step: '۲',
-    title: 'پرداخت امن امانی',
-    description: 'مبلغ سهم شما به‌صورت امانی نگهداری می‌شود و در صورت لغو یا پایان مهلت، خودکار به کیف پول برمی‌گردد.',
-    image: '/images/step-escrow.jpg',
-    icon: ShieldCheck,
-    iconBox: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
-  },
-  {
-    step: '۳',
-    title: 'تحویل کالا و تسویه',
-    description: 'در چت اختصاصی باکس برای تحویل در خوابگاه هماهنگ کنید؛ پس از تایید دریافت اعضا، وجه با سرگروه تسویه می‌شود.',
-    image: '/images/step-delivery.jpg',
-    icon: Truck,
-    iconBox: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
-  },
-];
+const COMPARE_STORAGE_KEY = 'dm_compare_ids';
+const RECENT_STORAGE_KEY = 'dm_recently_viewed';
+
+function loadStoredJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
@@ -221,14 +210,21 @@ export default function App() {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [activeTab, setActiveTab] = useState('explore');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('created');
+  const [trustTab, setTrustTab] = useState('how');
   const [campaigns, setCampaigns] = useState([]);
+  const [allCampaigns, setAllCampaigns] = useState([]);
   const [loadingCampaigns, setLoadingCampaigns] = useState(false);
 
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
+  const [leaderFilter, setLeaderFilter] = useState(null);
   const [ordering, setOrdering] = useState('newest');
   const [search, setSearch] = useState('');
+
+  const [compareIds, setCompareIds] = useState(() => loadStoredJson(COMPARE_STORAGE_KEY, []));
+  const [showCompareModal, setShowCompareModal] = useState(false);
+  const [recentlyViewed, setRecentlyViewed] = useState(() => loadStoredJson(RECENT_STORAGE_KEY, []));
 
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [detailCampaign, setDetailCampaign] = useState(null);
@@ -238,11 +234,11 @@ export default function App() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showTourModal, setShowTourModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [failedAvatars, setFailedAvatars] = useState({});
-  const [failedStepImgs, setFailedStepImgs] = useState({});
   const [failedCatImgs, setFailedCatImgs] = useState({});
   const [verifiedReviews, setVerifiedReviews] = useState([]);
 
@@ -269,6 +265,89 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('custom_cursor', customCursorEnabled ? 'on' : 'off');
   }, [customCursorEnabled]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareIds));
+    } catch {}
+  }, [compareIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentlyViewed));
+    } catch {}
+  }, [recentlyViewed]);
+
+  const recordRecentlyViewed = useCallback((camp) => {
+    if (!camp?.id) return;
+    const snap = {
+      id: camp.id,
+      product_name: camp.product_name,
+      unit_price: camp.unit_price,
+      status: camp.status,
+      category: camp.category,
+      image_url: camp.image_url || '',
+      product_image_link: camp.product_image_link || '',
+    };
+    setRecentlyViewed((prev) => [snap, ...prev.filter((item) => item.id !== camp.id)].slice(0, 8));
+  }, []);
+
+  const openCampaignDetail = useCallback(
+    (camp) => {
+      if (!camp) return;
+      const liveMatch =
+        allCampaigns.find((c) => c.id === camp.id) || campaigns.find((c) => c.id === camp.id);
+      if (liveMatch) {
+        recordRecentlyViewed(liveMatch);
+        setDetailCampaign(liveMatch);
+      } else if (camp.total_capacity !== undefined) {
+        recordRecentlyViewed(camp);
+        setDetailCampaign(camp);
+      } else {
+        api
+          .get(`/campaigns/${camp.id}/`)
+          .then((res) => {
+            recordRecentlyViewed(res.data);
+            setDetailCampaign(res.data);
+          })
+          .catch(() => {
+            toast.error('این باکس دیگر در دسترس نیست.');
+          });
+      }
+    },
+    [allCampaigns, campaigns, recordRecentlyViewed]
+  );
+
+  const handleToggleCompare = useCallback((camp) => {
+    if (!camp?.id) return;
+    setCompareIds((prev) => {
+      if (prev.includes(camp.id)) {
+        toast.success('از لیست مقایسه حذف شد.');
+        return prev.filter((id) => id !== camp.id);
+      }
+      if (prev.length >= 3) {
+        toast.error('حداکثر ۳ باکس را می‌توانید هم‌زمان مقایسه کنید.');
+        return prev;
+      }
+      toast.success(`«${camp.product_name}» به لیست مقایسه اضافه شد.`);
+      return [...prev, camp.id];
+    });
+  }, []);
+
+  const scrollToExploreSection = useCallback((elementId) => {
+    setActiveTab('explore');
+    setTimeout(() => {
+      document.getElementById(elementId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 90);
+  }, []);
+
+  const jumpToTrustSection = useCallback(
+    (targetTab = 'how') => {
+      setTrustTab(targetTab);
+      scrollToExploreSection('trust-charter');
+    },
+    [scrollToExploreSection]
+  );
 
   useEffect(() => {
     if (!user) return undefined;
@@ -342,12 +421,13 @@ export default function App() {
       .get(`/campaigns/${boxId}/`)
       .then((res) => {
         setActiveTab('explore');
+        recordRecentlyViewed(res.data);
         setDetailCampaign(res.data);
       })
       .catch(() => {
         toast.error('باکس مورد نظر یافت نشد یا حذف شده است.');
       });
-  }, [authLoading, user]);
+  }, [authLoading, user, recordRecentlyViewed]);
 
   const fetchCampaigns = useCallback(async () => {
     if (!user) return;
@@ -361,6 +441,18 @@ export default function App() {
 
       const { data } = await api.get('/campaigns/', { params });
       setCampaigns(data);
+
+      const isUnfiltered = !categoryFilter && !statusFilter && !bookmarkedOnly && !search.trim();
+      if (isUnfiltered) {
+        setAllCampaigns(data);
+      } else {
+        setAllCampaigns((prev) => {
+          if (prev.length === 0) return data;
+          const byId = new Map(prev.map((item) => [item.id, item]));
+          data.forEach((item) => byId.set(item.id, item));
+          return Array.from(byId.values());
+        });
+      }
     } catch {} finally {
       setLoadingCampaigns(false);
     }
@@ -437,16 +529,43 @@ export default function App() {
   };
 
   const hasActiveFilters = Boolean(
-    categoryFilter || statusFilter || bookmarkedOnly || ordering !== 'newest' || search.trim()
+    categoryFilter ||
+      statusFilter ||
+      bookmarkedOnly ||
+      leaderFilter ||
+      ordering !== 'newest' ||
+      search.trim()
   );
 
   const resetFilters = () => {
     setCategoryFilter('');
     setStatusFilter('');
     setBookmarkedOnly(false);
+    setLeaderFilter(null);
     setOrdering('newest');
     setSearch('');
   };
+
+  const catalogSource = useMemo(
+    () => (allCampaigns.length > 0 ? allCampaigns : campaigns),
+    [allCampaigns, campaigns]
+  );
+
+  const displayedCampaigns = useMemo(
+    () => (leaderFilter ? campaigns.filter((c) => c.leader === leaderFilter.id) : campaigns),
+    [campaigns, leaderFilter]
+  );
+
+  const compareItems = useMemo(() => {
+    const byId = new Map(catalogSource.map((c) => [c.id, c]));
+    campaigns.forEach((c) => byId.set(c.id, c));
+    return compareIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [compareIds, catalogSource, campaigns]);
+
+  const hydratedRecentItems = useMemo(() => {
+    const byId = new Map(catalogSource.map((c) => [c.id, c]));
+    return recentlyViewed.map((item) => byId.get(item.id) || item);
+  }, [recentlyViewed, catalogSource]);
 
   if (authLoading) {
     return (
@@ -457,16 +576,13 @@ export default function App() {
     );
   }
 
-  const openCampaigns = campaigns.filter((c) => c.status === 'open' || c.status === 'active');
+  const openCampaigns = catalogSource.filter((c) => c.status === 'open' || c.status === 'active');
   const activeCount = openCampaigns.length;
-  const openRemainingShares = openCampaigns.reduce((sum, c) => sum + Number(c.remaining_capacity || 0), 0);
-  const hotCampaigns = openCampaigns
-    .filter((c) => {
-      if (!c.total_capacity || c.remaining_capacity <= 0) return false;
-      const pct = ((c.total_capacity - c.remaining_capacity) / c.total_capacity) * 100;
-      return pct >= 70;
-    })
-    .sort((a, b) => a.remaining_capacity / a.total_capacity - b.remaining_capacity / b.total_capacity);
+  const openRemainingShares = openCampaigns.reduce(
+    (sum, c) => sum + Number(c.remaining_capacity || 0),
+    0
+  );
+  const hotDealsCount = openCampaigns.filter((c) => Number(c.remaining_capacity) > 0).length;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-clip font-sans tracking-normal">
@@ -491,6 +607,8 @@ export default function App() {
         <AuthPage darkMode={darkMode} setDarkMode={setDarkMode} />
       ) : (
         <>
+          <TopAnnouncementBar onOpenTrustCharter={() => jumpToTrustSection('redlines')} />
+
           <Navbar
             activeTab={activeTab}
             setActiveTab={(tab) => {
@@ -506,6 +624,8 @@ export default function App() {
             }}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
             onOpenTour={() => setShowTourModal(true)}
+            onJumpRedLines={() => jumpToTrustSection('redlines')}
+            onOpenSupport={() => setShowSupportModal(true)}
             darkMode={darkMode}
             setDarkMode={setDarkMode}
             accentTheme={accentTheme}
@@ -554,8 +674,22 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-8 space-y-8"
+                className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-8 space-y-7"
               >
+                {/* کارت خوش‌آمدگویی هوشمند شخصی‌سازی‌شده */}
+                <WelcomeBar
+                  user={user}
+                  activeCount={activeCount}
+                  hotCount={hotDealsCount}
+                  onOpenCreate={() => setShowCreateModal(true)}
+                  onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
+                  onOpenWallet={() => {
+                    setSuggestedTopUp(200000);
+                    setShowWalletModal(true);
+                  }}
+                  onOpenTour={() => setShowTourModal(true)}
+                />
+
                 {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
                 <motion.section
                   initial={{ opacity: 0, y: 14 }}
@@ -614,27 +748,23 @@ export default function App() {
                       </p>
 
                       <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <motion.button
+                        <button
                           type="button"
-                          whileHover={{ scale: 1.03 }}
-                          whileTap={{ scale: 0.96 }}
                           onClick={() => setShowCreateModal(true)}
-                          className="px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-500 via-violet-500 to-fuchsia-500 hover:from-indigo-400 hover:to-fuchsia-400 text-white font-extrabold text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+                          className="btn-brand px-5 py-2.5 rounded-xl text-sm"
                         >
                           <Plus className="w-4 h-4" />
-                          ساخت باکس جدید
-                        </motion.button>
+                          <span>ساخت باکس جدید</span>
+                        </button>
 
-                        <motion.button
+                        <button
                           type="button"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => setShowTourModal(true)}
-                          className="px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 backdrop-blur-sm transition-all cursor-pointer"
+                          onClick={() => jumpToTrustSection('redlines')}
+                          className="px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 backdrop-blur-sm transition-all active:scale-[0.98] cursor-pointer"
                         >
                           <Compass className="w-4 h-4 text-amber-300" />
-                          تور راهنما
-                        </motion.button>
+                          <span>منشور و خط قرمزهای امنیت</span>
+                        </button>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-100 tabular-nums">
                           <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
@@ -696,6 +826,27 @@ export default function App() {
                 {/* ویجت جمله انگیزشی روز */}
                 <DailyQuoteBanner />
 
+                {/* بازدیدهای اخیر کاربر */}
+                <RecentlyViewedStrip
+                  items={hydratedRecentItems}
+                  onOpenDetail={openCampaignDetail}
+                  onClearHistory={() => {
+                    setRecentlyViewed([]);
+                    toast.success('تاریخچه بازدیدهای اخیر پاک شد.');
+                  }}
+                />
+
+                {/* نوار شگفت‌انگیز «باکس‌های داغ و نزدیک به تکمیل» با اسکرول افقی */}
+                {!loadingCampaigns && (
+                  <HotDealsCarousel
+                    campaigns={catalogSource}
+                    compareIds={compareIds}
+                    onParticipate={setSelectedCampaign}
+                    onOpenDetail={openCampaignDetail}
+                    onToggleCompare={handleToggleCompare}
+                  />
+                )}
+
                 {/* گالری تصویری جذاب دسته‌بندی‌ها با زوم نرم و آیکون‌های شکیل */}
                 <motion.section
                   initial={{ opacity: 0, y: 14 }}
@@ -736,8 +887,8 @@ export default function App() {
                       const imgBroken = Boolean(failedCatImgs[cat.id || 'all']);
                       const catCount =
                         cat.id === ''
-                          ? campaigns.length
-                          : campaigns.filter((c) => c.category === cat.id).length;
+                          ? catalogSource.length
+                          : catalogSource.filter((c) => c.category === cat.id).length;
 
                       return (
                         <motion.button
@@ -792,107 +943,11 @@ export default function App() {
                   </div>
                 </motion.section>
 
-                {/* نوار برجسته «باکس‌های داغ و نزدیک به تکمیل» (ظرفیت ۷۰٪ به بالا) */}
-                {!loadingCampaigns && hotCampaigns.length > 0 && (
-                  <motion.section
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="rounded-2xl bg-gradient-to-l from-orange-50 via-amber-50/85 to-rose-50/75 dark:from-orange-950/35 dark:via-amber-950/20 dark:to-rose-950/25 border border-orange-200/80 dark:border-orange-900/60 p-4 sm:p-5 shadow-xs space-y-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 text-white shadow-sm shadow-orange-500/30 flex items-center justify-center shrink-0">
-                          <Flame className="w-5 h-5 animate-pulse" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                            باکس‌های داغ و نزدیک به تکمیل
-                            <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black tabular-nums">
-                              {formatPrice(hotCampaigns.length)} باکس
-                            </span>
-                          </h3>
-                          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
-                            بیش از ۷۰٪ ظرفیت این باکس‌ها پر شده؛ آخرین سهم‌ها را قبل از بسته شدن رزرو کنید!
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {hotCampaigns.slice(0, 3).map((camp) => {
-                        const reserved = Math.max(0, camp.total_capacity - camp.remaining_capacity);
-                        const pct = Math.min(100, Math.round((reserved / camp.total_capacity) * 100));
-                        const thumb = camp.image_url || camp.product_image_link || getCategoryDefaultImage(camp.category);
-                        const { store } = parseStoreLinkMeta(camp.product_link);
-
-                        return (
-                          <motion.div
-                            key={`hot-${camp.id}`}
-                            whileHover={{ y: -2 }}
-                            onClick={() => setDetailCampaign(camp)}
-                            className="rounded-xl bg-white/95 dark:bg-slate-900/95 border border-orange-200/80 dark:border-orange-900/50 p-3 flex items-center gap-3 shadow-xs cursor-pointer hover:border-orange-400 transition-all"
-                          >
-                            <img
-                              src={thumb}
-                              alt={camp.product_name}
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = getCategoryDefaultImage(camp.category);
-                              }}
-                              className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-100 dark:border-slate-800"
-                            />
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              <div className="flex items-start justify-between gap-1.5">
-                                <h4 className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                                  {camp.product_name}
-                                </h4>
-                                <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[10px] font-black tabular-nums">
-                                  {formatPrice(pct)}٪
-                                </span>
-                              </div>
-
-                              <div className="w-full h-1.5 rounded-full bg-orange-100 dark:bg-slate-800 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-l from-rose-500 via-orange-500 to-amber-400"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-
-                              <div className="flex items-center justify-between gap-2 pt-0.5">
-                                <div className="min-w-0 tabular-nums">
-                                  <p className="text-xs font-black text-slate-900 dark:text-white truncate">
-                                    {formatPrice(camp.unit_price)} ت
-                                  </p>
-                                  <p className="text-[10px] font-bold text-orange-600 dark:text-orange-400 flex items-center gap-1 truncate">
-                                    <span>فقط {formatPrice(camp.remaining_capacity)} سهم مانده</span>
-                                    {store && (
-                                      <StoreLogo storeId={store.id} className="w-3.5 h-3.5 rounded shrink-0 inline-block" />
-                                    )}
-                                  </p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setSelectedCampaign(camp);
-                                  }}
-                                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-l from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white text-[11px] font-extrabold shadow-xs cursor-pointer transition-all"
-                                >
-                                  <Zap className="w-3 h-3 fill-white" />
-                                  رزرو فوری
-                                </button>
-                              </div>
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  </motion.section>
-                )}
-
                 {/* پنل یکپارچه و تراز ۲-ردیفه جستجو و فیلترها */}
-                <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+                <section
+                  id="storefront-grid"
+                  className="scroll-mt-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden"
+                >
                   {/* ردیف اول: دسته‌بندی‌های رنگی + جستجو */}
                   <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
@@ -954,6 +1009,18 @@ export default function App() {
                         <Heart className={`w-3.5 h-3.5 ${bookmarkedOnly ? 'fill-white' : ''}`} />
                         <span>نشان‌شده‌ها</span>
                       </motion.button>
+
+                      {leaderFilter && (
+                        <button
+                          type="button"
+                          onClick={() => setLeaderFilter(null)}
+                          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer"
+                        >
+                          <Users className="w-3.5 h-3.5 shrink-0" />
+                          <span>سرگروه: {leaderFilter.name}</span>
+                          <X className="w-3 h-3 shrink-0" />
+                        </button>
+                      )}
 
                       <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
@@ -1070,7 +1137,7 @@ export default function App() {
                           <CampaignCardSkeleton key={i} />
                         ))}
                       </motion.div>
-                    ) : campaigns.length === 0 ? (
+                    ) : displayedCampaigns.length === 0 ? (
                       <motion.div
                         key="empty"
                         initial={{ opacity: 0, scale: 0.98 }}
@@ -1100,19 +1167,19 @@ export default function App() {
                             <button
                               type="button"
                               onClick={resetFilters}
-                              className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer"
+                              className="btn-secondary px-4 py-2.5 rounded-xl text-sm"
                             >
                               <RotateCcw className="w-4 h-4" />
-                              نمایش همه باکس‌ها
+                              <span>نمایش همه باکس‌ها</span>
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => setShowCreateModal(true)}
-                            className="px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white text-sm font-extrabold flex items-center gap-2 shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+                            className="btn-brand px-5 py-2.5 rounded-xl text-sm"
                           >
                             <Plus className="w-4 h-4" />
-                            ساخت باکس جدید
+                            <span>ساخت باکس جدید</span>
                           </button>
                         </div>
                       </motion.div>
@@ -1129,14 +1196,16 @@ export default function App() {
                             : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch'
                         }
                       >
-                        {campaigns.map((camp, idx) => (
+                        {displayedCampaigns.map((camp, idx) => (
                           <CampaignCard
                             key={camp.id}
                             index={idx}
                             campaign={camp}
                             viewMode={viewMode}
+                            isCompared={compareIds.includes(camp.id)}
+                            onToggleCompare={handleToggleCompare}
                             onParticipate={setSelectedCampaign}
-                            onOpenDetail={setDetailCampaign}
+                            onOpenDetail={openCampaignDetail}
                             onDelete={handleDeleteFromExplore}
                             onToggleBookmark={handleToggleBookmark}
                           />
@@ -1146,84 +1215,29 @@ export default function App() {
                   </AnimatePresence>
                 </section>
 
+                {/* بخش سرگروه‌های برتر و مورد اعتماد خوابگاه */}
+                <TopLeadersSection
+                  campaigns={catalogSource}
+                  selectedLeaderId={leaderFilter?.id || null}
+                  onSelectLeader={(leaderObj) => {
+                    setLeaderFilter(leaderObj ? { id: leaderObj.id, name: leaderObj.name } : null);
+                    if (leaderObj) {
+                      scrollToExploreSection('storefront-grid');
+                    }
+                  }}
+                />
+
                 {/* ماشین‌حساب تعاملی صرفه‌جویی گروهی */}
                 <SavingsCalculator onOpenCreate={() => setShowCreateModal(true)} />
 
-                {/* بخش «چطور کار می‌کند؟» با آیکون شکیل و انیمیشن اسکرول */}
-                <motion.section
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.28 }}
-                  className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80"
-                >
-                  <div className="flex items-center gap-3 mb-5">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
-                      <ShieldCheck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                        DormMarket چطور کار می‌کند؟
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                        خرید گروهی مطمئن در ۳ گام ساده برای دانشجویان خوابگاه
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-                    {HOW_IT_WORKS_STEPS.map((item, idx) => {
-                      const Icon = item.icon;
-                      const stepImgFailed = Boolean(failedStepImgs[item.step]);
-                      return (
-                        <motion.div
-                          key={item.step}
-                          initial={{ opacity: 0, y: 16 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          whileHover={{ y: -3 }}
-                          viewport={{ once: true, amount: 0.25 }}
-                          transition={{ duration: 0.28, delay: idx * 0.08 }}
-                          className="group h-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-xs hover:shadow-lg hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-all flex flex-col"
-                        >
-                          {/* تصویر واقعی بهینه‌شده هر گام */}
-                          <div className="relative h-32 w-full bg-gradient-to-br from-indigo-100 to-violet-100 dark:from-slate-800 dark:to-indigo-950 overflow-hidden">
-                            {!stepImgFailed && (
-                              <img
-                                src={item.image}
-                                alt={item.title}
-                                loading="lazy"
-                                onError={() =>
-                                  setFailedStepImgs((prev) => ({ ...prev, [item.step]: true }))
-                                }
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                              />
-                            )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/15 to-transparent" />
-                            <div className="absolute top-3 right-3">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-md text-slate-800 dark:text-white text-[11px] font-black shadow-xs tabular-nums">
-                                گام {item.step}
-                              </span>
-                            </div>
-                            <div className="absolute bottom-3 left-3">
-                              <div className={`w-9 h-9 rounded-xl border backdrop-blur-md flex items-center justify-center shadow-sm ${item.iconBox}`}>
-                                <Icon className="w-4.5 h-4.5" />
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="p-5 flex-1 flex flex-col">
-                            <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mb-1.5">
-                              {item.title}
-                            </h4>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                              {item.description}
-                            </p>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </motion.section>
+                {/* بخش دوتبه «چجوری کار می‌کنه؟ (خریدار/سرگروه)» + «خط قرمزها و منشور امنیت» */}
+                <TrustAndHowItWorks
+                  activeTab={trustTab}
+                  onTabChange={setTrustTab}
+                  onOpenTour={() => setShowTourModal(true)}
+                  onOpenCreate={() => setShowCreateModal(true)}
+                  onOpenSupport={() => setShowSupportModal(true)}
+                />
 
                 {/* بخش نظرات واقعی خریداران تاییدشده و تجربه دانشجویان */}
                 <motion.section
@@ -1381,76 +1395,47 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          {/* فوتر حرفه‌ای و مینیمال (با فاصله ایمن از نوار پایین موبایل) */}
-          <footer className="mt-10 border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 pb-24 md:pb-8">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
-                      <ShoppingBag className="w-4 h-4" />
-                    </div>
-                    <span className="font-black text-base text-slate-900 dark:text-white">DormMarket</span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md leading-relaxed">
-                    پلتفرم خرید گروهی خوابگاهی با کیف پول امانی (Escrow)، چت اعضای باکس و مدیریت شفاف تراکنش‌ها.
-                  </p>
-                </div>
+          {/* فوتر تجاری ۴ ستونه با نمادهای اعتماد و لینک‌های سریع */}
+          <Footer
+            activeCount={activeCount}
+            openRemainingShares={openRemainingShares}
+            onNavigateExplore={() => {
+              setActiveTab('explore');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onNavigateDashboard={() => {
+              setDashboardInitialTab('created');
+              setActiveTab('dashboard');
+            }}
+            onOpenWallet={() => {
+              setSuggestedTopUp(200000);
+              setShowWalletModal(true);
+            }}
+            onOpenCreate={() => setShowCreateModal(true)}
+            onOpenTour={() => setShowTourModal(true)}
+            onOpenSupport={() => setShowSupportModal(true)}
+            onOpenCommandPalette={() => setShowCommandPalette(true)}
+            onJumpHowItWorks={() => jumpToTrustSection('how')}
+            onJumpRedLines={() => jumpToTrustSection('redlines')}
+            onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
+            onJumpCalculator={() => scrollToExploreSection('savings-calculator')}
+            onJumpFaq={() => scrollToExploreSection('faq-section')}
+          />
 
-                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('explore')}
-                    className="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    ویترین باکس‌ها
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDashboardInitialTab('created');
-                      setActiveTab('dashboard');
-                    }}
-                    className="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    داشبورد من
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSuggestedTopUp(200000);
-                      setShowWalletModal(true);
-                    }}
-                    className="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    کیف پول
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowTourModal(true)}
-                    className="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    راهنمای تعاملی
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateModal(true)}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
-                  >
-                    + ساخت باکس جدید
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
-                  <GraduationCap className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  پروژه کارشناسی مهندسی فناوری اطلاعات (IT)
-                </span>
-                <span>طراحی‌شده برای کاهش هزینه‌های دانشجویی در خوابگاه</span>
-              </div>
-            </div>
-          </footer>
+          {/* نوار شناور و مودال مقایسه کنارهم باکس‌ها */}
+          <CompareDrawer
+            items={compareItems}
+            modalOpen={showCompareModal}
+            onOpenModal={() => setShowCompareModal(true)}
+            onCloseModal={() => setShowCompareModal(false)}
+            onRemoveItem={(id) => setCompareIds((prev) => prev.filter((item) => item !== id))}
+            onClearAll={() => {
+              setCompareIds([]);
+              toast.success('لیست مقایسه پاک‌سازی شد.');
+            }}
+            onParticipate={setSelectedCampaign}
+            onOpenDetail={openCampaignDetail}
+          />
 
           {/* نوار پیشرفت اسکرول + دکمه شناور هوشمند دسترسی سریع */}
           <FloatingActionHub
@@ -1460,6 +1445,7 @@ export default function App() {
               setShowWalletModal(true);
             }}
             onOpenTour={() => setShowTourModal(true)}
+            onOpenSupport={() => setShowSupportModal(true)}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
             customCursorEnabled={customCursorEnabled}
             onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
@@ -1470,11 +1456,11 @@ export default function App() {
             {showCommandPalette && (
               <CommandPalette
                 key="command-palette"
-                campaigns={campaigns}
+                campaigns={catalogSource}
                 isAdmin={isAdminUser(user)}
                 darkMode={darkMode}
                 onClose={() => setShowCommandPalette(false)}
-                onSelectCampaign={(camp) => setDetailCampaign(camp)}
+                onSelectCampaign={openCampaignDetail}
                 onSelectCategory={(catId) => {
                   setActiveTab('explore');
                   setCategoryFilter(catId);
@@ -1498,8 +1484,18 @@ export default function App() {
                   setActiveTab('dashboard');
                 }}
                 onOpenTour={() => setShowTourModal(true)}
+                onJumpRedLines={() => jumpToTrustSection('redlines')}
+                onOpenSupport={() => setShowSupportModal(true)}
                 onToggleDarkMode={() => setDarkMode((d) => !d)}
                 onSelectAccent={(themeId) => setAccentTheme(themeId)}
+              />
+            )}
+            {showSupportModal && (
+              <SupportModal
+                key="support-modal"
+                user={user}
+                campaigns={catalogSource}
+                onClose={() => setShowSupportModal(false)}
               />
             )}
             {showTourModal && (

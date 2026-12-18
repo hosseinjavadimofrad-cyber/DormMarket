@@ -8,6 +8,7 @@ import {
   MousePointer2,
   ArrowUp,
   Search,
+  Headphones,
   X,
 } from 'lucide-react';
 
@@ -15,6 +16,7 @@ export default function FloatingActionHub({
   onOpenCreate,
   onOpenWallet,
   onOpenTour,
+  onOpenSupport,
   onOpenCommandPalette,
   customCursorEnabled,
   onToggleCustomCursor,
@@ -167,6 +169,22 @@ export default function FloatingActionHub({
                 </span>
                 <span>تور راهنمای ۴ مرحله‌ای</span>
               </button>
+
+              {onOpenSupport && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenSupport();
+                  }}
+                  className="w-full px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-700 dark:hover:text-indigo-300 flex items-center gap-2.5 transition-colors cursor-pointer"
+                >
+                  <span className="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <Headphones className="w-3.5 h-3.5" />
+                  </span>
+                  <span>پشتیبانی و گزارش تخلف</span>
+                </button>
+              )}
 
               <button
                 type="button"

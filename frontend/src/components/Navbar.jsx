@@ -21,6 +21,7 @@ import {
   Palette,
   Check,
   Compass,
+  Headphones,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +36,8 @@ export default function Navbar({
   onOpenTransactions,
   onOpenCommandPalette,
   onOpenTour,
+  onJumpRedLines,
+  onOpenSupport,
   darkMode,
   setDarkMode,
   accentTheme = 'indigo',
@@ -189,6 +192,34 @@ export default function Navbar({
             iconBg:
               'bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
             onClick: () => runDrawerAction(onOpenTour),
+          },
+        ]
+      : []),
+    ...(onJumpRedLines
+      ? [
+          {
+            id: 'redlines',
+            label: 'خط قرمزها و منشور امنیت',
+            sub: 'تضمین امانی Escrow، حریم خصوصی و داوری',
+            icon: ShieldCheck,
+            isActive: false,
+            iconBg:
+              'bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/70',
+            onClick: () => runDrawerAction(onJumpRedLines),
+          },
+        ]
+      : []),
+    ...(onOpenSupport
+      ? [
+          {
+            id: 'support',
+            label: 'مرکز پشتیبانی و گزارش تخلف',
+            sub: 'ثبت تیکت سریع با کد پیگیری اختصاصی',
+            icon: Headphones,
+            isActive: false,
+            iconBg:
+              'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
+            onClick: () => runDrawerAction(onOpenSupport),
           },
         ]
       : []),
@@ -351,7 +382,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenCreate}
-              className="hidden lg:flex px-3.5 py-2 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-bold shadow-sm shadow-indigo-500/20 items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+              className="hidden lg:inline-flex btn-brand px-3.5 py-2 rounded-xl text-xs"
             >
               <Plus className="w-4 h-4" />
               <span>ساخت باکس</span>
