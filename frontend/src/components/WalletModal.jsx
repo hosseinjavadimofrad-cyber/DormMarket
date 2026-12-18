@@ -18,7 +18,8 @@ import { useAuth } from '../context/AuthContext';
 import {
   formatPrice,
   formatNumericDisplay,
-  parseNumericInput,
+  normalizeStrictDigits,
+  isPureDigitsInput,
   extractDrfErrors,
 } from '../utils/helpers';
 import { ZarinpalLogo } from './BrandLogos';
@@ -80,8 +81,13 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
   const [loading, setLoading] = useState(false);
 
   const handleAmountChange = (e) => {
-    const cleaned = parseNumericInput(e.target.value).slice(0, 9);
-    setAmount(cleaned);
+    const check = normalizeStrictDigits(e.target.value, { allowCommas: true, maxDigits: 9 });
+    if (!check.isValidType) {
+      setAmount(check.rawDisplay);
+      setError('مبلغ شارژ فقط باید شامل عدد باشد (حروف و کاراکترهای غیرعددی مجاز نیستند).');
+      return;
+    }
+    setAmount(check.cleanDigits);
     if (error) setError('');
   };
 
@@ -92,9 +98,23 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
 
   const handleTopUpRequest = async (e) => {
     e.preventDefault();
+    if (!amount || !String(amount).trim()) {
+      const msg = 'وارد کردن مبلغ شارژ کیف پول الزامی است.';
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (!isPureDigitsInput(amount, { allowCommas: true })) {
+      const msg = 'مبلغ شارژ فقط باید شامل عدد باشد (حروف و کاراکترهای غیرعددی مجاز نیستند).';
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+
     const numericAmount = Number(amount);
 
-    if (!amount || Number.isNaN(numericAmount) || numericAmount < MIN_TOPUP) {
+    if (Number.isNaN(numericAmount) || numericAmount < MIN_TOPUP) {
       const msg = 'حداقل مبلغ شارژ کیف پول ۱۰,۰۰۰ تومان است.';
       setError(msg);
       toast.error(msg);
@@ -121,7 +141,8 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
     }
   };
 
-  const numericAmount = Number(amount || 0);
+  const isAmountDigitsOnly = isPureDigitsInput(amount, { allowCommas: true });
+  const numericAmount = isAmountDigitsOnly ? Number(amount || 0) : 0;
   const projectedBalance = Number(user?.wallet_balance || 0) + (numericAmount >= MIN_TOPUP ? numericAmount : 0);
 
   return (

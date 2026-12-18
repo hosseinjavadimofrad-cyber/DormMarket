@@ -16,6 +16,7 @@ from .serializers import (
     WalletTransactionSerializer,
     AdminStudentSerializer,
     AdminWalletTransactionSerializer,
+    normalize_digits,
 )
 
 
@@ -90,14 +91,17 @@ class WalletTopUpRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        raw_amount = request.data.get('amount', 0)
-        if isinstance(raw_amount, bool):
-            return Response({'detail': 'مبلغ نامعتبر است.'}, status=status.HTTP_400_BAD_REQUEST)
+        raw_amount = request.data.get('amount', None)
+        if isinstance(raw_amount, bool) or raw_amount is None:
+            return Response({'detail': 'وارد کردن مبلغ شارژ الزامی است.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            amount = int(raw_amount)
-        except (ValueError, TypeError):
-            return Response({'detail': 'مبلغ نامعتبر است.'}, status=status.HTTP_400_BAD_REQUEST)
+        if isinstance(raw_amount, int):
+            amount = raw_amount
+        else:
+            cleaned_amount = normalize_digits(str(raw_amount).replace(',', '').replace('٬', ''))
+            if not cleaned_amount or not cleaned_amount.isdigit():
+                return Response({'detail': 'مبلغ شارژ فقط باید شامل عدد صحیح باشد.'}, status=status.HTTP_400_BAD_REQUEST)
+            amount = int(cleaned_amount)
 
         if amount < MIN_TOPUP_AMOUNT:
             return Response({'detail': 'حداقل مبلغ شارژ ۱۰,۰۰۰ تومان است.'}, status=status.HTTP_400_BAD_REQUEST)

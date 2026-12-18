@@ -1,3 +1,4 @@
+import re
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count
@@ -7,6 +8,37 @@ from .models import Student, WalletTransaction
 
 
 PERSIAN_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
+DIGIT_NORMALIZER = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')
+
+
+def normalize_digits(value):
+    return str(value or '').translate(DIGIT_NORMALIZER).strip()
+
+
+def validate_human_text_field(value, field_label):
+    cleaned = re.sub(r'\s+', ' ', str(value or '').strip())
+    if len(cleaned) < 2:
+        raise serializers.ValidationError(f'{field_label} باید حداقل ۲ حرف باشد.')
+    for ch in cleaned:
+        is_latin = 'a' <= ch.lower() <= 'z'
+        is_persian_letter = ('\u0600' <= ch <= '\u06FF') and (ch.isalpha() or ('\u064B' <= ch <= '\u0655'))
+        is_space = ch in (' ', '\u200c')
+        if not (is_latin or is_persian_letter or is_space):
+            if ch.isdigit():
+                raise serializers.ValidationError(f'{field_label} فقط باید شامل حروف باشد؛ وارد کردن عدد مجاز نیست.')
+            raise serializers.ValidationError(f'{field_label} فقط باید شامل حروف فارسی یا انگلیسی و فاصله باشد.')
+    return cleaned
+
+
+def validate_room_number_field(value):
+    cleaned = normalize_digits(value)
+    if not cleaned:
+        raise serializers.ValidationError('شماره اتاق نمی‌تواند خالی باشد.')
+    if not cleaned.isdigit():
+        raise serializers.ValidationError('شماره اتاق فقط باید شامل عدد باشد (حروف و علائم مجاز نیست).')
+    if int(cleaned) <= 0 or len(cleaned) > 6:
+        raise serializers.ValidationError('شماره اتاق باید یک عدد معتبر بین ۱ تا ۹۹۹۹۹۹ باشد.')
+    return cleaned
 
 
 def translate_password_error(err):
@@ -77,6 +109,18 @@ class StudentProfileSerializer(serializers.ModelSerializer):
 
     def get_rating_count(self, obj):
         return self._get_rating_stats(obj)[1]
+
+    def validate_first_name(self, value):
+        return validate_human_text_field(value, 'نام')
+
+    def validate_last_name(self, value):
+        return validate_human_text_field(value, 'نام خانوادگی')
+
+    def validate_dormitory_name(self, value):
+        return validate_human_text_field(value, 'نام خوابگاه')
+
+    def validate_room_number(self, value):
+        return validate_room_number_field(value)
 
 
 class WalletTransactionSerializer(serializers.ModelSerializer):
@@ -210,10 +254,24 @@ class RegisterSerializer(serializers.ModelSerializer):
         }
 
     def validate_phone_number(self, value):
-        cleaned = value.strip()
-        if not cleaned.isdigit() or len(cleaned) != 11 or not cleaned.startswith('09'):
+        cleaned = normalize_digits(value)
+        if not cleaned.isdigit():
+            raise serializers.ValidationError('شماره موبایل فقط باید شامل عدد باشد (حروف و علائم مجاز نیست).')
+        if len(cleaned) != 11 or not cleaned.startswith('09'):
             raise serializers.ValidationError('شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.')
         return cleaned
+
+    def validate_first_name(self, value):
+        return validate_human_text_field(value, 'نام')
+
+    def validate_last_name(self, value):
+        return validate_human_text_field(value, 'نام خانوادگی')
+
+    def validate_dormitory_name(self, value):
+        return validate_human_text_field(value, 'نام خوابگاه')
+
+    def validate_room_number(self, value):
+        return validate_room_number_field(value)
 
     def validate(self, attrs):
         password = attrs.get('password')

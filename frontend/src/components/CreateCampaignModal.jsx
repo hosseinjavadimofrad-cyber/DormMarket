@@ -21,7 +21,10 @@ import api from '../services/api';
 import {
   formatPrice,
   formatNumericDisplay,
-  parseNumericInput,
+  normalizeStrictDigits,
+  isPureDigitsInput,
+  validateProductNameField,
+  validateUrlField,
   isValidHttpUrl,
   extractDrfErrors,
   STORE_BRANDS,
@@ -89,28 +92,57 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
-    setErrors((p) => ({ ...p, [name]: null }));
+
+    if (name === 'product_name') {
+      const liveErr = value.trim() ? validateProductNameField(value, { required: false }) : '';
+      setErrors((p) => ({ ...p, product_name: liveErr || null }));
+      return;
+    }
 
     if (name === 'product_image_link') {
       setLinkImgBroken(false);
+      const liveErr = value.trim() ? validateUrlField(value, { fieldLabel: 'لینک تصویر کالا' }) : '';
+      setErrors((p) => ({ ...p, product_image_link: liveErr || null }));
+      return;
     }
 
     if (name === 'product_link') {
-      const meta = parseStoreLinkMeta(value);
-      if (meta.store && SUPPORTED_OG_STORES.has(meta.store.id)) {
-        setSelectedStoreId(meta.store.id);
+      const liveErr = value.trim() ? validateUrlField(value, { fieldLabel: 'لینک کالا' }) : '';
+      setErrors((p) => ({ ...p, product_link: liveErr || null }));
+      if (!liveErr) {
+        const meta = parseStoreLinkMeta(value);
+        if (meta.store && SUPPORTED_OG_STORES.has(meta.store.id)) {
+          setSelectedStoreId(meta.store.id);
+        }
+        if (meta.retailPrice && !form.retail_price) {
+          setForm((p) => ({ ...p, product_link: value, retail_price: String(meta.retailPrice) }));
+        }
       }
-      if (meta.retailPrice && !form.retail_price) {
-        setForm((p) => ({ ...p, product_link: value, retail_price: String(meta.retailPrice) }));
-      }
+      return;
     }
+
+    setErrors((p) => ({ ...p, [name]: null }));
   };
 
   const handleNumberChange = (e) => {
     const { name, value } = e.target;
-    const numericValue = parseNumericInput(value);
+    const maxDigits = name === 'total_capacity' ? 4 : 9;
+    const labelMap = {
+      total_capacity: 'ظرفیت کل باکس',
+      gross_price: 'قیمت کل باکس',
+      retail_price: 'قیمت تک‌فروشی',
+    };
+    const check = normalizeStrictDigits(value, { allowCommas: true, maxDigits });
+    if (!check.isValidType) {
+      setForm((p) => ({ ...p, [name]: check.rawDisplay }));
+      setErrors((p) => ({
+        ...p,
+        [name]: `${labelMap[name] || 'این فیلد'} فقط باید شامل عدد باشد (حروف و کاراکترهای غیرعددی مجاز نیستند).`,
+      }));
+      return;
+    }
 
-    setForm((p) => ({ ...p, [name]: numericValue }));
+    setForm((p) => ({ ...p, [name]: check.cleanDigits }));
     setErrors((p) => ({ ...p, [name]: null }));
   };
 
@@ -205,37 +237,58 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
 
   const validate = () => {
     const newErrs = {};
-    if (!form.product_name.trim() || form.product_name.trim().length < 2) {
-      newErrs.product_name = 'نام محصول باید حداقل ۲ کاراکتر باشد.';
+    const nameErr = validateProductNameField(form.product_name, { required: true });
+    if (nameErr) {
+      newErrs.product_name = nameErr;
     }
 
-    const capacity = Number(form.total_capacity);
-    if (!form.total_capacity || capacity < 2) {
-      newErrs.total_capacity = 'ظرفیت کل باکس باید حداقل ۲ عدد باشد.';
-    } else if (capacity > 1000) {
-      newErrs.total_capacity = 'ظرفیت کل باکس نمی‌تواند بیشتر از ۱,۰۰۰ عدد باشد.';
-    }
-
-    const price = Number(form.gross_price);
-    if (!form.gross_price || price < 5000) {
-      newErrs.gross_price = 'قیمت کل باکس باید حداقل ۵,۰۰۰ تومان باشد.';
-    } else if (price > 500000000) {
-      newErrs.gross_price = 'قیمت کل باکس نمی‌تواند بیشتر از ۵۰۰,۰۰۰,۰۰۰ تومان باشد.';
-    }
-
-    if (form.retail_price) {
-      const retail = Number(form.retail_price);
-      if (retail < 1000 || retail > 500000000) {
-        newErrs.retail_price = 'قیمت تک‌فروشی باید بین ۱,۰۰۰ تا ۵۰۰,۰۰۰,۰۰۰ تومان باشد.';
+    if (!String(form.total_capacity || '').trim()) {
+      newErrs.total_capacity = 'وارد کردن ظرفیت کل باکس الزامی است.';
+    } else if (!isPureDigitsInput(form.total_capacity, { allowCommas: true })) {
+      newErrs.total_capacity = 'ظرفیت کل باکس فقط باید شامل عدد صحیح باشد.';
+    } else {
+      const capacity = Number(form.total_capacity);
+      if (capacity < 2) {
+        newErrs.total_capacity = 'ظرفیت کل باکس باید حداقل ۲ عدد باشد.';
+      } else if (capacity > 1000) {
+        newErrs.total_capacity = 'ظرفیت کل باکس نمی‌تواند بیشتر از ۱,۰۰۰ عدد باشد.';
       }
     }
 
-    if (form.product_link.trim() && !isValidHttpUrl(form.product_link)) {
-      newErrs.product_link = 'لینک کالا معتبر نیست؛ باید با http:// یا https:// شروع شود.';
+    if (!String(form.gross_price || '').trim()) {
+      newErrs.gross_price = 'وارد کردن قیمت کل باکس الزامی است.';
+    } else if (!isPureDigitsInput(form.gross_price, { allowCommas: true })) {
+      newErrs.gross_price = 'قیمت کل باکس فقط باید شامل عدد صحیح باشد.';
+    } else {
+      const price = Number(form.gross_price);
+      if (price < 5000) {
+        newErrs.gross_price = 'قیمت کل باکس باید حداقل ۵,۰۰۰ تومان باشد.';
+      } else if (price > 500000000) {
+        newErrs.gross_price = 'قیمت کل باکس نمی‌تواند بیشتر از ۵۰۰,۰۰۰,۰۰۰ تومان باشد.';
+      }
     }
 
-    if (imageMode === 'link' && form.product_image_link.trim() && !isValidHttpUrl(form.product_image_link)) {
-      newErrs.product_image_link = 'لینک تصویر کالا معتبر نیست؛ باید با http:// یا https:// شروع شود.';
+    if (String(form.retail_price || '').trim()) {
+      if (!isPureDigitsInput(form.retail_price, { allowCommas: true })) {
+        newErrs.retail_price = 'قیمت تک‌فروشی فقط باید شامل عدد صحیح باشد.';
+      } else {
+        const retail = Number(form.retail_price);
+        if (retail < 1000 || retail > 500000000) {
+          newErrs.retail_price = 'قیمت تک‌فروشی باید بین ۱,۰۰۰ تا ۵۰۰,۰۰۰,۰۰۰ تومان باشد.';
+        }
+      }
+    }
+
+    const linkErr = validateUrlField(form.product_link, { fieldLabel: 'لینک کالا' });
+    if (linkErr) {
+      newErrs.product_link = linkErr;
+    }
+
+    if (imageMode === 'link') {
+      const imgLinkErr = validateUrlField(form.product_image_link, { fieldLabel: 'لینک تصویر کالا' });
+      if (imgLinkErr) {
+        newErrs.product_image_link = imgLinkErr;
+      }
     }
 
     if (deadlinePreset === 'custom') {
@@ -309,9 +362,9 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
     }
   };
 
-  const cap = Number(form.total_capacity);
-  const price = Number(form.gross_price);
-  const retailNum = Number(form.retail_price);
+  const cap = isPureDigitsInput(form.total_capacity) ? Number(form.total_capacity || 0) : 0;
+  const price = isPureDigitsInput(form.gross_price) ? Number(form.gross_price || 0) : 0;
+  const retailNum = isPureDigitsInput(form.retail_price) ? Number(form.retail_price || 0) : 0;
   const livePrice = cap > 0 && price > 0 ? Math.floor(price / cap) : 0;
   const discountPct = computeDiscountPercent(livePrice, retailNum);
   const savingsPerShare = discountPct ? retailNum - livePrice : 0;

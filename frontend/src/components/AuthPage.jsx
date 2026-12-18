@@ -22,7 +22,14 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
-import { parseNumericInput, extractDrfErrors, STORE_BRAND_LIST } from '../utils/helpers';
+import {
+  parseNumericInput,
+  normalizeStrictDigits,
+  isPureDigitsInput,
+  validateLettersOnlyField,
+  extractDrfErrors,
+  STORE_BRAND_LIST,
+} from '../utils/helpers';
 import { StoreLogo, ZarinpalLogo } from './BrandLogos';
 
 const DORM_PRESETS = [
@@ -98,9 +105,37 @@ export default function AuthPage({ darkMode, setDarkMode }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+
+    if (name === 'first_name' || name === 'last_name' || name === 'dormitory_name') {
+      const labelMap = {
+        first_name: 'نام',
+        last_name: 'نام خانوادگی',
+        dormitory_name: 'نام خوابگاه',
+      };
+      const liveErr = value
+        ? validateLettersOnlyField(value, { fieldLabel: labelMap[name], required: false, minLength: 1 })
+        : '';
+      setErrors((prev) => ({ ...prev, [name]: liveErr || null }));
+      return;
+    }
+
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: null }));
     }
+  };
+
+  const handleRoomChange = (e) => {
+    const check = normalizeStrictDigits(e.target.value, { allowCommas: false, maxDigits: 6 });
+    if (!check.isValidType) {
+      setForm((prev) => ({ ...prev, room_number: check.rawDisplay }));
+      setErrors((prev) => ({
+        ...prev,
+        room_number: 'شماره اتاق فقط باید شامل عدد باشد (حروف و علائم مجاز نیست).',
+      }));
+      return;
+    }
+    setForm((prev) => ({ ...prev, room_number: check.cleanDigits }));
+    setErrors((prev) => ({ ...prev, room_number: null }));
   };
 
   const handleSelectDormPreset = (dormName) => {
@@ -111,9 +146,19 @@ export default function AuthPage({ darkMode, setDarkMode }) {
   };
 
   const handlePhoneChange = (e) => {
-    const numericValue = parseNumericInput(e.target.value).slice(0, 11);
-    setForm((prev) => ({ ...prev, phone_number: numericValue }));
-    if (errors.phone_number) {
+    const check = normalizeStrictDigits(e.target.value, { allowCommas: false, maxDigits: 11 });
+    if (!check.isValidType) {
+      setForm((prev) => ({ ...prev, phone_number: check.rawDisplay }));
+      setErrors((prev) => ({
+        ...prev,
+        phone_number: 'شماره موبایل فقط باید شامل عدد باشد (حروف و علائم مجاز نیست).',
+      }));
+      return;
+    }
+    setForm((prev) => ({ ...prev, phone_number: check.cleanDigits }));
+    if (check.cleanDigits.length >= 2 && !check.cleanDigits.startsWith('09')) {
+      setErrors((prev) => ({ ...prev, phone_number: 'شماره موبایل باید با 09 شروع شود.' }));
+    } else {
       setErrors((prev) => ({ ...prev, phone_number: null }));
     }
   };
@@ -123,7 +168,9 @@ export default function AuthPage({ darkMode, setDarkMode }) {
 
     if (!form.phone_number) {
       newErrors.phone_number = 'وارد کردن شماره موبایل الزامی است.';
-    } else if (!/^09\d{9}$/.test(form.phone_number)) {
+    } else if (!isPureDigitsInput(form.phone_number, { allowCommas: false })) {
+      newErrors.phone_number = 'شماره موبایل فقط باید شامل عدد باشد (حروف و علائم مجاز نیست).';
+    } else if (!/^09\d{9}$/.test(parseNumericInput(form.phone_number))) {
       newErrors.phone_number = 'شماره موبایل باید ۱۱ رقم باشد و با 09 شروع شود.';
     }
 
@@ -132,10 +179,20 @@ export default function AuthPage({ darkMode, setDarkMode }) {
     }
 
     if (!isLogin) {
-      if (!form.first_name.trim()) newErrors.first_name = 'نام الزامی است.';
-      if (!form.last_name.trim()) newErrors.last_name = 'نام خانوادگی الزامی است.';
-      if (!form.dormitory_name.trim()) newErrors.dormitory_name = 'نام خوابگاه الزامی است.';
-      if (!form.room_number.trim()) newErrors.room_number = 'شماره اتاق الزامی است.';
+      const fnErr = validateLettersOnlyField(form.first_name, { fieldLabel: 'نام', required: true, minLength: 2 });
+      if (fnErr) newErrors.first_name = fnErr;
+
+      const lnErr = validateLettersOnlyField(form.last_name, { fieldLabel: 'نام خانوادگی', required: true, minLength: 2 });
+      if (lnErr) newErrors.last_name = lnErr;
+
+      const dormErr = validateLettersOnlyField(form.dormitory_name, { fieldLabel: 'نام خوابگاه', required: true, minLength: 2 });
+      if (dormErr) newErrors.dormitory_name = dormErr;
+
+      if (!String(form.room_number || '').trim()) {
+        newErrors.room_number = 'وارد کردن شماره اتاق الزامی است.';
+      } else if (!isPureDigitsInput(form.room_number, { allowCommas: false }) || Number(parseNumericInput(form.room_number)) <= 0) {
+        newErrors.room_number = 'شماره اتاق فقط باید شامل عدد معتبر باشد.';
+      }
 
       if (form.password && form.password.length < 8) {
         newErrors.password = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
@@ -496,9 +553,10 @@ export default function AuthPage({ darkMode, setDarkMode }) {
                           <DoorClosed className="w-4 h-4 text-sky-500 absolute right-3.5 top-3.5" />
                           <input
                             dir="ltr"
+                            inputMode="numeric"
                             name="room_number"
                             value={form.room_number}
-                            onChange={handleChange}
+                            onChange={handleRoomChange}
                             placeholder="شماره اتاق"
                             className={`${inputStyle(
                               errors.room_number,

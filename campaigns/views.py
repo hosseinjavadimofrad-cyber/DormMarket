@@ -14,6 +14,7 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from accounts.models import Student, PaymentTransaction, WalletTransaction
+from accounts.serializers import normalize_digits
 from accounts.views import IsPlatformAdmin, paginate_queryset
 from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
 from .serializers import (
@@ -39,7 +40,7 @@ def is_campaign_member(campaign, user):
 def get_annotated_campaigns_queryset():
     return (
         Campaign.objects.select_related('leader')
-        .prefetch_related('participation_set__user')
+        .prefetch_related('participation_set__user', 'ratings__rater', 'ratings__campaign', 'ratings__leader')
         .annotate(
             reserved_shares_sum=Coalesce(
                 Sum('participation__reserved_shares', filter=Q(participation__is_refunded=False)),
@@ -246,12 +247,15 @@ class ParticipateInCampaignView(generics.CreateAPIView):
 
         raw_shares = request.data.get('reserved_shares')
         if isinstance(raw_shares, bool) or raw_shares is None or str(raw_shares).strip() == '':
-            return Response({'detail': 'تعداد سهم وارد شده نامعتبر است.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'وارد کردن تعداد سهم الزامی است.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            requested_shares = int(raw_shares)
-        except (ValueError, TypeError):
-            return Response({'detail': 'تعداد سهم باید یک عدد صحیح باشد.'}, status=status.HTTP_400_BAD_REQUEST)
+        if isinstance(raw_shares, int):
+            requested_shares = raw_shares
+        else:
+            cleaned_shares = normalize_digits(raw_shares)
+            if not cleaned_shares.isdigit():
+                return Response({'detail': 'تعداد سهم فقط باید شامل عدد صحیح باشد.'}, status=status.HTTP_400_BAD_REQUEST)
+            requested_shares = int(cleaned_shares)
 
         if requested_shares <= 0:
             return Response({'detail': 'تعداد سهم باید حداقل ۱ عدد باشد.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -550,23 +554,32 @@ class RateLeaderView(APIView):
     def post(self, request, pk):
         campaign = get_object_or_404(Campaign, pk=pk)
 
-        if campaign.status != 'delivered':
-            return Response(
-                {'detail': 'ثبت امتیاز برای سرگروه تنها پس از تحویل نهایی باکس امکان‌پذیر است.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         if campaign.leader_id == request.user.id:
             return Response({'detail': 'سرگروه نمی‌تواند به خودش امتیاز دهد.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not Participation.objects.filter(campaign=campaign, user=request.user, is_refunded=False).exists():
+        participation = Participation.objects.filter(
+            campaign=campaign, user=request.user, is_refunded=False
+        ).first()
+        if not participation:
             return Response(
-                {'detail': 'فقط خریداران این باکس می‌توانند به سرگروه امتیاز دهند.'},
+                {'detail': 'فقط خریداران این باکس می‌توانند امتیاز و نظر ثبت کنند.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if campaign.status not in ('ready_for_pickup', 'delivered'):
+            return Response(
+                {'detail': 'ثبت امتیاز و نظر فقط پس از تحویل کالا امکان‌پذیر است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not participation.is_received and campaign.status != 'delivered':
+            return Response(
+                {'detail': 'ابتدا دریافت سهم خود را تایید کنید، سپس امتیاز و نظر خریدار تاییدشده را ثبت نمایید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         if LeaderRating.objects.filter(campaign=campaign, rater=request.user).exists():
-            return Response({'detail': 'شما قبلاً برای این باکس امتیاز ثبت کرده‌اید.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'detail': 'شما قبلاً برای این باکس امتیاز و نظر ثبت کرده‌اید.'}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = LeaderRatingSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -575,16 +588,37 @@ class RateLeaderView(APIView):
         agg = LeaderRating.objects.filter(leader=campaign.leader).aggregate(avg=Avg('score'), count=Count('id'))
         Notification.objects.create(
             user=campaign.leader,
-            title='امتیاز اعتماد جدید ⭐',
-            message=f'یکی از اعضای باکس «{campaign.product_name}» امتیاز {rating.score} از ۵ برای شما ثبت کرد.',
+            title='نظر و امتیاز خریدار تاییدشده ⭐',
+            message=f'یکی از خریداران باکس «{campaign.product_name}» پس از تحویل کالا امتیاز {rating.score} از ۵ ثبت کرد.',
         )
 
         return Response({
-            'detail': 'امتیاز شما برای سرگروه با موفقیت ثبت شد.',
+            'detail': 'امتیاز و نظر شما به‌عنوان خریدار تاییدشده با موفقیت ثبت شد.',
             'rating': LeaderRatingSerializer(rating).data,
             'leader_rating_avg': round(agg['avg'], 1) if agg['avg'] is not None else None,
             'leader_rating_count': agg['count'] or 0,
         }, status=status.HTTP_201_CREATED)
+
+
+class VerifiedReviewsListView(generics.ListAPIView):
+    serializer_class = LeaderRatingSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        with_comments = list(
+            LeaderRating.objects.select_related('rater', 'campaign', 'leader')
+            .exclude(comment='')
+            .order_by('-created_at')[:12]
+        )
+        if len(with_comments) >= 6:
+            return with_comments
+        existing_ids = {r.id for r in with_comments}
+        extras = list(
+            LeaderRating.objects.select_related('rater', 'campaign', 'leader')
+            .exclude(id__in=existing_ids)
+            .order_by('-created_at')[: max(0, 6 - len(with_comments))]
+        )
+        return with_comments + extras
 
 
 class CommentListCreateView(generics.ListCreateAPIView):

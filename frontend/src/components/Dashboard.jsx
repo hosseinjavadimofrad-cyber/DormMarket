@@ -33,6 +33,7 @@ import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
+import StudentBadges from './StudentBadges';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
 
 const TX_FILTERS = [
@@ -63,7 +64,7 @@ export default function Dashboard({
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   useEffect(() => {
-    setSubTab(initialTab);
+    Promise.resolve().then(() => setSubTab(initialTab));
   }, [initialTab]);
 
   const fetchDashboard = useCallback(async () => {
@@ -91,12 +92,12 @@ export default function Dashboard({
   }, [txTypeFilter]);
 
   useEffect(() => {
-    fetchDashboard();
+    Promise.resolve().then(() => fetchDashboard());
   }, [fetchDashboard]);
 
   useEffect(() => {
     if (subTab === 'transactions') {
-      fetchTransactions();
+      Promise.resolve().then(() => fetchTransactions());
     }
   }, [subTab, fetchTransactions]);
 
@@ -229,6 +230,13 @@ export default function Dashboard({
           </button>
         </div>
       </div>
+
+      {/* نوار نشان‌های افتخار و گیمیفیکیشن دانشجو */}
+      <StudentBadges
+        user={user}
+        createdCampaigns={data.created_campaigns}
+        participations={data.my_participations}
+      />
 
       {/* تب‌های داشبورد */}
       <div className="flex flex-wrap gap-2 mb-6">
@@ -437,7 +445,7 @@ export default function Dashboard({
               const status = item.campaign_status === 'active' ? 'open' : item.campaign_status;
               const statusMeta = getCampaignStatusMeta(status);
               const canRate =
-                status === 'delivered' &&
+                (status === 'delivered' || (status === 'ready_for_pickup' && item.is_received)) &&
                 !item.is_refunded &&
                 item.campaign_leader_id !== user?.id &&
                 !item.has_rated;
@@ -493,10 +501,27 @@ export default function Dashboard({
 
                   {status === 'ready_for_pickup' && !item.is_refunded && (
                     item.is_received ? (
-                      <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>دریافت سهم شما تایید شد (در انتظار تایید سایر اعضا)</span>
-                      </div>
+                      canRate ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRatingTarget({
+                              campaignId: item.campaign,
+                              campaignName: item.campaign_name,
+                              leaderName: item.campaign_leader_name,
+                            })
+                          }
+                          className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                        >
+                          <Star className="w-4 h-4 fill-white" />
+                          <span>ثبت امتیاز و نظر خریدار تاییدشده</span>
+                        </button>
+                      ) : (
+                        <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>دریافت سهم و نظر شما ثبت شد (در انتظار سایر اعضا)</span>
+                        </div>
+                      )
                     ) : (
                       <button
                         type="button"

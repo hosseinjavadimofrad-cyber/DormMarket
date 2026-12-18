@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
   };
 
   useEffect(() => {
-    fetchProfile();
+    Promise.resolve().then(() => fetchProfile());
 
     const handleLogoutEvent = () => setUser(null);
     window.addEventListener('auth-logout', handleLogoutEvent);
@@ -62,4 +62,5 @@ export function AuthProvider({ children }) {
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export const useAuth = () => useContext(AuthContext);

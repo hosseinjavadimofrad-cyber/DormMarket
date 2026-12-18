@@ -1,4 +1,6 @@
 from datetime import timedelta
+import re
+from urllib.parse import urlparse
 from PIL import Image, UnidentifiedImageError
 from django.db.models import Avg, Count
 from django.utils import timezone
@@ -31,7 +33,7 @@ class ParticipationSerializer(serializers.ModelSerializer):
         min_value=1,
         error_messages={
             'required': 'وارد کردن تعداد سهم الزامی است.',
-            'invalid': 'تعداد سهم باید یک عدد صحیح باشد.',
+            'invalid': 'تعداد سهم فقط باید شامل عدد صحیح باشد.',
             'min_value': 'تعداد سهم باید حداقل ۱ عدد باشد.',
         },
     )
@@ -91,6 +93,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     my_participation = serializers.SerializerMethodField()
     received_count = serializers.SerializerMethodField()
     active_participants_count = serializers.SerializerMethodField()
+    verified_reviews = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
     status_display = serializers.CharField(source='get_status_display', read_only=True)
     unit_price = serializers.ReadOnlyField()
@@ -147,7 +150,7 @@ class CampaignSerializer(serializers.ModelSerializer):
         max_value=1000,
         error_messages={
             'required': 'وارد کردن ظرفیت کل باکس الزامی است.',
-            'invalid': 'ظرفیت کل باید یک عدد صحیح باشد.',
+            'invalid': 'ظرفیت کل فقط باید شامل عدد صحیح باشد.',
             'min_value': 'ظرفیت کل باکس باید حداقل ۲ عدد باشد.',
             'max_value': 'ظرفیت کل باکس نمی‌تواند بیشتر از ۱,۰۰۰ عدد باشد.',
         },
@@ -157,7 +160,7 @@ class CampaignSerializer(serializers.ModelSerializer):
         max_value=500_000_000,
         error_messages={
             'required': 'وارد کردن قیمت کل باکس الزامی است.',
-            'invalid': 'قیمت کل باید یک عدد صحیح باشد.',
+            'invalid': 'قیمت کل فقط باید شامل عدد صحیح باشد.',
             'min_value': 'قیمت کل باکس باید حداقل ۵,۰۰۰ تومان باشد.',
             'max_value': 'قیمت کل باکس نمی‌تواند بیشتر از ۵۰۰,۰۰۰,۰۰۰ تومان باشد.',
         },
@@ -169,10 +172,34 @@ class CampaignSerializer(serializers.ModelSerializer):
         read_only_fields = ['leader', 'status', 'is_settled', 'settled_at', 'settled_amount', 'created_at']
 
     def validate_product_name(self, value):
-        cleaned = value.strip()
+        cleaned = re.sub(r'\s+', ' ', value.strip())
         if len(cleaned) < 2:
             raise serializers.ValidationError('نام محصول باید حداقل ۲ کاراکتر باشد.')
+        letter_count = sum(
+            1
+            for ch in cleaned
+            if ('a' <= ch.lower() <= 'z') or (('\u0600' <= ch <= '\u06FF') and ch.isalpha())
+        )
+        if letter_count < 2:
+            raise serializers.ValidationError('نام محصول باید شامل حروف معتبر باشد و نمی‌تواند فقط عدد یا علامت باشد.')
         return cleaned
+
+    def _validate_http_url(self, value, label):
+        if not value:
+            return value
+        cleaned = value.strip()
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname or (
+            '.' not in parsed.hostname and parsed.hostname not in ('localhost', '127.0.0.1')
+        ):
+            raise serializers.ValidationError(f'{label} معتبر نیست؛ باید با http:// یا https:// و دامنه صحیح وارد شود.')
+        return cleaned
+
+    def validate_product_link(self, value):
+        return self._validate_http_url(value, 'لینک کالا')
+
+    def validate_product_image_link(self, value):
+        return self._validate_http_url(value, 'لینک تصویر کالا')
 
     def validate_product_image(self, value):
         if not value:
@@ -304,9 +331,18 @@ class CampaignSerializer(serializers.ModelSerializer):
         ctx = {**self.context, 'can_view_contacts': self._can_view_contact_details(obj)}
         return ParticipationSerializer(participations, many=True, context=ctx).data
 
+    def get_verified_reviews(self, obj):
+        reviews = list(obj.ratings.all())
+        return LeaderRatingSerializer(reviews, many=True).data
+
 
 class LeaderRatingSerializer(serializers.ModelSerializer):
     rater_name = serializers.SerializerMethodField()
+    rater_dorm = serializers.ReadOnlyField(source='rater.dormitory_name')
+    campaign_id = serializers.IntegerField(read_only=True)
+    campaign_name = serializers.ReadOnlyField(source='campaign.product_name')
+    leader_name = serializers.SerializerMethodField()
+    is_verified_buyer = serializers.SerializerMethodField()
     score = serializers.IntegerField(
         min_value=1,
         max_value=5,
@@ -328,11 +364,42 @@ class LeaderRatingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LeaderRating
-        fields = ['id', 'score', 'comment', 'rater_name', 'created_at']
+        fields = [
+            'id',
+            'score',
+            'comment',
+            'rater_name',
+            'rater_dorm',
+            'campaign_id',
+            'campaign_name',
+            'leader_name',
+            'is_verified_buyer',
+            'created_at',
+        ]
+
+    def validate_comment(self, value):
+        cleaned = re.sub(r'\s+', ' ', (value or '').strip())
+        if not cleaned:
+            return ''
+        letter_count = sum(
+            1
+            for ch in cleaned
+            if ('a' <= ch.lower() <= 'z') or (('\u0600' <= ch <= '\u06FF') and ch.isalpha())
+        )
+        if letter_count < 2:
+            raise serializers.ValidationError('متن نظر باید شامل حروف فارسی یا انگلیسی باشد و نمی‌تواند فقط عدد یا علامت باشد.')
+        return cleaned
 
     def get_rater_name(self, obj):
         full = f"{obj.rater.first_name} {obj.rater.last_name}".strip()
         return full or 'خریدار'
+
+    def get_leader_name(self, obj):
+        full = f"{obj.leader.first_name} {obj.leader.last_name}".strip()
+        return full or 'سرگروه'
+
+    def get_is_verified_buyer(self, obj):
+        return True
 
 
 class CommentSerializer(serializers.ModelSerializer):

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
+import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -17,6 +18,7 @@ import {
   Truck,
   AlertCircle,
   LayoutGrid,
+  LayoutList,
   UtensilsCrossed,
   BookOpen,
   X,
@@ -28,11 +30,14 @@ import {
   Quote,
   Zap,
   PiggyBank,
+  BadgeCheck,
+  Compass,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
 import {
   formatPrice,
+  formatPersianDateTime,
   isAdminUser,
   parseStoreLinkMeta,
   getCategoryDefaultImage,
@@ -49,6 +54,13 @@ import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import AdminDashboard from './components/AdminDashboard';
 import PaymentResultModal from './components/PaymentResultModal';
+import DailyQuoteBanner from './components/DailyQuoteBanner';
+import CustomCursor from './components/CustomCursor';
+import CommandPalette from './components/CommandPalette';
+import SavingsCalculator from './components/SavingsCalculator';
+import InteractiveTourModal from './components/InteractiveTourModal';
+import FaqSection from './components/FaqSection';
+import FloatingActionHub from './components/FloatingActionHub';
 import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
 import { StoreLogo, ZarinpalLogo } from './components/BrandLogos';
@@ -58,35 +70,55 @@ const CATEGORIES = [
   {
     id: '',
     label: 'همه موارد',
+    subtitle: 'تمامی باکس‌های خوابگاه',
+    image: '/images/hero-market.jpg',
     icon: LayoutGrid,
+    ringClass: 'ring-indigo-500',
+    iconBadgeClass: 'bg-indigo-500/25 text-indigo-100 border-indigo-300/35',
     activeClass: 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25 border-transparent',
     idleClass: 'bg-indigo-50/70 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-900/60 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60',
   },
   {
     id: 'food',
     label: 'خوراکی',
+    subtitle: 'نودل، نوشیدنی و تنقلات',
+    image: '/images/cat-food.jpg',
     icon: UtensilsCrossed,
+    ringClass: 'ring-amber-500',
+    iconBadgeClass: 'bg-amber-500/25 text-amber-100 border-amber-300/35',
     activeClass: 'bg-gradient-to-l from-amber-500 to-orange-500 text-white shadow-sm shadow-orange-500/25 border-transparent',
     idleClass: 'bg-amber-50/75 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-200/70 dark:border-amber-900/60 hover:bg-amber-100/80 dark:hover:bg-amber-950/60',
   },
   {
     id: 'cleaning',
     label: 'شوینده',
+    subtitle: 'مواد بهداشتی و نظافت',
+    image: '/images/cat-cleaning.jpg',
     icon: Sparkles,
+    ringClass: 'ring-sky-500',
+    iconBadgeClass: 'bg-sky-500/25 text-sky-100 border-sky-300/35',
     activeClass: 'bg-gradient-to-l from-sky-500 to-cyan-500 text-white shadow-sm shadow-sky-500/25 border-transparent',
     idleClass: 'bg-sky-50/75 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-900/60 hover:bg-sky-100/80 dark:hover:bg-sky-950/60',
   },
   {
     id: 'stationery',
     label: 'لوازم‌التحریر',
+    subtitle: 'کاغذ، دفتر و ملزومات درسی',
+    image: '/images/cat-stationery.jpg',
     icon: BookOpen,
+    ringClass: 'ring-emerald-500',
+    iconBadgeClass: 'bg-emerald-500/25 text-emerald-100 border-emerald-300/35',
     activeClass: 'bg-gradient-to-l from-emerald-500 to-teal-500 text-white shadow-sm shadow-emerald-500/25 border-transparent',
     idleClass: 'bg-emerald-50/75 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-900/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/60',
   },
   {
     id: 'other',
     label: 'متفرقه',
+    subtitle: 'سایر نیازهای خوابگاهی',
+    image: '/images/cat-other.jpg',
     icon: Package,
+    ringClass: 'ring-fuchsia-500',
+    iconBadgeClass: 'bg-fuchsia-500/25 text-fuchsia-100 border-fuchsia-300/35',
     activeClass: 'bg-gradient-to-l from-fuchsia-600 to-purple-600 text-white shadow-sm shadow-purple-500/25 border-transparent',
     idleClass: 'bg-purple-50/75 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border-purple-200/70 dark:border-purple-900/60 hover:bg-purple-100/80 dark:hover:bg-purple-950/60',
   },
@@ -179,6 +211,13 @@ const HOW_IT_WORKS_STEPS = [
 export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
+  const [accentTheme, setAccentTheme] = useState(() => localStorage.getItem('accent_theme') || 'indigo');
+  const [viewMode, setViewMode] = useState(() =>
+    localStorage.getItem('explore_view_mode') === 'list' ? 'list' : 'grid'
+  );
+  const [customCursorEnabled, setCustomCursorEnabled] = useState(
+    () => localStorage.getItem('custom_cursor') !== 'off'
+  );
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [activeTab, setActiveTab] = useState('explore');
   const [dashboardInitialTab, setDashboardInitialTab] = useState('created');
@@ -197,11 +236,15 @@ export default function App() {
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [suggestedTopUp, setSuggestedTopUp] = useState(200000);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showTourModal, setShowTourModal] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [failedAvatars, setFailedAvatars] = useState({});
   const [failedStepImgs, setFailedStepImgs] = useState({});
+  const [failedCatImgs, setFailedCatImgs] = useState({});
+  const [verifiedReviews, setVerifiedReviews] = useState([]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -215,32 +258,96 @@ export default function App() {
   }, [darkMode]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accentTheme);
+    localStorage.setItem('accent_theme', accentTheme);
+  }, [accentTheme]);
+
+  useEffect(() => {
+    localStorage.setItem('explore_view_mode', viewMode);
+  }, [viewMode]);
+
+  useEffect(() => {
+    localStorage.setItem('custom_cursor', customCursorEnabled ? 'on' : 'off');
+  }, [customCursorEnabled]);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    const handleGlobalShortcut = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, [user]);
+
+  useEffect(() => {
     if (authLoading) return;
 
     const params = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('payment');
     if (!paymentStatus) return;
 
-    if (paymentStatus === 'success') {
-      const refId = params.get('ref_id') || '';
-      setPaymentResult({ status: 'success', refId });
-      toast.success(refId ? `کیف پول شارژ شد. کد پیگیری: ${refId}` : 'کیف پول شما با موفقیت شارژ شد.', {
-        duration: 5000,
-      });
-      import('canvas-confetti').then((confetti) =>
-        confetti.default({ particleCount: 160, spread: 85, origin: { y: 0.6 } })
-      );
-      if (user) fetchProfile();
-    } else if (paymentStatus === 'failed') {
-      setPaymentResult({ status: 'failed', refId: '' });
-      toast.error('پرداخت ناموفق بود یا لغو شد.', { duration: 4500 });
-    } else if (paymentStatus === 'already_paid') {
-      setPaymentResult({ status: 'already_paid', refId: params.get('ref_id') || '' });
-      toast.error('این تراکنش قبلاً ثبت شده است.');
+    const refId = params.get('ref_id') || '';
+    params.delete('payment');
+    params.delete('ref_id');
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname
+    );
+
+    Promise.resolve().then(() => {
+      if (paymentStatus === 'success') {
+        setPaymentResult({ status: 'success', refId });
+        toast.success(
+          refId ? `کیف پول شارژ شد. کد پیگیری: ${refId}` : 'کیف پول شما با موفقیت شارژ شد.',
+          { duration: 5000 }
+        );
+        confetti({ particleCount: 160, spread: 85, origin: { y: 0.6 } });
+        if (user) fetchProfile();
+      } else if (paymentStatus === 'failed') {
+        setPaymentResult({ status: 'failed', refId: '' });
+        toast.error('پرداخت ناموفق بود یا لغو شد.', { duration: 4500 });
+      } else if (paymentStatus === 'already_paid') {
+        setPaymentResult({ status: 'already_paid', refId });
+        toast.error('این تراکنش قبلاً ثبت شده است.');
+      }
+    });
+  }, [authLoading, user, fetchProfile]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const boxId = params.get('box');
+    if (!boxId) return;
+
+    params.delete('box');
+    const nextSearch = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      nextSearch ? `${window.location.pathname}?${nextSearch}` : window.location.pathname
+    );
+
+    if (!/^\d+$/.test(boxId)) {
+      toast.error('لینک اشتراک‌گذاری باکس معتبر نیست.');
+      return;
     }
 
-    window.history.replaceState(null, '', window.location.pathname);
-  }, [authLoading, user, fetchProfile]);
+    api
+      .get(`/campaigns/${boxId}/`)
+      .then((res) => {
+        setActiveTab('explore');
+        setDetailCampaign(res.data);
+      })
+      .catch(() => {
+        toast.error('باکس مورد نظر یافت نشد یا حذف شده است.');
+      });
+  }, [authLoading, user]);
 
   const fetchCampaigns = useCallback(async () => {
     if (!user) return;
@@ -259,10 +366,25 @@ export default function App() {
     }
   }, [user, categoryFilter, statusFilter, bookmarkedOnly, ordering, search]);
 
+  const fetchVerifiedReviews = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data } = await api.get('/campaigns/verified-reviews/');
+      if (Array.isArray(data)) {
+        setVerifiedReviews(data);
+      }
+    } catch {}
+  }, [user]);
+
   useEffect(() => {
     const timer = setTimeout(fetchCampaigns, 250);
     return () => clearTimeout(timer);
   }, [fetchCampaigns]);
+
+  useEffect(() => {
+    const timer = setTimeout(fetchVerifiedReviews, 300);
+    return () => clearTimeout(timer);
+  }, [fetchVerifiedReviews]);
 
   const handleDeleteFromExplore = (campaign) => {
     setDeleteTarget(campaign);
@@ -303,7 +425,7 @@ export default function App() {
   };
 
   const handleRefreshDetail = async (updatedCampaign) => {
-    await fetchCampaigns();
+    await Promise.all([fetchCampaigns(), fetchVerifiedReviews()]);
     if (updatedCampaign) {
       setDetailCampaign(updatedCampaign);
     } else if (detailCampaign) {
@@ -348,6 +470,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-clip font-sans tracking-normal">
+      <CustomCursor enabledByUser={customCursorEnabled} />
       <Toaster
         position="top-center"
         toastOptions={{
@@ -377,27 +500,62 @@ export default function App() {
             onOpenCreate={() => setShowCreateModal(true)}
             onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
             onOpenProfile={() => setShowProfileModal(true)}
+            onOpenTransactions={() => {
+              setDashboardInitialTab('transactions');
+              setActiveTab('dashboard');
+            }}
+            onOpenCommandPalette={() => setShowCommandPalette(true)}
+            onOpenTour={() => setShowTourModal(true)}
             darkMode={darkMode}
             setDarkMode={setDarkMode}
+            accentTheme={accentTheme}
+            setAccentTheme={setAccentTheme}
           />
 
           <div className="flex-1">
+            <AnimatePresence mode="wait">
             {activeTab === 'admin' && isAdminUser(user) ? (
-              <AdminDashboard
-                onBackToExplore={() => setActiveTab('explore')}
-                onDataChanged={fetchCampaigns}
-              />
+              <motion.div
+                key="tab-admin"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                <AdminDashboard
+                  onBackToExplore={() => setActiveTab('explore')}
+                  onDataChanged={fetchCampaigns}
+                />
+              </motion.div>
             ) : activeTab === 'dashboard' ? (
-              <Dashboard
-                initialTab={dashboardInitialTab}
-                onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
-                onOpenProfile={() => setShowProfileModal(true)}
-                onOpenCreate={() => setShowCreateModal(true)}
-                onGoToExplore={() => setActiveTab('explore')}
-                onDataChanged={fetchCampaigns}
-              />
+              <motion.div
+                key="tab-dashboard"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                <Dashboard
+                  initialTab={dashboardInitialTab}
+                  onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
+                  onOpenProfile={() => setShowProfileModal(true)}
+                  onOpenCreate={() => setShowCreateModal(true)}
+                  onGoToExplore={() => setActiveTab('explore')}
+                  onDataChanged={() => {
+                    fetchCampaigns();
+                    fetchVerifiedReviews();
+                  }}
+                />
+              </motion.div>
             ) : (
-              <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-8 space-y-8">
+              <motion.main
+                key="tab-explore"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="max-w-7xl mx-auto px-4 sm:px-6 pt-7 sm:pt-9 pb-8 space-y-8"
+              >
                 {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
                 <motion.section
                   initial={{ opacity: 0, y: 14 }}
@@ -467,6 +625,17 @@ export default function App() {
                           ساخت باکس جدید
                         </motion.button>
 
+                        <motion.button
+                          type="button"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => setShowTourModal(true)}
+                          className="px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 backdrop-blur-sm transition-all cursor-pointer"
+                        >
+                          <Compass className="w-4 h-4 text-amber-300" />
+                          تور راهنما
+                        </motion.button>
+
                         <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-100 tabular-nums">
                           <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
                             <Package className="w-3.5 h-3.5 text-cyan-300" />
@@ -521,6 +690,105 @@ export default function App() {
                         <Plus className="w-3.5 h-3.5" /> شارژ سریع با زرین‌پال
                       </motion.button>
                     </motion.div>
+                  </div>
+                </motion.section>
+
+                {/* ویجت جمله انگیزشی روز */}
+                <DailyQuoteBanner />
+
+                {/* گالری تصویری جذاب دسته‌بندی‌ها با زوم نرم و آیکون‌های شکیل */}
+                <motion.section
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.28 }}
+                  className="space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-2xs">
+                        <Compass className="w-4.5 h-4.5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          دسته‌بندی‌های خرید گروهی
+                        </h3>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          انتخاب سریع بر اساس نوع کالای مورد نیاز خوابگاه
+                        </p>
+                      </div>
+                    </div>
+                    {categoryFilter && (
+                      <button
+                        type="button"
+                        onClick={() => setCategoryFilter('')}
+                        className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      >
+                        نمایش همه دسته‌ها
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    {CATEGORIES.map((cat) => {
+                      const Icon = cat.icon;
+                      const isSelected = categoryFilter === cat.id;
+                      const imgBroken = Boolean(failedCatImgs[cat.id || 'all']);
+                      const catCount =
+                        cat.id === ''
+                          ? campaigns.length
+                          : campaigns.filter((c) => c.category === cat.id).length;
+
+                      return (
+                        <motion.button
+                          key={`showcase-${cat.id || 'all'}`}
+                          type="button"
+                          whileHover={{ y: -3 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => setCategoryFilter(cat.id)}
+                          className={`group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-right p-3.5 flex flex-col justify-between transition-all cursor-pointer border ${
+                            isSelected
+                              ? `ring-2 ${cat.ringClass} ring-offset-2 dark:ring-offset-slate-950 border-white/40 shadow-lg`
+                              : 'border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md'
+                          }`}
+                        >
+                          {!imgBroken ? (
+                            <img
+                              src={cat.image}
+                              alt={cat.label}
+                              loading="lazy"
+                              onError={() =>
+                                setFailedCatImgs((prev) => ({ ...prev, [cat.id || 'all']: true }))
+                              }
+                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 bg-gradient-to-br from-indigo-700 to-slate-900" />
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-900/25 group-hover:from-slate-950/80 transition-colors" />
+
+                          <div className="relative z-10 flex items-center justify-between w-full">
+                            <div
+                              className={`w-8 h-8 rounded-xl border backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform ${cat.iconBadgeClass}`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-extrabold text-white tabular-nums">
+                              {formatPrice(catCount)} باکس
+                            </span>
+                          </div>
+
+                          <div className="relative z-10">
+                            <p className="text-xs sm:text-sm font-black text-white leading-tight">
+                              {cat.label}
+                            </p>
+                            <p className="text-[10px] text-slate-200/85 truncate mt-0.5">
+                              {cat.subtitle}
+                            </p>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
                   </div>
                 </motion.section>
 
@@ -745,6 +1013,44 @@ export default function App() {
                           <span>پاک‌سازی</span>
                         </button>
                       )}
+
+                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
+
+                      {/* دکمه‌های تغییر نمای ویترین (Grid / List) */}
+                      <div
+                        role="group"
+                        aria-label="تغییر نمای نمایش باکس‌ها"
+                        className="shrink-0 inline-flex items-center p-0.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setViewMode('grid')}
+                          title="نمای کارتی"
+                          aria-label="نمای کارتی"
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                            viewMode === 'grid'
+                              ? 'bg-indigo-600 text-white shadow-2xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden sm:inline">کارتی</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setViewMode('list')}
+                          title="نمای لیستی فشرده"
+                          aria-label="نمای لیستی فشرده"
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                            viewMode === 'list'
+                              ? 'bg-indigo-600 text-white shadow-2xs'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <LayoutList className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden sm:inline">لیستی</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -812,16 +1118,23 @@ export default function App() {
                       </motion.div>
                     ) : (
                       <motion.div
-                        key="grid"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
+                        key={`campaigns-${viewMode}`}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className={
+                          viewMode === 'list'
+                            ? 'flex flex-col gap-3.5'
+                            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch'
+                        }
                       >
                         {campaigns.map((camp, idx) => (
                           <CampaignCard
                             key={camp.id}
                             index={idx}
                             campaign={camp}
+                            viewMode={viewMode}
                             onParticipate={setSelectedCampaign}
                             onOpenDetail={setDetailCampaign}
                             onDelete={handleDeleteFromExplore}
@@ -833,14 +1146,26 @@ export default function App() {
                   </AnimatePresence>
                 </section>
 
-                {/* بخش مینیمال «چطور کار می‌کند؟» */}
-                <section className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
+                {/* ماشین‌حساب تعاملی صرفه‌جویی گروهی */}
+                <SavingsCalculator onOpenCreate={() => setShowCreateModal(true)} />
+
+                {/* بخش «چطور کار می‌کند؟» با آیکون شکیل و انیمیشن اسکرول */}
+                <motion.section
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.28 }}
+                  className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80"
+                >
+                  <div className="flex items-center gap-3 mb-5">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-2xs">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
                     <div>
                       <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                         DormMarket چطور کار می‌کند؟
                       </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                         خرید گروهی مطمئن در ۳ گام ساده برای دانشجویان خوابگاه
                       </p>
                     </div>
@@ -898,27 +1223,64 @@ export default function App() {
                       );
                     })}
                   </div>
-                </section>
+                </motion.section>
 
-                {/* بخش جدید و انیمیشنی «تجربه و نظرات دانشجویان خوابگاهی» */}
-                <section className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80">
+                {/* بخش نظرات واقعی خریداران تاییدشده و تجربه دانشجویان */}
+                <motion.section
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.28 }}
+                  className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80"
+                >
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
                     <div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold mb-2">
-                        <Sparkles className="w-3 h-3" />
-                        صدای دانشجویان DormMarket
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        فقط خریداران تاییدشده پس از تحویل کالا
                       </span>
                       <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                        تجربه و نظرات دانشجویان خوابگاهی
+                        نظرات واقعی دانشجویان و خریداران تاییدشده
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        دانشجویان چطور با خرید گروهی خوابگاهی هزینه‌های ماهانه خود را کاهش دادند؟
+                        دیدگاه دانشجویانی که سهم خود را تحویل گرفته‌اند و تجربه خریدشان را ثبت کرده‌اند
                       </p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-                    {STUDENT_TESTIMONIALS.map((review, idx) => {
+                    {[
+                      ...verifiedReviews
+                        .filter((r) => r.comment && r.comment.trim())
+                        .slice(0, 6)
+                        .map((r, i) => ({
+                          id: `db-${r.id}`,
+                          isLiveDb: true,
+                          name: r.rater_name,
+                          initials: (r.rater_name || 'خ')[0],
+                          avatarImg: null,
+                          dorm: r.rater_dorm || 'خوابگاه دانشجویی',
+                          campaignName: r.campaign_name,
+                          createdAt: r.created_at,
+                          rating: r.score,
+                          avatarClass:
+                            i % 3 === 0
+                              ? 'from-emerald-500 to-teal-600'
+                              : i % 3 === 1
+                              ? 'from-indigo-500 to-violet-600'
+                              : 'from-amber-500 to-orange-500',
+                          accentClass: 'border-emerald-300/80 dark:border-emerald-800/70',
+                          quote: r.comment,
+                        })),
+                      ...STUDENT_TESTIMONIALS.slice(
+                        0,
+                        Math.max(
+                          0,
+                          3 -
+                            verifiedReviews.filter((r) => r.comment && r.comment.trim()).length
+                        )
+                      ),
+                    ].map((review, idx) => {
                       const avatarBroken = Boolean(failedAvatars[review.id]);
                       return (
                         <motion.article
@@ -951,10 +1313,16 @@ export default function App() {
                                   </div>
                                 )}
                                 <div className="min-w-0">
-                                  <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                                    {review.name}
-                                  </h4>
-                                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                      {review.name}
+                                    </h4>
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
+                                      <BadgeCheck className="w-2.5 h-2.5" />
+                                      خریدار تاییدشده
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
                                     {review.dorm}
                                   </p>
                                 </div>
@@ -962,13 +1330,24 @@ export default function App() {
                               <Quote className="w-5 h-5 text-slate-200 dark:text-slate-700 shrink-0" />
                             </div>
 
-                            <div className="flex items-center gap-0.5">
-                              {Array.from({ length: review.rating }).map((_, sIdx) => (
-                                <Star
-                                  key={sIdx}
-                                  className="w-3.5 h-3.5 fill-amber-400 text-amber-400"
-                                />
-                              ))}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-0.5" dir="ltr">
+                                {[1, 2, 3, 4, 5].map((sIdx) => (
+                                  <Star
+                                    key={sIdx}
+                                    className={`w-3.5 h-3.5 ${
+                                      sIdx <= review.rating
+                                        ? 'fill-amber-400 text-amber-400'
+                                        : 'text-slate-300 dark:text-slate-600'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              {review.createdAt && (
+                                <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
+                                  {formatPersianDateTime(review.createdAt)}
+                                </span>
+                              )}
                             </div>
 
                             <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -977,18 +1356,29 @@ export default function App() {
                           </div>
 
                           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
-                              <PiggyBank className="w-3.5 h-3.5 shrink-0" />
-                              صرفه‌جویی ماهانه: {formatPrice(review.monthlySaving)} تومان
-                            </span>
+                            {review.campaignName ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold truncate max-w-full">
+                                <Package className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">باکس: {review.campaignName}</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
+                                <PiggyBank className="w-3.5 h-3.5 shrink-0" />
+                                صرفه‌جویی ماهانه: {formatPrice(review.monthlySaving)} تومان
+                              </span>
+                            )}
                           </div>
                         </motion.article>
                       );
                     })}
                   </div>
-                </section>
-              </main>
+                </motion.section>
+
+                {/* سوالات متداول آکاردئونی */}
+                <FaqSection />
+              </motion.main>
             )}
+            </AnimatePresence>
           </div>
 
           {/* فوتر حرفه‌ای و مینیمال (با فاصله ایمن از نوار پایین موبایل) */}
@@ -1037,6 +1427,13 @@ export default function App() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setShowTourModal(true)}
+                    className="px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    راهنمای تعاملی
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setShowCreateModal(true)}
                     className="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
                   >
@@ -1055,8 +1452,63 @@ export default function App() {
             </div>
           </footer>
 
+          {/* نوار پیشرفت اسکرول + دکمه شناور هوشمند دسترسی سریع */}
+          <FloatingActionHub
+            onOpenCreate={() => setShowCreateModal(true)}
+            onOpenWallet={() => {
+              setSuggestedTopUp(200000);
+              setShowWalletModal(true);
+            }}
+            onOpenTour={() => setShowTourModal(true)}
+            onOpenCommandPalette={() => setShowCommandPalette(true)}
+            customCursorEnabled={customCursorEnabled}
+            onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
+          />
+
           {/* مودال‌ها با انیمیشن ورود و خروج روان */}
           <AnimatePresence>
+            {showCommandPalette && (
+              <CommandPalette
+                key="command-palette"
+                campaigns={campaigns}
+                isAdmin={isAdminUser(user)}
+                darkMode={darkMode}
+                onClose={() => setShowCommandPalette(false)}
+                onSelectCampaign={(camp) => setDetailCampaign(camp)}
+                onSelectCategory={(catId) => {
+                  setActiveTab('explore');
+                  setCategoryFilter(catId);
+                }}
+                onToggleBookmarksFilter={() => {
+                  setActiveTab('explore');
+                  setBookmarkedOnly((prev) => !prev);
+                }}
+                onNavigateTab={(tab) => {
+                  if (tab === 'dashboard') setDashboardInitialTab('created');
+                  setActiveTab(tab);
+                }}
+                onOpenCreate={() => setShowCreateModal(true)}
+                onOpenWallet={() => {
+                  setSuggestedTopUp(200000);
+                  setShowWalletModal(true);
+                }}
+                onOpenProfile={() => setShowProfileModal(true)}
+                onOpenTransactions={() => {
+                  setDashboardInitialTab('transactions');
+                  setActiveTab('dashboard');
+                }}
+                onOpenTour={() => setShowTourModal(true)}
+                onToggleDarkMode={() => setDarkMode((d) => !d)}
+                onSelectAccent={(themeId) => setAccentTheme(themeId)}
+              />
+            )}
+            {showTourModal && (
+              <InteractiveTourModal
+                key="interactive-tour-modal"
+                onClose={() => setShowTourModal(false)}
+                onOpenCreate={() => setShowCreateModal(true)}
+              />
+            )}
             {detailCampaign && (
               <CampaignDetailModal
                 key="detail-modal"

@@ -12,11 +12,99 @@ export const formatNumericDisplay = (numericString) => {
   if (numericString === '' || numericString === null || numericString === undefined) {
     return '';
   }
-  const num = Number(numericString);
-  return Number.isNaN(num) ? '' : num.toLocaleString('fa-IR');
+  const str = String(numericString);
+  const stripped = toEnglishDigits(str.replace(/[,٬]/g, ''));
+  if (!/^\d+$/.test(stripped)) {
+    return str;
+  }
+  const num = Number(stripped);
+  return Number.isNaN(num) ? str : num.toLocaleString('fa-IR');
+};
+
+export const isPureDigitsInput = (rawValue, { allowCommas = true } = {}) => {
+  if (rawValue === '' || rawValue === null || rawValue === undefined) return true;
+  const source = allowCommas ? String(rawValue).replace(/[,٬]/g, '') : String(rawValue);
+  if (source === '') return true;
+  return /^\d+$/.test(toEnglishDigits(source));
+};
+
+export const normalizeStrictDigits = (rawValue, { allowCommas = true, maxDigits = 12 } = {}) => {
+  const str = String(rawValue ?? '');
+  const source = allowCommas ? str.replace(/[,٬]/g, '') : str;
+  if (source === '') {
+    return { isValidType: true, rawDisplay: '', cleanDigits: '', error: '' };
+  }
+  const en = toEnglishDigits(source);
+  if (!/^\d+$/.test(en)) {
+    return {
+      isValidType: false,
+      rawDisplay: str,
+      cleanDigits: '',
+      error: 'فقط وارد کردن عدد مجاز است (حروف و کاراکترهای غیرعددی مجاز نیستند).',
+    };
+  }
+  const sliced = en.slice(0, maxDigits);
+  return {
+    isValidType: true,
+    rawDisplay: sliced,
+    cleanDigits: sliced,
+    error: '',
+  };
+};
+
+const PERSIAN_LATIN_LETTERS_RE =
+  /^[a-zA-Z\u0621-\u063A\u0641-\u0655\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06AA\u06C0\u06D2\s\u200c]+$/;
+
+const LETTER_CHAR_GLOBAL_RE =
+  /[a-zA-Z\u0621-\u063A\u0641-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC\u06BE\u06AA\u06C0\u06D2]/g;
+
+export const validateLettersOnlyField = (
+  rawValue,
+  { fieldLabel = 'این فیلد', required = true, minLength = 2 } = {}
+) => {
+  const str = String(rawValue ?? '');
+  const trimmed = str.trim();
+  if (!trimmed) {
+    return required ? `وارد کردن ${fieldLabel} الزامی است.` : '';
+  }
+  if (/[0-9۰-۹٠-٩]/.test(str)) {
+    return `${fieldLabel} فقط باید شامل حروف باشد؛ وارد کردن عدد مجاز نیست.`;
+  }
+  if (!PERSIAN_LATIN_LETTERS_RE.test(str)) {
+    return `${fieldLabel} فقط باید شامل حروف فارسی یا انگلیسی و فاصله باشد.`;
+  }
+  if (trimmed.replace(/\s+/g, ' ').length < minLength) {
+    return `${fieldLabel} باید حداقل ${minLength.toLocaleString('fa-IR')} حرف باشد.`;
+  }
+  return '';
+};
+
+export const validateProductNameField = (rawValue, { required = true } = {}) => {
+  const trimmed = String(rawValue ?? '').trim();
+  if (!trimmed) {
+    return required ? 'وارد کردن نام محصول الزامی است.' : '';
+  }
+  if (/^[0-9۰-۹٠-٩\s.,/_-]+$/.test(trimmed)) {
+    return 'نام محصول نمی‌تواند فقط عدد باشد؛ لطفاً نام واقعی کالا را وارد کنید.';
+  }
+  const lettersCount = (trimmed.match(LETTER_CHAR_GLOBAL_RE) || []).length;
+  if (lettersCount < 2) {
+    return 'نام محصول باید حداقل شامل ۲ حرف فارسی یا انگلیسی معتبر باشد.';
+  }
+  if (trimmed.length > 255) {
+    return 'نام محصول نباید بیشتر از ۲۵۵ کاراکتر باشد.';
+  }
+  return '';
 };
 
 export const isAdminUser = (user) => Boolean(user && (user.is_staff || user.is_superuser));
+
+export const ACCENT_THEMES = [
+  { id: 'indigo', label: 'نیلی', desc: 'پیش‌فرض مدرن', swatch: '#4f46e5', secondary: '#7c3aed' },
+  { id: 'emerald', label: 'زمردی', desc: 'سبز بانشاط', swatch: '#059669', secondary: '#0d9488' },
+  { id: 'sky', label: 'اقیانوسی', desc: 'آبی شفاف', swatch: '#0284c7', secondary: '#0891b2' },
+  { id: 'rose', label: 'یاقوتی', desc: 'سرخ پرانرژی', swatch: '#e11d48', secondary: '#db2777' },
+];
 
 export const formatPersianDateTime = (isoString) => {
   if (!isoString) return '---';
@@ -153,13 +241,30 @@ export const WALLET_TX_META = {
 };
 
 export const isValidHttpUrl = (value) => {
-  if (!value || !value.trim()) return true;
+  if (!value || !String(value).trim()) return true;
+  const trimmed = String(value).trim();
+  if (/\s/.test(trimmed)) return false;
   try {
-    const parsed = new URL(value.trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+    const parts = host.split('.');
+    return parts.length >= 2 && parts.every((p) => p.length > 0) && parts[parts.length - 1].length >= 2;
   } catch {
     return false;
   }
+};
+
+export const validateUrlField = (rawValue, { fieldLabel = 'لینک', required = false } = {}) => {
+  const trimmed = String(rawValue ?? '').trim();
+  if (!trimmed) {
+    return required ? `وارد کردن ${fieldLabel} الزامی است.` : '';
+  }
+  if (!isValidHttpUrl(trimmed)) {
+    return `فرمت ${fieldLabel} معتبر نیست؛ باید با http:// یا https:// و دامنه معتبر شروع شود.`;
+  }
+  return '';
 };
 
 export const STORE_BRANDS = {

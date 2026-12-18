@@ -280,7 +280,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
 
   // بارگذاری اولیه آمار
   useEffect(() => {
-    fetchStats();
+    Promise.resolve().then(() => fetchStats());
   }, [fetchStats]);
 
   // دیبانس جستجوها
@@ -312,21 +312,21 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
   useEffect(() => {
     if (errorState) return;
     if (activeTab === 'campaigns') {
-      fetchCampaignsList();
+      Promise.resolve().then(() => fetchCampaignsList());
     }
   }, [activeTab, errorState, fetchCampaignsList]);
 
   useEffect(() => {
     if (errorState) return;
     if (activeTab === 'users') {
-      fetchUsersList();
+      Promise.resolve().then(() => fetchUsersList());
     }
   }, [activeTab, errorState, fetchUsersList]);
 
   useEffect(() => {
     if (errorState) return;
     if (activeTab === 'transactions') {
-      fetchTransactionsList();
+      Promise.resolve().then(() => fetchTransactionsList());
     }
   }, [activeTab, errorState, fetchTransactionsList]);
 

@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   AlertCircle,
   Sparkles,
+  BadgeCheck,
+  MessageSquareQuote,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -34,6 +36,7 @@ import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import { StoreLogo } from './BrandLogos';
+import ShareBoxMenu from './ShareBoxMenu';
 
 const ESCROW_STEPS = [
   { id: 'open', label: 'عضوگیری' },
@@ -96,7 +99,7 @@ export default function CampaignDetailModal({
 
   useEffect(() => {
     if (tab === 'chat') {
-      fetchComments();
+      Promise.resolve().then(() => fetchComments());
     }
   }, [tab, fetchComments]);
 
@@ -183,6 +186,7 @@ export default function CampaignDetailModal({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            <ShareBoxMenu campaign={campaign} variant="modal" />
             {onToggleBookmark && (
               <button
                 type="button"
@@ -416,6 +420,76 @@ export default function CampaignDetailModal({
                 )}
               </div>
 
+              {/* نظرات خریداران تاییدشده این باکس */}
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <p className="text-xs font-bold mb-2.5 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-slate-800 dark:text-slate-100">
+                    <MessageSquareQuote className="w-4 h-4 text-emerald-500" />
+                    نظرات خریداران تاییدشده
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                    {formatPrice(campaign.verified_reviews?.length || 0)} نظر
+                  </span>
+                </p>
+
+                {campaign.verified_reviews?.length > 0 ? (
+                  <div className="space-y-2">
+                    {campaign.verified_reviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="p-3 rounded-xl bg-emerald-50/40 dark:bg-slate-800/80 border border-emerald-200/60 dark:border-slate-700/80 space-y-1.5 text-xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-extrabold text-slate-900 dark:text-white">
+                              {rev.rater_name}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
+                              <BadgeCheck className="w-3 h-3" />
+                              خریدار تاییدشده
+                            </span>
+                            {rev.rater_dorm && (
+                              <span className="text-[10px] text-slate-400">({rev.rater_dorm})</span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-0.5" dir="ltr">
+                            {[1, 2, 3, 4, 5].map((s) => (
+                              <Star
+                                key={s}
+                                className={`w-3 h-3 ${
+                                  s <= rev.score
+                                    ? 'text-amber-400 fill-amber-400'
+                                    : 'text-slate-300 dark:text-slate-600'
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        {rev.comment ? (
+                          <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
+                            «{rev.comment}»
+                          </p>
+                        ) : (
+                          <p className="text-slate-400 italic text-[11px]">
+                            ثبت امتیاز رضایت بدون متن نظر
+                          </p>
+                        )}
+
+                        <p className="text-[10px] text-slate-400 text-left tabular-nums">
+                          {formatPersianDateTime(rev.created_at)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl py-3 px-3 text-center">
+                    نظرات خریداران تنها پس از خرید و تایید تحویل کالا در اینجا ثبت و نمایش داده می‌شوند.
+                  </p>
+                )}
+              </div>
+
               {/* دکمه‌های عملیاتی Escrow و رزرو */}
               <div className="space-y-2 pt-2">
                 {status === 'open' && campaign.remaining_capacity > 0 && (
@@ -464,16 +538,19 @@ export default function CampaignDetailModal({
                   </button>
                 )}
 
-                {status === 'delivered' && myPart && !isLeader && !campaign.user_has_rated && (
-                  <button
-                    type="button"
-                    onClick={() => setShowRatingModal(true)}
-                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
-                  >
-                    <Star className="w-4 h-4 fill-amber-300 text-amber-300" />
-                    <span>ثبت امتیاز اعتماد برای سرگروه</span>
-                  </button>
-                )}
+                {(status === 'delivered' || (status === 'ready_for_pickup' && myPart?.is_received)) &&
+                  myPart &&
+                  !isLeader &&
+                  !campaign.user_has_rated && (
+                    <button
+                      type="button"
+                      onClick={() => setShowRatingModal(true)}
+                      className="w-full py-3 bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+                    >
+                      <Star className="w-4 h-4 fill-white text-white" />
+                      <span>ثبت امتیاز و نظر خریدار تاییدشده</span>
+                    </button>
+                  )}
               </div>
             </div>
           ) : chatLoading ? (

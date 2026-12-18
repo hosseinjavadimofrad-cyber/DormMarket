@@ -5,44 +5,97 @@ import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-
-const formatPrice = (num) => Number(num || 0).toLocaleString('fa-IR');
+import {
+  formatPrice,
+  normalizeStrictDigits,
+  isPureDigitsInput,
+  extractDrfErrors,
+} from '../utils/helpers';
 
 export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp }) {
   const { user, fetchProfile } = useAuth();
-  const [shares, setShares] = useState(1);
+  const [sharesInput, setSharesInput] = useState('1');
+  const [shareError, setShareError] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!campaign) return null;
 
   const maxShares = campaign.remaining_capacity;
-  const totalCost = Math.round(shares * Number(campaign.unit_price || 0));
+  const isValidDigits =
+    String(sharesInput).trim() !== '' && isPureDigitsInput(sharesInput, { allowCommas: false });
+  const parsedShares = isValidDigits ? Number(sharesInput) : 0;
+  const isShareInRange = isValidDigits && parsedShares >= 1 && parsedShares <= maxShares;
+  const effectiveShares = isShareInRange ? parsedShares : 1;
+
+  const totalCost = Math.round(effectiveShares * Number(campaign.unit_price || 0));
   const estimatedSaving = Math.round(totalCost * 0.35);
   const walletBalance = Number(user?.wallet_balance || 0);
   const hasEnoughBalance = walletBalance >= totalCost;
   const shortage = Math.max(0, totalCost - walletBalance);
 
+  const handleSharesInputChange = (e) => {
+    const check = normalizeStrictDigits(e.target.value, { allowCommas: false, maxDigits: 4 });
+    if (!check.isValidType) {
+      setSharesInput(check.rawDisplay);
+      setShareError('تعداد سهم فقط باید شامل عدد صحیح باشد (حروف و علائم مجاز نیست).');
+      return;
+    }
+    setSharesInput(check.cleanDigits);
+    if (!check.cleanDigits) {
+      setShareError('وارد کردن تعداد سهم الزامی است.');
+      return;
+    }
+    const num = Number(check.cleanDigits);
+    if (num < 1) {
+      setShareError('تعداد سهم باید حداقل ۱ عدد باشد.');
+    } else if (num > maxShares) {
+      setShareError(`حداکثر سهم قابل رزرو در این باکس ${formatPrice(maxShares)} عدد است.`);
+    } else {
+      setShareError('');
+    }
+  };
+
+  const stepShares = (delta) => {
+    const base = isShareInRange ? parsedShares : 1;
+    const next = Math.min(maxShares, Math.max(1, base + delta));
+    setSharesInput(String(next));
+    setShareError('');
+  };
+
   const handleConfirm = async () => {
+    if (!isValidDigits) {
+      const msg = 'تعداد سهم فقط باید شامل عدد صحیح باشد.';
+      setShareError(msg);
+      toast.error(msg);
+      return;
+    }
+    if (!isShareInRange) {
+      const msg = `تعداد سهم باید بین ۱ تا ${formatPrice(maxShares)} عدد باشد.`;
+      setShareError(msg);
+      toast.error(msg);
+      return;
+    }
+
     setLoading(true);
     try {
       await api.post(`/campaigns/${campaign.id}/participate/`, {
-        reserved_shares: shares,
+        reserved_shares: parsedShares,
       });
 
       await fetchProfile();
 
-      if (shares === maxShares) {
+      if (parsedShares === maxShares) {
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
         toast.success('ایول! آخرین سهم را برداشتی و این باکس کامل شد 🎉');
       } else {
-        toast.success(`${shares} سهم رزرو شد و مبلغ از کیف پول کسر گردید!`);
+        toast.success(`${formatPrice(parsedShares)} سهم رزرو شد و مبلغ از کیف پول کسر گردید!`);
       }
 
       onSuccess();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.detail || 'خطا در رزرو سهم.';
-      toast.error(msg);
+      const { message } = extractDrfErrors(err, 'خطا در رزرو سهم.');
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -54,7 +107,9 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
     >
       <motion.div
@@ -79,7 +134,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
         </div>
 
         <div className="p-6">
-          {/* انتخابگر تعداد سهم */}
+          {/* انتخابگر و ورودی عددی تعداد سهم */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 mb-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">تعداد سهم درخواستی</span>
@@ -88,34 +143,50 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               </span>
             </div>
 
-            <div className="flex items-center justify-center gap-5 my-2">
+            <div className="flex items-center justify-center gap-3 my-2">
               <button
                 type="button"
-                onClick={() => setShares((s) => Math.max(1, s - 1))}
-                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer"
+                onClick={() => stepShares(-1)}
+                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer shrink-0"
               >
                 <Minus className="w-4 h-4" />
               </button>
 
-              <span className="text-3xl font-black text-slate-900 dark:text-white w-14 text-center tabular-nums">
-                {shares.toLocaleString('fa-IR')}
-              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="تعداد سهم درخواستی"
+                value={isValidDigits ? Number(sharesInput).toLocaleString('fa-IR') : sharesInput}
+                onChange={handleSharesInputChange}
+                className={`w-24 py-2 rounded-xl border text-2xl font-black text-center tabular-nums focus:outline-none focus:ring-2 transition-all ${
+                  shareError
+                    ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 focus:ring-rose-500/30'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-indigo-500'
+                }`}
+              />
 
               <button
                 type="button"
-                onClick={() => setShares((s) => Math.min(maxShares, s + 1))}
-                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer"
+                onClick={() => stepShares(1)}
+                className="w-10 h-10 rounded-xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center hover:bg-indigo-50 dark:hover:bg-slate-600 transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
 
+            {shareError && (
+              <p className="text-[11px] text-rose-500 font-bold text-center mt-1.5">{shareError}</p>
+            )}
+
             <input
               type="range"
               min={1}
               max={maxShares}
-              value={shares}
-              onChange={(e) => setShares(Number(e.target.value))}
+              value={effectiveShares}
+              onChange={(e) => {
+                setSharesInput(String(e.target.value));
+                setShareError('');
+              }}
               className="w-full accent-indigo-600 mt-3 cursor-pointer"
             />
           </div>
@@ -124,7 +195,11 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
           <div className="space-y-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 mb-5 tabular-nums">
             <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
               <span>موجودی کیف پول شما:</span>
-              <span className={`font-bold ${hasEnoughBalance ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'}`}>
+              <span
+                className={`font-bold ${
+                  hasEnoughBalance ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'
+                }`}
+              >
                 {formatPrice(walletBalance)} تومان
               </span>
             </div>
@@ -156,9 +231,9 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
           ) : (
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || Boolean(shareError) || !isShareInRange}
               onClick={handleConfirm}
-              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+              className="w-full py-3 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-55 disabled:cursor-not-allowed text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'در حال پرداخت و ثبت...' : 'پرداخت از کیف پول و رزرو سهم'}</span>
