@@ -115,7 +115,7 @@ function QuickLinkRow({ icon: Icon, label, onClick, iconClass, highlight = false
           <Icon className="w-3.5 h-3.5" />
         </span>
         <span
-          className={`text-xs font-bold truncate ${
+          className={`text-sm font-bold truncate ${
             highlight ? 'text-rose-700 dark:text-rose-300' : 'text-slate-700 dark:text-slate-200'
           }`}
         >
@@ -251,10 +251,10 @@ export default function Footer({
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate">
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
                     {item.title}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 font-medium">
                     {item.desc}
                   </p>
                 </div>
@@ -272,16 +272,16 @@ export default function Footer({
                 <ShoppingBag className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-base font-black text-slate-900 dark:text-white leading-tight">
+                <p className="text-lg font-black text-slate-900 dark:text-white leading-tight">
                   DormMarket
                 </p>
-                <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
                   بازار هوشمند خرید گروهی خوابگاه
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-medium">
               خرید عمده دانشجویی با کیف پول امانی، مقایسه قیمت با فروشگاه‌های معتبر و تحویل هماهنگ درون خوابگاه.
             </p>
 
@@ -289,40 +289,40 @@ export default function Footer({
             <div className="grid grid-cols-3 gap-2 tabular-nums">
               <div className="rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900/60 px-2 py-2.5 text-center">
                 <Package className="w-4 h-4 mx-auto text-indigo-600 dark:text-indigo-400" />
-                <p className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                <p className="text-base font-black text-slate-900 dark:text-white mt-1">
                   {formatPrice(activeCount)}
                 </p>
-                <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">باکس فعال</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">باکس فعال</p>
               </div>
               <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900/60 px-2 py-2.5 text-center">
                 <Users className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400" />
-                <p className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                <p className="text-base font-black text-slate-900 dark:text-white mt-1">
                   {formatPrice(openRemainingShares)}
                 </p>
-                <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">سهم آماده</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">سهم آماده</p>
               </div>
               <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-900/60 px-2 py-2.5 text-center">
                 <TrendingDown className="w-4 h-4 mx-auto text-amber-600 dark:text-amber-400" />
-                <p className="text-sm font-black text-slate-900 dark:text-white mt-1">
+                <p className="text-base font-black text-slate-900 dark:text-white mt-1">
                   {avgSavingPct ? `${formatPrice(avgSavingPct)}٪` : 'تا ۴۰٪'}
                 </p>
-                <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">میانگین صرفه‌جویی</p>
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">میانگین تخفیف</p>
               </div>
             </div>
 
             {/* گرید متوازن ۲×۲ لوگوهای فروشگاه‌های مرجع */}
             <div className="mt-auto space-y-2">
-              <p className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
-                <Store className="w-3.5 h-3.5" />
+              <p className="text-xs font-extrabold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5">
+                <Store className="w-4 h-4 text-indigo-500" />
                 فروشگاه‌های مرجع مقایسه قیمت
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {STORE_BRAND_LIST.map((store) => (
                   <span
                     key={`footer-store-${store.id}`}
-                    className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200"
+                    className="flex items-center justify-center gap-2 px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200"
                   >
-                    <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
+                    <StoreLogo storeId={store.id} className="w-4.5 h-4.5 rounded shrink-0" />
                     <span className="truncate">{store.name}</span>
                   </span>
                 ))}
@@ -332,8 +332,8 @@ export default function Footer({
 
           {/* باکس ۲: دسترسی سریع و امنیت */}
           <section className={`${CARD_CLASS} xl:col-span-3 flex flex-col gap-3`}>
-            <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Compass className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <Compass className="w-4.5 h-4.5 text-indigo-600 dark:text-indigo-400" />
               دسترسی سریع و امنیت
             </h4>
             <div className="space-y-1.5">
@@ -380,7 +380,7 @@ export default function Footer({
               <button
                 type="button"
                 onClick={onJumpHowItWorks}
-                className="btn-secondary px-2 py-2 rounded-xl text-[11px]"
+                className="btn-secondary px-2.5 py-2.5 rounded-xl text-xs font-bold"
               >
                 چجوری کار می‌کنه؟
               </button>
@@ -388,7 +388,7 @@ export default function Footer({
                 type="button"
                 onClick={onOpenCommandPalette}
                 title="جستجوی سریع (Ctrl + K)"
-                className="btn-secondary px-2 py-2 rounded-xl text-[11px]"
+                className="btn-secondary px-2.5 py-2.5 rounded-xl text-xs font-bold"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span dir="ltr">Ctrl K</span>
@@ -405,10 +405,10 @@ export default function Footer({
                   <BellRing className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                  <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
                     اطلاع از باکس‌های داغ خوابگاه
                   </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mt-0.5">
                     وقتی باکس پرتخفیف یا نزدیک به تکمیل در خوابگاه شما ثبت شد، زودتر از همه باخبر شوید.
                   </p>
                 </div>
@@ -469,8 +469,8 @@ export default function Footer({
                           }`}
                         />
                       </div>
-                      <button type="submit" className="btn-brand px-4 py-2.5 rounded-xl text-xs shrink-0">
-                        <BellRing className="w-3.5 h-3.5" />
+                      <button type="submit" className="btn-brand px-4 py-2.5 rounded-xl text-sm font-bold shrink-0">
+                        <BellRing className="w-4 h-4" />
                         <span>عضویت رایگان</span>
                       </button>
                     </div>
@@ -492,8 +492,8 @@ export default function Footer({
                   <Clock className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold text-slate-400">ساعات پاسخ‌گویی</p>
-                  <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums truncate">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400">ساعات پاسخ‌گویی</p>
+                  <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100 tabular-nums truncate">
                     شنبه تا پنج‌شنبه • ۹ تا ۲۱
                   </p>
                 </div>
@@ -504,8 +504,8 @@ export default function Footer({
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold text-slate-400">ایمیل پشتیبانی</p>
-                  <p dir="ltr" className="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate text-right">
+                  <p className="text-xs font-bold text-slate-500 dark:text-slate-400">ایمیل پشتیبانی</p>
+                  <p dir="ltr" className="text-sm font-extrabold text-slate-800 dark:text-slate-100 truncate text-right">
                     {SUPPORT_EMAIL}
                   </p>
                 </div>
@@ -529,7 +529,7 @@ export default function Footer({
               <button
                 type="button"
                 onClick={onOpenSupport}
-                className="btn-brand flex-1 px-4 py-2.5 rounded-xl text-xs"
+                className="btn-brand flex-1 px-4 py-2.5 rounded-xl text-sm font-bold"
               >
                 <Headphones className="w-4 h-4" />
                 <span>مرکز پشتیبانی و گزارش تخلف</span>
@@ -538,21 +538,21 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={onOpenCreate}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-[11px]"
+                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
                 >
                   ساخت باکس
                 </button>
                 <button
                   type="button"
                   onClick={onOpenWallet}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-[11px]"
+                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
                 >
                   کیف پول
                 </button>
                 <button
                   type="button"
                   onClick={onOpenTour}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-[11px]"
+                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
                 >
                   راهنما
                 </button>
@@ -563,17 +563,17 @@ export default function Footer({
           {/* باکس ۴: نمادهای اعتماد و اعتبارسنجی */}
           <section className={`${CARD_CLASS} md:col-span-2 xl:col-span-12`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <ShieldCheck className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400" />
                 نمادهای اعتماد و اعتبارسنجی
               </h4>
               <button
                 type="button"
                 onClick={onJumpRedLines}
-                className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
               >
                 مشاهده منشور کامل امنیت
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="w-4 h-4" />
               </button>
             </div>
 
@@ -581,12 +581,12 @@ export default function Footer({
               <button
                 type="button"
                 onClick={onJumpRedLines}
-                className="group p-3.5 rounded-2xl bg-gradient-to-l from-amber-50 to-white dark:from-amber-950/30 dark:to-slate-900 border border-amber-200/80 dark:border-amber-900/60 hover:border-amber-400 dark:hover:border-amber-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
+                className="group p-4 rounded-2xl bg-gradient-to-l from-amber-50 to-white dark:from-amber-950/30 dark:to-slate-900 border border-amber-200/80 dark:border-amber-900/60 hover:border-amber-400 dark:hover:border-amber-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
               >
                 <ZarinpalLogo className="w-11 h-11 rounded-xl shrink-0 shadow-sm group-hover:scale-105 transition-transform" />
                 <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-900 dark:text-white">درگاه پرداخت امن زرین‌پال</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">درگاه پرداخت امن زرین‌پال</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
                     تایید دوطرفه تراکنش • محیط Sandbox
                   </p>
                 </div>
@@ -595,14 +595,14 @@ export default function Footer({
               <button
                 type="button"
                 onClick={onJumpRedLines}
-                className="group p-3.5 rounded-2xl bg-gradient-to-l from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 hover:border-emerald-400 dark:hover:border-emerald-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
+                className="group p-4 rounded-2xl bg-gradient-to-l from-emerald-50 to-white dark:from-emerald-950/30 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 hover:border-emerald-400 dark:hover:border-emerald-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
               >
                 <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-900 dark:text-white">گواهی چرخه امانی DormMarket</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">گواهی چرخه امانی DormMarket</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
                     قفل وجه تا تایید تحویل • تسویه اتمیک
                   </p>
                 </div>
@@ -611,14 +611,14 @@ export default function Footer({
               <button
                 type="button"
                 onClick={onJumpRedLines}
-                className="group p-3.5 rounded-2xl bg-gradient-to-l from-indigo-50 to-white dark:from-indigo-950/30 dark:to-slate-900 border border-indigo-200/80 dark:border-indigo-900/60 hover:border-indigo-400 dark:hover:border-indigo-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
+                className="group p-4 rounded-2xl bg-gradient-to-l from-indigo-50 to-white dark:from-indigo-950/30 dark:to-slate-900 border border-indigo-200/80 dark:border-indigo-900/60 hover:border-indigo-400 dark:hover:border-indigo-700 flex items-center gap-3 text-right transition-all active:scale-[0.985] cursor-pointer"
               >
                 <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-black text-slate-900 dark:text-white">نشان خوابگاه‌های تحت پوشش</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+                  <p className="text-sm font-extrabold text-slate-900 dark:text-white">نشان خوابگاه‌های تحت پوشش</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium tabular-nums">
                     {dormCount > 0
                       ? `${formatPrice(dormCount)} خوابگاه فعال در ویترین`
                       : 'آماده پوشش خوابگاه‌های دانشجویی'}
@@ -630,19 +630,19 @@ export default function Footer({
         </div>
 
         {/* ۳) نوار پایینی کپی‌رایت */}
-        <div className="rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 shadow-sm px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-bold text-slate-600 dark:text-slate-300">
+        <div className="rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 shadow-sm px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <span className="font-bold text-slate-700 dark:text-slate-200">
               © DormMarket — تمامی حقوق محفوظ است
             </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[10px] font-extrabold tabular-nums">
-              <GraduationCap className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold tabular-nums">
+              <GraduationCap className="w-3.5 h-3.5" />
               نسخه ۲.۰ • پروژه کارشناسی مهندسی فناوری اطلاعات
             </span>
           </div>
 
           <div className="flex items-center justify-between md:justify-end gap-3">
-            <span className="inline-flex items-center gap-2 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400">
               <span className="relative flex w-2.5 h-2.5">
                 <span className="absolute inline-flex w-full h-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
                 <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -652,7 +652,7 @@ export default function Footer({
             <button
               type="button"
               onClick={scrollToTop}
-              className="btn-secondary px-3 py-1.5 rounded-xl text-[11px]"
+              className="btn-secondary px-3.5 py-2 rounded-xl text-xs font-bold"
             >
               <ArrowUp className="w-3.5 h-3.5" />
               <span>بازگشت به بالا</span>

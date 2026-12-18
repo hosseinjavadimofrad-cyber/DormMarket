@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Vazirmatn FD', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Estedad FD', 'Vazirmatn FD', 'Vazirmatn', system-ui, -apple-system, sans-serif;
 }
 
 /* سیستم پویا برای ۴ رنگ برند دلخواه کاربر (نیلی پیش‌فرض، زمردی، اقیانوسی، یاقوتی) */
@@ -98,12 +98,20 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-size: 16px;
+    transition: font-size 0.18s ease;
+  }
+
+  /* حالت فونت درشت‌تر به انتخاب کاربر (ذخیره‌شده در localStorage) */
+  html.font-size-large {
+    font-size: 17.5px;
   }
 
   html,
   body {
     font-family: var(--font-sans);
     letter-spacing: 0;
+    -webkit-font-smoothing: antialiased;
   }
 
   button,
@@ -215,6 +223,55 @@
 
   .btn-icon-soft:active:not(:disabled) {
     transform: scale(0.94);
+  }
+
+  /* افکت درخشش نرم (Shimmer Hover) روی دکمه‌های گرادینت پررنگ */
+  .btn-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 22%,
+      rgba(255, 255, 255, 0.28) 48%,
+      transparent 74%
+    );
+    transform: translateX(125%);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .btn-shimmer:hover:not(:disabled)::after {
+    transform: translateX(-125%);
+  }
+}
+
+/* انیمیشن نوار زنده خبرنامه و صرفه‌جویی (متوقف هنگام Hover) */
+@keyframes dmTickerRtl {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.dm-ticker-track {
+  animation: dmTickerRtl 34s linear infinite;
+}
+
+.dm-ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-ticker-track {
+    animation: none;
   }
 }
 

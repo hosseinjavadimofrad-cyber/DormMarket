@@ -84,6 +84,14 @@ export default function CampaignCard({
     return 'غیرفعال';
   };
 
+  const topAccentClass = isExpired
+    ? 'from-slate-400 to-slate-500'
+    : !isOpen
+    ? 'from-emerald-500 to-teal-500'
+    : isAlmostFull
+    ? 'from-rose-500 via-orange-500 to-amber-400'
+    : 'from-indigo-600 via-violet-500 to-indigo-500';
+
   /* =================== نمای لیستی فشرده (List View) =================== */
   if (viewMode === 'list') {
     return (
@@ -92,8 +100,9 @@ export default function CampaignCard({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, delay: Math.min(index * 0.035, 0.22) }}
-        className="group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/80 shadow-xs hover:shadow-lg transition-all p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center gap-4 tracking-normal"
+        className="group relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 shadow-sm hover:shadow-xl hover:shadow-indigo-500/10 transition-all p-4 flex flex-col md:flex-row md:items-center gap-4 tracking-normal"
       >
+        <div className={`absolute top-0 inset-x-0 h-1 bg-gradient-to-l ${topAccentClass}`} />
         {/* تصویر بندانگشتی */}
         <div
           onClick={() => onOpenDetail(campaign)}
@@ -145,24 +154,24 @@ export default function CampaignCard({
             <div className="min-w-0">
               <h3
                 onClick={() => onOpenDetail(campaign)}
-                className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate"
+                className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate"
               >
                 {campaign.product_name}
               </h3>
 
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mt-1">
-                <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200">
+                  <Users className="w-3.5 h-3.5 text-indigo-500" />
                   {campaign.leader_name}
                 </span>
                 {campaign.leader_rating_avg !== null && campaign.leader_rating_avg !== undefined && (
-                  <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-bold tabular-nums">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-extrabold tabular-nums">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                     {Number(campaign.leader_rating_avg).toLocaleString('fa-IR')}
                   </span>
                 )}
                 {campaign.leader_dorm && (
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 font-medium">
                     <Building2 className="w-3.5 h-3.5 text-slate-400" />
                     {campaign.leader_dorm}
                   </span>
@@ -177,14 +186,14 @@ export default function CampaignCard({
                   target="_blank"
                   rel="noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold ${store.badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${store.badgeClass}`}
                 >
-                  <StoreLogo storeId={store.id} className="w-3.5 h-3.5 rounded shrink-0" />
+                  <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                   <span>{store.name}</span>
                   <ExternalLink className="w-3 h-3 opacity-80" />
                 </a>
               )}
-              <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+              <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
                 {formatPrice(campaign.total_capacity)} تایی
               </span>
             </div>
@@ -291,7 +300,7 @@ export default function CampaignCard({
               type="button"
               disabled={!isOpen}
               onClick={() => onParticipate(campaign)}
-              className={`flex-1 px-3.5 h-10 rounded-xl text-xs whitespace-nowrap ${
+              className={`flex-1 px-4 h-10 rounded-xl text-sm font-bold whitespace-nowrap ${
                 !isOpen
                   ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold cursor-not-allowed'
                   : 'btn-brand'
@@ -311,15 +320,18 @@ export default function CampaignCard({
       layout
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -4 }}
+      whileHover={{ y: -5 }}
       transition={{ duration: 0.25, delay: Math.min(index * 0.045, 0.28), ease: 'easeOut' }}
-      className="group h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/80 shadow-xs hover:shadow-xl hover:shadow-indigo-950/8 dark:hover:shadow-black/40 transition-shadow tracking-normal"
+      className="group relative h-full flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 shadow-sm hover:shadow-2xl hover:shadow-indigo-500/12 dark:hover:shadow-black/45 transition-all tracking-normal"
     >
+      {/* نوار رنگی ظریف بالای کارت (Top Accent Bar) */}
+      <div className={`h-1.5 w-full rounded-t-2xl bg-gradient-to-l ${topAccentClass} shrink-0`} />
+
       {/* بخش تصویر با نسبت استاندارد 16/10 و منوی اشتراک آزاد از بریدگی */}
       <div className="relative shrink-0">
         <div
           onClick={() => onOpenDetail(campaign)}
-          className={`relative aspect-[16/10] w-full rounded-t-2xl bg-gradient-to-br ${categoryMeta.gradient} overflow-hidden cursor-pointer`}
+          className={`relative aspect-[16/10] w-full bg-gradient-to-br ${categoryMeta.gradient} overflow-hidden cursor-pointer`}
         >
           {activeImageSrc ? (
             <img
@@ -344,16 +356,16 @@ export default function CampaignCard({
           {/* بج وضعیت در بالا-راست */}
           <div className="absolute top-3 right-3">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold backdrop-blur-md shadow-sm ${
                 isAlmostFull
-                  ? 'bg-gradient-to-l from-amber-500 to-orange-500 text-white border border-amber-300/60'
+                  ? 'bg-gradient-to-l from-rose-500 to-orange-500 text-white border border-amber-300/60'
                   : statusMeta.badgeClass
               }`}
             >
               {isAlmostFull ? (
-                <Flame className="w-3 h-3 fill-white animate-pulse" />
+                <Flame className="w-3.5 h-3.5 fill-white animate-pulse" />
               ) : (
-                <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} />
               )}
               {isAlmostFull ? 'داغ • در حال تکمیل' : statusMeta.label}
             </span>
@@ -362,8 +374,8 @@ export default function CampaignCard({
           {/* بج تخفیف عمده در پایین-راست تصویر */}
           {discountPct && (
             <div className="absolute bottom-2.5 right-3">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-black shadow-sm tabular-nums">
-                <Sparkles className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-xs font-black shadow-md tabular-nums">
+                <Sparkles className="w-3.5 h-3.5" />
                 {formatPrice(discountPct)}٪ تخفیف عمده
               </span>
             </div>
@@ -415,37 +427,37 @@ export default function CampaignCard({
       {/* بدنه کارت با هم‌ترازی دقیق */}
       <div className="p-5 flex-1 flex flex-col">
         {/* عنوان و تعداد */}
-        <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="flex items-start justify-between gap-2 mb-2.5">
           <h3
             onClick={() => onOpenDetail(campaign)}
-            className="font-extrabold text-[15px] leading-snug text-slate-900 dark:text-white line-clamp-2 min-h-[2.6rem] cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            className="font-extrabold text-base sm:text-[17px] leading-snug text-slate-900 dark:text-white line-clamp-2 min-h-[2.8rem] cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
           >
             {campaign.product_name}
           </h3>
-          <span className="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">
+          <span className="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 tabular-nums">
             {formatPrice(campaign.total_capacity)} تایی
           </span>
         </div>
 
         {/* متادیتا: سرگروه، امتیاز و خوابگاه */}
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400 mb-3">
-          <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-300">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 mb-3">
+          <span className="inline-flex items-center gap-1 font-bold text-slate-700 dark:text-slate-200">
+            <Users className="w-3.5 h-3.5 text-indigo-500" />
             {campaign.leader_name}
           </span>
 
           {campaign.leader_rating_avg !== null && campaign.leader_rating_avg !== undefined && (
             <span
               title={`امتیاز اعتماد از ${campaign.leader_rating_count} نظر`}
-              className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-bold tabular-nums"
+              className="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-extrabold tabular-nums"
             >
-              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
               {Number(campaign.leader_rating_avg).toLocaleString('fa-IR')}
             </span>
           )}
 
           {campaign.leader_dorm && (
-            <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
+            <span className="inline-flex items-center gap-1 truncate max-w-[160px] font-medium">
               <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <span className="truncate">{campaign.leader_dorm}</span>
             </span>
@@ -460,11 +472,11 @@ export default function CampaignCard({
               target="_blank"
               rel="noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-opacity hover:opacity-85 ${store.badgeClass}`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-opacity hover:opacity-85 ${store.badgeClass}`}
             >
               <StoreLogo storeId={store.id} className="w-4 h-4 shrink-0 rounded" />
               <span>مرجع قیمت: {store.name}</span>
-              <ExternalLink className="w-3 h-3 shrink-0 opacity-80" />
+              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
             </a>
           </div>
         )}
@@ -481,29 +493,29 @@ export default function CampaignCard({
           <div className="flex items-end justify-between gap-2 tabular-nums">
             <div>
               <div className="flex items-center gap-2">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">قیمت هر سهم</p>
                 {retailPrice && discountPct && (
-                  <span className="text-[11px] font-semibold text-slate-400 line-through">
+                  <span className="text-xs font-semibold text-slate-400 line-through">
                     {formatPrice(retailPrice)}
                   </span>
                 )}
               </div>
-              <p className="text-lg font-black text-slate-900 dark:text-white leading-tight mt-0.5">
+              <p className="text-xl font-black text-slate-900 dark:text-white leading-tight mt-0.5">
                 {formatPrice(campaign.unit_price)}{' '}
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">تومان</span>
+                <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">تومان</span>
               </p>
             </div>
             <div className="text-left">
-              <p className="text-[10px] text-slate-400">کل باکس</p>
-              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-slate-400 font-semibold">کل باکس</p>
+              <p className="text-sm font-extrabold text-slate-700 dark:text-slate-200">
                 {formatPrice(campaign.gross_price)} ت
               </p>
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between text-[11px] mb-1.5 tabular-nums">
-              <span className="font-semibold text-slate-600 dark:text-slate-300">
+            <div className="flex items-center justify-between text-xs mb-1.5 tabular-nums">
+              <span className="font-bold text-slate-600 dark:text-slate-300">
                 {isExpired
                   ? 'مهلت تکمیل به پایان رسید'
                   : !isOpen
@@ -511,7 +523,7 @@ export default function CampaignCard({
                   : `${formatPrice(campaign.remaining_capacity)} سهم باقی‌مانده`}
               </span>
               <span
-                className={`font-bold ${
+                className={`font-black ${
                   isAlmostFull
                     ? 'text-orange-600 dark:text-orange-400'
                     : 'text-indigo-600 dark:text-indigo-400'
@@ -520,7 +532,7 @@ export default function CampaignCard({
                 {formatPrice(percent)}٪
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
                 animate={{ width: `${percent}%` }}
@@ -557,7 +569,7 @@ export default function CampaignCard({
                 onClick={() => onToggleCompare(campaign)}
                 title={isCompared ? 'حذف از مقایسه کنارهم' : 'افزودن به مقایسه کنارهم'}
                 aria-label={isCompared ? 'حذف از مقایسه' : 'افزودن به مقایسه'}
-                className={`btn-icon-soft h-10 px-2.5 shrink-0 rounded-xl border text-[11px] font-bold gap-1 ${
+                className={`btn-icon-soft h-10 px-3 shrink-0 rounded-xl border text-xs font-bold gap-1 ${
                   isCompared
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -572,7 +584,7 @@ export default function CampaignCard({
               type="button"
               disabled={!isOpen}
               onClick={() => onParticipate(campaign)}
-              className={`flex-1 h-10 rounded-xl text-sm ${
+              className={`flex-1 h-10 rounded-xl text-sm font-extrabold ${
                 !isOpen
                   ? 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 font-bold cursor-not-allowed'
                   : isAlmostFull

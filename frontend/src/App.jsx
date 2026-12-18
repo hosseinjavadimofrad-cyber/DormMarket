@@ -61,6 +61,8 @@ import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
 import FloatingActionHub from './components/FloatingActionHub';
 import WelcomeBar, { TopAnnouncementBar } from './components/WelcomeBar';
+import LiveHighlightsTicker from './components/LiveHighlightsTicker';
+import FeaturedDealBanner from './components/FeaturedDealBanner';
 import HotDealsCarousel from './components/HotDealsCarousel';
 import TrustAndHowItWorks from './components/TrustAndHowItWorks';
 import CompareDrawer from './components/CompareDrawer';
@@ -238,6 +240,9 @@ export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
   const [accentTheme, setAccentTheme] = useState(() => localStorage.getItem('accent_theme') || 'indigo');
+  const [fontSizeMode, setFontSizeMode] = useState(() =>
+    localStorage.getItem('font_size_mode') === 'large' ? 'large' : 'normal'
+  );
   const [viewMode, setViewMode] = useState(() =>
     localStorage.getItem('explore_view_mode') === 'list' ? 'list' : 'grid'
   );
@@ -303,6 +308,16 @@ export default function App() {
       localStorage.setItem('theme', 'light');
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (fontSizeMode === 'large') {
+      root.classList.add('font-size-large');
+    } else {
+      root.classList.remove('font-size-large');
+    }
+    localStorage.setItem('font_size_mode', fontSizeMode);
+  }, [fontSizeMode]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-accent', accentTheme);
@@ -851,14 +866,14 @@ export default function App() {
         position="top-center"
         toastOptions={{
           style: {
-            fontFamily: "'Vazirmatn FD', 'Vazirmatn', system-ui, sans-serif",
+            fontFamily: "'Estedad FD', 'Vazirmatn FD', 'Vazirmatn', system-ui, sans-serif",
             borderRadius: '14px',
             background: darkMode ? '#0f172a' : '#ffffff',
             color: darkMode ? '#f8fafc' : '#0f172a',
             border: darkMode ? '1px solid #1e293b' : '1px solid #e2e8f0',
             boxShadow: '0 10px 28px rgba(15, 23, 42, 0.12)',
-            fontSize: '13px',
-            fontWeight: 600,
+            fontSize: '14px',
+            fontWeight: 700,
           },
         }}
       />
@@ -891,6 +906,8 @@ export default function App() {
             setDarkMode={setDarkMode}
             accentTheme={accentTheme}
             setAccentTheme={setAccentTheme}
+            fontSizeMode={fontSizeMode}
+            setFontSizeMode={setFontSizeMode}
           />
 
           <div className="flex-1">
@@ -949,6 +966,17 @@ export default function App() {
                     setShowWalletModal(true);
                   }}
                   onOpenTour={() => setShowTourModal(true)}
+                />
+
+                {/* نوار زنده آمار، تخفیف‌ها و وضعیت سامانه امانی */}
+                <LiveHighlightsTicker
+                  campaigns={catalogSource}
+                  activeCount={activeCount}
+                  openRemainingShares={openRemainingShares}
+                  onSelectCampaign={(camp) => {
+                    recordRecentlyViewed(camp);
+                    setQuickViewCampaign(camp);
+                  }}
                 />
 
                 {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
@@ -1040,12 +1068,12 @@ export default function App() {
                       </div>
 
                       {/* نشان لوگوهای واقعی فروشگاه‌های متصل */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-200">
-                        <span className="font-semibold ml-0.5 text-slate-300">مقایسه مرجع قیمت با:</span>
+                      <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-200">
+                        <span className="font-bold ml-0.5 text-slate-300">مقایسه مرجع قیمت با:</span>
                         {STORE_BRAND_LIST.map((store) => (
                           <span
                             key={store.id}
-                            className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white/12 border border-white/18 text-white font-bold backdrop-blur-sm"
+                            className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full bg-white/14 border border-white/20 text-white font-bold backdrop-blur-sm"
                           >
                             <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                             {store.name}
@@ -1084,8 +1112,22 @@ export default function App() {
                   </div>
                 </motion.section>
 
-                {/* ویجت جمله انگیزشی روز */}
+                {/* ویجت جمله انگیزشی همگانی هر ۱۲ ساعت */}
                 <DailyQuoteBanner />
+
+                {/* باکس رنگی و ویژه «پیشنهاد اقتصادی امروز» */}
+                {!loadingCampaigns && (
+                  <FeaturedDealBanner
+                    campaigns={catalogSource}
+                    onParticipate={setSelectedCampaign}
+                    onQuickView={(camp) => {
+                      recordRecentlyViewed(camp);
+                      setQuickViewCampaign(camp);
+                    }}
+                    onOpenCreate={() => setShowCreateModal(true)}
+                    onOpenLightbox={setLightboxImage}
+                  />
+                )}
 
                 {/* بازدیدهای اخیر کاربر */}
                 <RecentlyViewedStrip
@@ -1122,10 +1164,10 @@ export default function App() {
                         <Compass className="w-4.5 h-4.5" />
                       </div>
                       <div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                        <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
                           دسته‌بندی‌های خرید گروهی
                         </h3>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
                           انتخاب سریع بر اساس نوع کالای مورد نیاز خوابگاه
                         </p>
                       </div>
@@ -1181,20 +1223,20 @@ export default function App() {
 
                           <div className="relative z-10 flex items-center justify-between w-full">
                             <div
-                              className={`w-8 h-8 rounded-xl border backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform ${cat.iconBadgeClass}`}
+                              className={`w-9 h-9 rounded-xl border backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform ${cat.iconBadgeClass}`}
                             >
-                              <Icon className="w-4 h-4" />
+                              <Icon className="w-4.5 h-4.5" />
                             </div>
-                            <span className="px-2 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[10px] font-extrabold text-white tabular-nums">
+                            <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/25 text-xs font-extrabold text-white tabular-nums">
                               {formatPrice(catCount)} باکس
                             </span>
                           </div>
 
                           <div className="relative z-10">
-                            <p className="text-xs sm:text-sm font-black text-white leading-tight">
+                            <p className="text-sm sm:text-base font-extrabold text-white leading-tight">
                               {cat.label}
                             </p>
-                            <p className="text-[10px] text-slate-200/85 truncate mt-0.5">
+                            <p className="text-xs text-slate-100/90 truncate mt-0.5 font-medium">
                               {cat.subtitle}
                             </p>
                           </div>
@@ -1221,11 +1263,11 @@ export default function App() {
                             type="button"
                             whileTap={{ scale: 0.95 }}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-extrabold border transition-all cursor-pointer ${
                               isActive ? cat.activeClass : cat.idleClass
                             }`}
                           >
-                            <Icon className="w-3.5 h-3.5" />
+                            <Icon className="w-4 h-4" />
                             <span>{cat.label}</span>
                           </motion.button>
                         );
