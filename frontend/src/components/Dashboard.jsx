@@ -34,6 +34,7 @@ import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
 import StudentBadges from './StudentBadges';
+import TransactionReceiptModal from './TransactionReceiptModal';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
 
 const TX_FILTERS = [
@@ -60,6 +61,7 @@ export default function Dashboard({
   const [txLoading, setTxLoading] = useState(false);
   const [subTab, setSubTab] = useState(initialTab);
   const [ratingTarget, setRatingTarget] = useState(null);
+  const [receiptTx, setReceiptTx] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
@@ -651,13 +653,24 @@ export default function Dashboard({
                       </div>
                     </div>
 
-                    <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0 tabular-nums">
-                      <p className={`text-base font-black ${meta.amountClass}`} dir="ltr">
-                        {isCredit ? '+' : '-'}{formatPrice(tx.amount)} تومان
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        مانده پس از تراکنش: <strong className="text-slate-700 dark:text-slate-200">{formatPrice(tx.balance_after)}</strong> تومان
-                      </p>
+                    <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0 tabular-nums flex sm:flex-col items-center sm:items-end justify-between gap-2">
+                      <div>
+                        <p className={`text-base font-black ${meta.amountClass}`} dir="ltr">
+                          {isCredit ? '+' : '-'}{formatPrice(tx.amount)} تومان
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          مانده پس از تراکنش: <strong className="text-slate-700 dark:text-slate-200">{formatPrice(tx.balance_after)}</strong> تومان
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setReceiptTx(tx)}
+                        title="مشاهده و چاپ رسید رسمی تراکنش"
+                        className="btn-secondary px-3 py-1.5 rounded-xl text-[11px] shrink-0"
+                      >
+                        <ReceiptText className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>رسید رسمی</span>
+                      </button>
                     </div>
                   </motion.div>
                 );
@@ -676,6 +689,14 @@ export default function Dashboard({
             leaderName={ratingTarget.leaderName}
             onClose={() => setRatingTarget(null)}
             onRated={refreshAll}
+          />
+        )}
+        {receiptTx && (
+          <TransactionReceiptModal
+            key="dashboard-receipt-modal"
+            transaction={receiptTx}
+            user={user}
+            onClose={() => setReceiptTx(null)}
           />
         )}
       </AnimatePresence>

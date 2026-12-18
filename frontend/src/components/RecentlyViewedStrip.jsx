@@ -4,6 +4,7 @@ import {
   formatPrice,
   getCampaignStatusMeta,
   getCategoryDefaultImage,
+  resolveMediaUrl,
 } from '../utils/helpers';
 
 export default function RecentlyViewedStrip({
@@ -47,7 +48,9 @@ export default function RecentlyViewedStrip({
 
       <div className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-0.5">
         {items.map((camp) => {
-          const thumb = camp.image_url || camp.product_image_link || getCategoryDefaultImage(camp.category);
+          const thumb =
+            resolveMediaUrl(camp.image_url || camp.product_image_link) ||
+            getCategoryDefaultImage(camp.category);
           const st = camp.status === 'active' ? 'open' : camp.status;
           const statusMeta = getCampaignStatusMeta(st);
 

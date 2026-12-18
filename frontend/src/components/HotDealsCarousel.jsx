@@ -16,6 +16,7 @@ import {
   getCategoryDefaultImage,
   parseStoreLinkMeta,
   computeDiscountPercent,
+  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -120,7 +121,9 @@ export default function HotDealsCarousel({
         className="flex items-stretch gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
       >
         {hotDeals.map(({ camp, fillPct, store, retailPrice, discountPct }) => {
-          const thumb = camp.image_url || camp.product_image_link || getCategoryDefaultImage(camp.category);
+          const thumb =
+            resolveMediaUrl(camp.image_url || camp.product_image_link) ||
+            getCategoryDefaultImage(camp.category);
           const isCompared = compareIds.includes(camp.id);
 
           return (

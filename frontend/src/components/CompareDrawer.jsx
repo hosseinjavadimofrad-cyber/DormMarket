@@ -19,6 +19,7 @@ import {
   getCategoryDefaultImage,
   parseStoreLinkMeta,
   computeDiscountPercent,
+  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -106,7 +107,8 @@ export default function CompareDrawer({
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
                   {items.map((camp) => {
                     const thumb =
-                      camp.image_url || camp.product_image_link || getCategoryDefaultImage(camp.category);
+                      resolveMediaUrl(camp.image_url || camp.product_image_link) ||
+                      getCategoryDefaultImage(camp.category);
                     return (
                       <div
                         key={`dock-${camp.id}`}
@@ -238,8 +240,7 @@ export default function CompareDrawer({
                         </th>
                         {enriched.mapped.map(({ camp, statusMeta }) => {
                           const thumb =
-                            camp.image_url ||
-                            camp.product_image_link ||
+                            resolveMediaUrl(camp.image_url || camp.product_image_link) ||
                             getCategoryDefaultImage(camp.category);
                           return (
                             <th

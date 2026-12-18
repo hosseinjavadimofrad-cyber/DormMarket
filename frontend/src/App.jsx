@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -28,12 +28,17 @@ import {
   PiggyBank,
   BadgeCheck,
   Compass,
+  Building2,
+  ChevronDown,
+  Filter,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
 import {
   formatPrice,
   formatPersianDateTime,
+  formatNumericDisplay,
+  normalizeStrictDigits,
   isAdminUser,
   STORE_BRAND_LIST,
 } from './utils/helpers';
@@ -63,6 +68,10 @@ import TopLeadersSection from './components/TopLeadersSection';
 import RecentlyViewedStrip from './components/RecentlyViewedStrip';
 import SupportModal from './components/SupportModal';
 import Footer from './components/Footer';
+import BoxQrModal from './components/BoxQrModal';
+import QuickViewModal from './components/QuickViewModal';
+import ImageLightbox from './components/ImageLightbox';
+import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
 import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
 import { StoreLogo, ZarinpalLogo } from './components/BrandLogos';
@@ -186,6 +195,34 @@ const STUDENT_TESTIMONIALS = [
 const COMPARE_STORAGE_KEY = 'dm_compare_ids';
 const RECENT_STORAGE_KEY = 'dm_recently_viewed';
 
+const PRICE_PRESETS = [
+  { id: 'under50', label: 'تا ۵۰ هزار ت', min: '', max: '50000' },
+  { id: '50to150', label: '۵۰ تا ۱۵۰ هزار ت', min: '50000', max: '150000' },
+  { id: '150to400', label: '۱۵۰ تا ۴۰۰ هزار ت', min: '150000', max: '400000' },
+  { id: 'over400', label: 'بالای ۴۰۰ هزار ت', min: '400000', max: '' },
+];
+
+function getTabFromPathname(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/dashboard') return 'dashboard';
+  if (clean === '/admin') return 'admin';
+  return 'explore';
+}
+
+function getPathnameForState(tab, currentUser) {
+  if (!currentUser) return '/login';
+  if (tab === 'dashboard') return '/dashboard';
+  if (tab === 'admin' && isAdminUser(currentUser)) return '/admin';
+  return '/market';
+}
+
+function getTitleForState(tab, currentUser) {
+  if (!currentUser) return 'ورود و ثبت‌نام | DormMarket';
+  if (tab === 'dashboard') return 'داشبورد من | DormMarket';
+  if (tab === 'admin' && isAdminUser(currentUser)) return 'پنل مدیریت | DormMarket';
+  return 'ویترین باکس‌ها | DormMarket';
+}
+
 function loadStoredJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -208,7 +245,9 @@ export default function App() {
     () => localStorage.getItem('custom_cursor') !== 'off'
   );
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [activeTab, setActiveTab] = useState('explore');
+  const [activeTab, setActiveTab] = useState(() =>
+    typeof window !== 'undefined' ? getTabFromPathname(window.location.pathname) : 'explore'
+  );
   const [dashboardInitialTab, setDashboardInitialTab] = useState('created');
   const [trustTab, setTrustTab] = useState('how');
   const [campaigns, setCampaigns] = useState([]);
@@ -219,6 +258,11 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('');
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [leaderFilter, setLeaderFilter] = useState(null);
+  const [dormFilter, setDormFilter] = useState('');
+  const [minPriceInput, setMinPriceInput] = useState('');
+  const [maxPriceInput, setMaxPriceInput] = useState('');
+  const [priceErrors, setPriceErrors] = useState({ min: '', max: '' });
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [ordering, setOrdering] = useState('newest');
   const [search, setSearch] = useState('');
 
@@ -228,6 +272,9 @@ export default function App() {
 
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [detailCampaign, setDetailCampaign] = useState(null);
+  const [quickViewCampaign, setQuickViewCampaign] = useState(null);
+  const [qrCampaign, setQrCampaign] = useState(null);
+  const [lightboxImage, setLightboxImage] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [suggestedTopUp, setSuggestedTopUp] = useState(200000);
@@ -235,12 +282,16 @@ export default function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showTourModal, setShowTourModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [failedAvatars, setFailedAvatars] = useState({});
   const [failedCatImgs, setFailedCatImgs] = useState({});
   const [verifiedReviews, setVerifiedReviews] = useState([]);
+
+  const isPopStateNavRef = useRef(false);
+  const hasInitializedRouteRef = useRef(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -349,12 +400,70 @@ export default function App() {
     [scrollToExploreSection]
   );
 
+  // همگام‌سازی آدرس تمیز مرورگر (/market، /dashboard، /admin، /login) و عنوان تب
+  useEffect(() => {
+    if (authLoading) return;
+    const targetPath = getPathnameForState(activeTab, user);
+    document.title = getTitleForState(activeTab, user);
+
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    const currentSearch = window.location.search || '';
+    const nextUrl = `${targetPath}${currentSearch}`;
+
+    if (currentPath !== targetPath) {
+      if (!hasInitializedRouteRef.current || isPopStateNavRef.current) {
+        window.history.replaceState({ tab: activeTab }, '', nextUrl);
+      } else {
+        window.history.pushState({ tab: activeTab }, '', nextUrl);
+      }
+    }
+    hasInitializedRouteRef.current = true;
+    isPopStateNavRef.current = false;
+  }, [activeTab, user, authLoading]);
+
+  // پشتیبانی کامل از دکمه‌های Back و Forward مرورگر
+  useEffect(() => {
+    const handlePopState = () => {
+      isPopStateNavRef.current = true;
+      setActiveTab(getTabFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // میانبرهای سراسری کیبورد: Ctrl+K، ?، N، D (فقط خارج از فیلدهای متنی)
   useEffect(() => {
     if (!user) return undefined;
     const handleGlobalShortcut = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setShowCommandPalette((prev) => !prev);
+        return;
+      }
+
+      const activeEl = document.activeElement;
+      const tag = activeEl?.tagName?.toLowerCase();
+      const isEditing =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(activeEl?.isContentEditable);
+
+      if (isEditing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '?' || e.key === '؟') {
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
+      } else if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setShowCreateModal(true);
+      } else if (e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setDarkMode((prev) => {
+          const next = !prev;
+          toast.success(next ? 'حالت شب (تاریک) فعال شد.' : 'حالت روز (روشن) فعال شد.');
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', handleGlobalShortcut);
@@ -528,11 +637,57 @@ export default function App() {
     }
   };
 
+  const handlePriceFilterChange = (bound, rawValue) => {
+    const check = normalizeStrictDigits(rawValue, { allowCommas: true, maxDigits: 9 });
+    if (!check.isValidType) {
+      if (bound === 'min') setMinPriceInput(rawValue);
+      else setMaxPriceInput(rawValue);
+      setPriceErrors((prev) => ({ ...prev, [bound]: 'فقط وارد کردن عدد مجاز است.' }));
+      return;
+    }
+
+    const nextMinStr = bound === 'min' ? check.cleanDigits : minPriceInput;
+    const nextMaxStr = bound === 'max' ? check.cleanDigits : maxPriceInput;
+
+    if (bound === 'min') setMinPriceInput(check.cleanDigits);
+    else setMaxPriceInput(check.cleanDigits);
+
+    const minVal = /^\d+$/.test(nextMinStr) ? Number(nextMinStr) : null;
+    const maxVal = /^\d+$/.test(nextMaxStr) ? Number(nextMaxStr) : null;
+    if (minVal !== null && maxVal !== null && minVal > maxVal) {
+      setPriceErrors({
+        min: '',
+        max: 'حداکثر قیمت باید بزرگ‌تر یا مساوی حداقل قیمت باشد.',
+      });
+    } else {
+      setPriceErrors((prev) => ({ ...prev, [bound]: '', max: bound === 'min' ? '' : '' }));
+    }
+  };
+
+  const applyPricePreset = (preset) => {
+    setMinPriceInput(preset.min);
+    setMaxPriceInput(preset.max);
+    setPriceErrors({ min: '', max: '' });
+  };
+
+  const validMinPrice = /^\d+$/.test(minPriceInput) ? Number(minPriceInput) : null;
+  const validMaxPrice = /^\d+$/.test(maxPriceInput) ? Number(maxPriceInput) : null;
+  const isPriceRangeValid =
+    !priceErrors.min &&
+    !priceErrors.max &&
+    (validMinPrice === null || validMaxPrice === null || validMinPrice <= validMaxPrice);
+
+  const advancedFiltersCount =
+    (dormFilter ? 1 : 0) + (validMinPrice !== null || validMaxPrice !== null ? 1 : 0);
+
   const hasActiveFilters = Boolean(
     categoryFilter ||
       statusFilter ||
       bookmarkedOnly ||
       leaderFilter ||
+      dormFilter ||
+      minPriceInput ||
+      maxPriceInput ||
       ordering !== 'newest' ||
       search.trim()
   );
@@ -542,6 +697,10 @@ export default function App() {
     setStatusFilter('');
     setBookmarkedOnly(false);
     setLeaderFilter(null);
+    setDormFilter('');
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setPriceErrors({ min: '', max: '' });
     setOrdering('newest');
     setSearch('');
   };
@@ -551,10 +710,111 @@ export default function App() {
     [allCampaigns, campaigns]
   );
 
-  const displayedCampaigns = useMemo(
-    () => (leaderFilter ? campaigns.filter((c) => c.leader === leaderFilter.id) : campaigns),
-    [campaigns, leaderFilter]
-  );
+  const availableDorms = useMemo(() => {
+    const dormSet = new Set();
+    catalogSource.forEach((c) => {
+      const dorm = (c.leader_dorm || '').trim();
+      if (dorm) dormSet.add(dorm);
+    });
+    return Array.from(dormSet).sort((a, b) => a.localeCompare(b, 'fa'));
+  }, [catalogSource]);
+
+  const displayedCampaigns = useMemo(() => {
+    return campaigns.filter((c) => {
+      if (leaderFilter && c.leader !== leaderFilter.id) return false;
+      if (dormFilter && (c.leader_dorm || '').trim() !== dormFilter) return false;
+      if (isPriceRangeValid) {
+        const unit = Number(c.unit_price || 0);
+        if (validMinPrice !== null && unit < validMinPrice) return false;
+        if (validMaxPrice !== null && unit > validMaxPrice) return false;
+      }
+      return true;
+    });
+  }, [campaigns, leaderFilter, dormFilter, isPriceRangeValid, validMinPrice, validMaxPrice]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (categoryFilter) {
+      const cat = CATEGORIES.find((c) => c.id === categoryFilter);
+      chips.push({
+        id: 'category',
+        label: `دسته: ${cat?.label || categoryFilter}`,
+        onRemove: () => setCategoryFilter(''),
+      });
+    }
+    if (statusFilter) {
+      const st = STATUS_FILTERS.find((s) => s.id === statusFilter);
+      chips.push({
+        id: 'status',
+        label: `وضعیت: ${st?.label || statusFilter}`,
+        onRemove: () => setStatusFilter(''),
+      });
+    }
+    if (bookmarkedOnly) {
+      chips.push({
+        id: 'bookmarked',
+        label: 'فقط نشان‌شده‌ها',
+        onRemove: () => setBookmarkedOnly(false),
+      });
+    }
+    if (search.trim()) {
+      chips.push({
+        id: 'search',
+        label: `جستجو: «${search.trim()}»`,
+        onRemove: () => setSearch(''),
+      });
+    }
+    if (leaderFilter) {
+      chips.push({
+        id: 'leader',
+        label: `سرگروه: ${leaderFilter.name}`,
+        onRemove: () => setLeaderFilter(null),
+      });
+    }
+    if (dormFilter) {
+      chips.push({
+        id: 'dorm',
+        label: `خوابگاه: ${dormFilter}`,
+        onRemove: () => setDormFilter(''),
+      });
+    }
+    if (validMinPrice !== null || validMaxPrice !== null) {
+      const priceLabel =
+        validMinPrice !== null && validMaxPrice !== null
+          ? `قیمت سهم: ${formatPrice(validMinPrice)} تا ${formatPrice(validMaxPrice)} ت`
+          : validMinPrice !== null
+          ? `قیمت سهم: از ${formatPrice(validMinPrice)} ت`
+          : `قیمت سهم: تا ${formatPrice(validMaxPrice)} ت`;
+      chips.push({
+        id: 'price',
+        label: priceLabel,
+        onRemove: () => {
+          setMinPriceInput('');
+          setMaxPriceInput('');
+          setPriceErrors({ min: '', max: '' });
+        },
+      });
+    }
+    if (ordering !== 'newest') {
+      const ord = SORT_OPTIONS.find((o) => o.id === ordering);
+      chips.push({
+        id: 'ordering',
+        label: `مرتب‌سازی: ${ord?.label || ordering}`,
+        onRemove: () => setOrdering('newest'),
+      });
+    }
+    return chips;
+  }, [
+    categoryFilter,
+    statusFilter,
+    bookmarkedOnly,
+    search,
+    leaderFilter,
+    dormFilter,
+    validMinPrice,
+    validMaxPrice,
+    ordering,
+  ]);
 
   const compareItems = useMemo(() => {
     const byId = new Map(catalogSource.map((c) => [c.id, c]));
@@ -626,6 +886,7 @@ export default function App() {
             onOpenTour={() => setShowTourModal(true)}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
             onOpenSupport={() => setShowSupportModal(true)}
+            onOpenShortcuts={() => setShowShortcutsModal(true)}
             darkMode={darkMode}
             setDarkMode={setDarkMode}
             accentTheme={accentTheme}
@@ -1083,6 +1344,30 @@ export default function App() {
 
                       <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
 
+                      {/* دکمه بازشوی فیلتر پیشرفته (بازه قیمت سهم و خوابگاه) */}
+                      <button
+                        type="button"
+                        onClick={() => setShowAdvancedFilters((v) => !v)}
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                          showAdvancedFilters || advancedFiltersCount > 0
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
+                        }`}
+                      >
+                        <Filter className="w-3.5 h-3.5 shrink-0" />
+                        <span>فیلتر پیشرفته</span>
+                        {advancedFiltersCount > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px] font-black tabular-nums">
+                            {formatPrice(advancedFiltersCount)}
+                          </span>
+                        )}
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform ${
+                            showAdvancedFilters ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+
                       {/* دکمه‌های تغییر نمای ویترین (Grid / List) */}
                       <div
                         role="group"
@@ -1120,7 +1405,164 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+
+                  {/* پنل بازشوی فیلتر پیشرفته: بازه قیمت هر سهم + خوابگاه */}
+                  <AnimatePresence>
+                    {showAdvancedFilters && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900/90"
+                      >
+                        <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                          {/* بازه قیمت هر سهم */}
+                          <div className="lg:col-span-8 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-black text-slate-800 dark:text-slate-100">
+                                بازه قیمت هر سهم (تومان)
+                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {PRICE_PRESETS.map((preset) => {
+                                  const isSelected =
+                                    minPriceInput === preset.min && maxPriceInput === preset.max;
+                                  return (
+                                    <button
+                                      key={preset.id}
+                                      type="button"
+                                      onClick={() => applyPricePreset(preset)}
+                                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                                        isSelected
+                                          ? 'bg-indigo-600 text-white border-indigo-600'
+                                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400'
+                                      }`}
+                                    >
+                                      {preset.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    dir="ltr"
+                                    value={formatNumericDisplay(minPriceInput)}
+                                    onChange={(e) => handlePriceFilterChange('min', e.target.value)}
+                                    placeholder="حداقل (مثلاً ۲۰,۰۰۰)"
+                                    aria-label="حداقل قیمت هر سهم"
+                                    className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border text-xs font-bold text-right tabular-nums focus:outline-none focus:ring-2 ${
+                                      priceErrors.min
+                                        ? 'border-rose-400 focus:ring-rose-400/40'
+                                        : 'border-slate-200 dark:border-slate-700 focus:ring-indigo-500'
+                                    }`}
+                                  />
+                                  <span className="absolute left-3 top-2 text-[10px] font-bold text-slate-400 pointer-events-none">
+                                    تومان
+                                  </span>
+                                </div>
+                                {priceErrors.min && (
+                                  <p className="mt-1 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                    {priceErrors.min}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div>
+                                <div className="relative">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    dir="ltr"
+                                    value={formatNumericDisplay(maxPriceInput)}
+                                    onChange={(e) => handlePriceFilterChange('max', e.target.value)}
+                                    placeholder="حداکثر (مثلاً ۱۵۰,۰۰۰)"
+                                    aria-label="حداکثر قیمت هر سهم"
+                                    className={`w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border text-xs font-bold text-right tabular-nums focus:outline-none focus:ring-2 ${
+                                      priceErrors.max
+                                        ? 'border-rose-400 focus:ring-rose-400/40'
+                                        : 'border-slate-200 dark:border-slate-700 focus:ring-indigo-500'
+                                    }`}
+                                  />
+                                  <span className="absolute left-3 top-2 text-[10px] font-bold text-slate-400 pointer-events-none">
+                                    تومان
+                                  </span>
+                                </div>
+                                {priceErrors.max && (
+                                  <p className="mt-1 text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                    {priceErrors.max}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* فیلتر پویا بر اساس خوابگاه */}
+                          <div className="lg:col-span-4 space-y-2">
+                            <label
+                              htmlFor="dorm-filter-select"
+                              className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5"
+                            >
+                              <Building2 className="w-3.5 h-3.5 text-indigo-500" />
+                              فیلتر خوابگاه
+                            </label>
+                            <select
+                              id="dorm-filter-select"
+                              value={dormFilter}
+                              onChange={(e) => setDormFilter(e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            >
+                              <option value="">همه خوابگاه‌ها ({formatPrice(availableDorms.length)} خوابگاه فعال)</option>
+                              {availableDorms.map((dorm) => (
+                                <option key={`dorm-opt-${dorm}`} value={dorm}>
+                                  {dorm}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </section>
+
+                {/* نوار برچسب‌های فیلتر فعال (Active Filter Chips) */}
+                {activeFilterChips.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 -mt-3">
+                    <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
+                      فیلترهای فعال ({formatPrice(displayedCampaigns.length)} نتیجه):
+                    </span>
+                    {activeFilterChips.map((chip) => (
+                      <span
+                        key={chip.id}
+                        className="inline-flex items-center gap-1.5 pr-2.5 pl-1.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold tabular-nums"
+                      >
+                        <span>{chip.label}</span>
+                        <button
+                          type="button"
+                          onClick={chip.onRemove}
+                          title={`حذف فیلتر ${chip.label}`}
+                          aria-label={`حذف فیلتر ${chip.label}`}
+                          className="p-0.5 rounded-full hover:bg-indigo-200/70 dark:hover:bg-indigo-800/70 transition-colors cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="text-[11px] font-extrabold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer mr-1"
+                    >
+                      پاک‌سازی همه
+                    </button>
+                  </div>
+                )}
 
                 {/* گرید کمپین‌ها (هم‌ارتفاع) */}
                 <section>
@@ -1206,6 +1648,11 @@ export default function App() {
                             onToggleCompare={handleToggleCompare}
                             onParticipate={setSelectedCampaign}
                             onOpenDetail={openCampaignDetail}
+                            onQuickView={(c) => {
+                              recordRecentlyViewed(c);
+                              setQuickViewCampaign(c);
+                            }}
+                            onOpenQr={setQrCampaign}
                             onDelete={handleDeleteFromExplore}
                             onToggleBookmark={handleToggleBookmark}
                           />
@@ -1487,8 +1934,45 @@ export default function App() {
                 onOpenTour={() => setShowTourModal(true)}
                 onJumpRedLines={() => jumpToTrustSection('redlines')}
                 onOpenSupport={() => setShowSupportModal(true)}
+                onOpenShortcuts={() => setShowShortcutsModal(true)}
                 onToggleDarkMode={() => setDarkMode((d) => !d)}
                 onSelectAccent={(themeId) => setAccentTheme(themeId)}
+              />
+            )}
+            {showShortcutsModal && (
+              <KeyboardShortcutsModal
+                key="shortcuts-modal"
+                onClose={() => setShowShortcutsModal(false)}
+              />
+            )}
+            {quickViewCampaign && (
+              <QuickViewModal
+                key={`quick-view-${quickViewCampaign.id}`}
+                campaign={quickViewCampaign}
+                isCompared={compareIds.includes(quickViewCampaign.id)}
+                onClose={() => setQuickViewCampaign(null)}
+                onParticipate={setSelectedCampaign}
+                onOpenFullDetail={openCampaignDetail}
+                onOpenQr={setQrCampaign}
+                onOpenLightbox={setLightboxImage}
+                onToggleCompare={handleToggleCompare}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            )}
+            {qrCampaign && (
+              <BoxQrModal
+                key={`qr-modal-${qrCampaign.id}`}
+                campaign={qrCampaign}
+                onClose={() => setQrCampaign(null)}
+              />
+            )}
+            {lightboxImage && (
+              <ImageLightbox
+                key="image-lightbox"
+                src={lightboxImage.src}
+                alt={lightboxImage.alt}
+                caption={lightboxImage.caption}
+                onClose={() => setLightboxImage(null)}
               />
             )}
             {showSupportModal && (
@@ -1513,6 +1997,8 @@ export default function App() {
                 onClose={() => setDetailCampaign(null)}
                 onParticipate={setSelectedCampaign}
                 onToggleBookmark={handleToggleBookmark}
+                onOpenQr={setQrCampaign}
+                onOpenLightbox={setLightboxImage}
                 onRefresh={handleRefreshDetail}
               />
             )}

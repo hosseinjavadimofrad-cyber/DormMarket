@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Share2, Link2, Check, Send, MessageCircle } from 'lucide-react';
+import { Share2, Link2, Check, Send, MessageCircle, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatPrice } from '../utils/helpers';
 
-export default function ShareBoxMenu({ campaign, variant = 'card' }) {
+export default function ShareBoxMenu({ campaign, variant = 'card', onOpenQr }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const containerRef = useRef(null);
@@ -30,8 +30,8 @@ export default function ShareBoxMenu({ campaign, variant = 'card' }) {
   if (!campaign) return null;
 
   const getShareUrl = () => {
-    if (typeof window === 'undefined') return `?box=${campaign.id}`;
-    return `${window.location.origin}${window.location.pathname}?box=${campaign.id}`;
+    if (typeof window === 'undefined') return `/market?box=${campaign.id}`;
+    return `${window.location.origin}/market?box=${campaign.id}`;
   };
 
   const shareText = `باکس خرید گروهی «${campaign.product_name}» در DormMarket — هر سهم فقط ${formatPrice(
@@ -113,6 +113,21 @@ export default function ShareBoxMenu({ campaign, variant = 'card' }) {
               )}
               <span>{copied ? 'لینک کپی شد!' : 'کپی لینک مستقیم باکس'}</span>
             </button>
+
+            {onOpenQr && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  onOpenQr(campaign);
+                }}
+                className="w-full px-2.5 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-violet-50 dark:hover:bg-violet-950/60 hover:text-violet-700 dark:hover:text-violet-300 flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                <span>کد QR و پوستر باکس</span>
+              </button>
+            )}
 
             <a
               href={telegramHref}

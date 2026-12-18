@@ -217,6 +217,20 @@ export const getCategoryDefaultImage = (category) =>
 export const getCategoryMeta = (category) =>
   CATEGORY_META[category] || CATEGORY_META.other;
 
+/**
+ * تبدیل آدرس‌های مدیای محلی به مسیر نسبی /media/... تا روی هر دامنه یا IP شبکه
+ * (dormmarket.local، localhost:5173 یا گوشی روی Wi-Fi) از طریق پراکسی Vite بدون خطا لود شود.
+ */
+export const resolveMediaUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  const localMediaMatch = trimmed.match(/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::8000)?(\/media\/.+)$/i);
+  if (localMediaMatch) {
+    return localMediaMatch[1];
+  }
+  return trimmed;
+};
+
 export const WALLET_TX_META = {
   topup: {
     label: 'شارژ زرین‌پال',

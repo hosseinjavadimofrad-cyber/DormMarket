@@ -23,6 +23,7 @@ import {
   getCategoryMeta,
   parseStoreLinkMeta,
   computeDiscountPercent,
+  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -36,11 +37,13 @@ export default function CampaignCard({
   onToggleCompare,
   onParticipate,
   onOpenDetail,
+  onQuickView,
+  onOpenQr,
   onDelete,
   onToggleBookmark,
 }) {
   const { user } = useAuth();
-  const customImage = campaign.image_url || campaign.product_image_link;
+  const customImage = resolveMediaUrl(campaign.image_url || campaign.product_image_link);
   const defaultCategoryImage = getCategoryDefaultImage(campaign.category);
   const categoryMeta = getCategoryMeta(campaign.category);
   const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
@@ -256,7 +259,7 @@ export default function CampaignCard({
               </button>
             )}
 
-            <ShareBoxMenu campaign={campaign} variant="list" />
+            <ShareBoxMenu campaign={campaign} variant="list" onOpenQr={onOpenQr} />
 
             {onToggleCompare && (
               <button
@@ -276,8 +279,9 @@ export default function CampaignCard({
 
             <button
               type="button"
-              onClick={() => onOpenDetail(campaign)}
-              title="جزئیات و گفتگو"
+              onClick={() => (onQuickView ? onQuickView(campaign) : onOpenDetail(campaign))}
+              title="نمای سریع و زوم تصویر"
+              aria-label="نمای سریع باکس"
               className="btn-icon-soft h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400"
             >
               <Eye className="w-4 h-4" />
@@ -388,7 +392,7 @@ export default function CampaignCard({
             </motion.button>
           )}
 
-          <ShareBoxMenu campaign={campaign} variant="card" />
+          <ShareBoxMenu campaign={campaign} variant="card" onOpenQr={onOpenQr} />
 
           {canDelete && (
             <motion.button
@@ -538,8 +542,9 @@ export default function CampaignCard({
             <motion.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              onClick={() => onOpenDetail(campaign)}
-              title="جزئیات و گفتگو"
+              onClick={() => (onQuickView ? onQuickView(campaign) : onOpenDetail(campaign))}
+              title="نمای سریع باکس و زوم عکس"
+              aria-label="نمای سریع باکس"
               className="btn-icon-soft h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-300"
             >
               <Eye className="w-4 h-4" />

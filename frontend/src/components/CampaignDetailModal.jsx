@@ -17,6 +17,7 @@ import {
   Sparkles,
   BadgeCheck,
   MessageSquareQuote,
+  ZoomIn,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -31,6 +32,7 @@ import {
   formatPersianDateTime,
   parseStoreLinkMeta,
   computeDiscountPercent,
+  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
@@ -50,6 +52,8 @@ export default function CampaignDetailModal({
   onClose,
   onParticipate,
   onToggleBookmark,
+  onOpenQr,
+  onOpenLightbox,
   onRefresh,
 }) {
   const { user, fetchProfile } = useAuth();
@@ -62,7 +66,7 @@ export default function CampaignDetailModal({
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
 
-  const customImg = campaign.image_url || campaign.product_image_link;
+  const customImg = resolveMediaUrl(campaign.image_url || campaign.product_image_link);
   const defaultCatImg = getCategoryDefaultImage(campaign.category);
   const catMeta = getCategoryMeta(campaign.category);
   const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
@@ -186,7 +190,7 @@ export default function CampaignDetailModal({
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <ShareBoxMenu campaign={campaign} variant="modal" />
+            <ShareBoxMenu campaign={campaign} variant="modal" onOpenQr={onOpenQr} />
             {onToggleBookmark && (
               <button
                 type="button"
@@ -235,15 +239,41 @@ export default function CampaignDetailModal({
         <div className="overflow-y-auto p-5 flex-1">
           {tab === 'details' ? (
             <div className="space-y-4">
-              <div className={`rounded-2xl overflow-hidden aspect-[16/9] border border-slate-200 dark:border-slate-800 bg-gradient-to-br ${catMeta.gradient}`}>
+              <div className={`relative rounded-2xl overflow-hidden aspect-[16/9] border border-slate-200 dark:border-slate-800 bg-gradient-to-br ${catMeta.gradient} group`}>
                 {imageSrc ? (
-                  <img
-                    src={imageSrc}
-                    alt={campaign.product_name}
-                    loading="lazy"
-                    onError={() => setImgFallbackLevel((lvl) => lvl + 1)}
-                    className="w-full h-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={imageSrc}
+                      alt={campaign.product_name}
+                      loading="lazy"
+                      onError={() => setImgFallbackLevel((lvl) => lvl + 1)}
+                      onClick={() =>
+                        onOpenLightbox?.({
+                          src: imageSrc,
+                          alt: campaign.product_name,
+                          caption: `قیمت هر سهم: ${formatPrice(campaign.unit_price)} تومان`,
+                        })
+                      }
+                      className="w-full h-full object-cover cursor-zoom-in group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                    {onOpenLightbox && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenLightbox({
+                            src: imageSrc,
+                            alt: campaign.product_name,
+                            caption: `قیمت هر سهم: ${formatPrice(campaign.unit_price)} تومان`,
+                          })
+                        }
+                        title="بزرگ‌نمایی تمام‌صفحه عکس"
+                        className="btn-icon-soft absolute bottom-2.5 left-2.5 px-2.5 py-1.5 rounded-xl bg-slate-950/75 hover:bg-slate-900 text-white text-[11px] font-bold gap-1 backdrop-blur-md border border-white/15"
+                      >
+                        <ZoomIn className="w-3.5 h-3.5" />
+                        <span>زوم تمام‌صفحه</span>
+                      </button>
+                    )}
+                  </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-xs font-bold text-slate-500">
                     {catMeta.label}

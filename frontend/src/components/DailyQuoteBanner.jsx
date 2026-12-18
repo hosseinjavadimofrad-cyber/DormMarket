@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Quote, RefreshCw, Sparkles } from 'lucide-react';
+import { Quote, Sparkles, Sun, Moon, Clock } from 'lucide-react';
 
 const MOTIVATIONAL_QUOTES = [
   {
@@ -165,37 +165,57 @@ const MOTIVATIONAL_QUOTES = [
   },
 ];
 
-const getDailyBaseIndex = () => {
-  const now = new Date();
-  const seed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  return seed % MOTIVATIONAL_QUOTES.length;
+const TEHRAN_OFFSET_MS = 3.5 * 3600 * 1000;
+const TWELVE_HOURS_MS = 12 * 3600 * 1000;
+
+const getTehranSlotInfo = (timestampMs) => {
+  const tehranMs = timestampMs + TEHRAN_OFFSET_MS;
+  const slotNumber = Math.floor(tehranMs / TWELVE_HOURS_MS);
+  const quoteIndex =
+    ((slotNumber % MOTIVATIONAL_QUOTES.length) + MOTIVATIONAL_QUOTES.length) %
+    MOTIVATIONAL_QUOTES.length;
+  const isFirstHalf = slotNumber % 2 === 0;
+  const remainingMs = TWELVE_HOURS_MS - (tehranMs % TWELVE_HOURS_MS);
+  const remainingHours = Math.floor(remainingMs / 3600000);
+  const remainingMinutes = Math.floor((remainingMs % 3600000) / 60000);
+
+  return {
+    slotNumber,
+    quoteIndex,
+    isFirstHalf,
+    periodLabel: isFirstHalf ? 'نوبت روز' : 'نوبت شب',
+    remainingHours,
+    remainingMinutes,
+  };
 };
 
-const getTodayPersianDate = () => {
+const getPersianDateLabel = (timestampMs) => {
   try {
     return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      timeZone: 'Asia/Tehran',
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-    }).format(new Date());
+    }).format(new Date(timestampMs));
   } catch {
     return 'امروز';
   }
 };
 
 export default function DailyQuoteBanner() {
-  const baseIndex = useMemo(() => getDailyBaseIndex(), []);
-  const todayLabel = useMemo(() => getTodayPersianDate(), []);
-  const [offset, setOffset] = useState(0);
-  const [spins, setSpins] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const activeIndex = (baseIndex + offset) % MOTIVATIONAL_QUOTES.length;
-  const currentQuote = MOTIVATIONAL_QUOTES[activeIndex];
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
-  const handleNextQuote = () => {
-    setOffset((prev) => prev + 1);
-    setSpins((prev) => prev + 1);
-  };
+  const slotInfo = useMemo(() => getTehranSlotInfo(nowMs), [nowMs]);
+  const todayLabel = useMemo(() => getPersianDateLabel(nowMs), [nowMs]);
+  const currentQuote = MOTIVATIONAL_QUOTES[slotInfo.quoteIndex];
+  const PeriodIcon = slotInfo.isFirstHalf ? Sun : Moon;
 
   return (
     <motion.section
@@ -206,7 +226,7 @@ export default function DailyQuoteBanner() {
     >
       <div className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-amber-300/20 dark:bg-amber-400/10 blur-2xl" />
 
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
         <div className="flex items-start gap-3.5 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-indigo-100/90 dark:bg-indigo-950/80 border border-indigo-200/80 dark:border-indigo-800/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
             <Quote className="w-5 h-5" />
@@ -216,7 +236,7 @@ export default function DailyQuoteBanner() {
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-950/70 border border-amber-200/80 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">
                 <Sparkles className="w-2.5 h-2.5" />
-                جمله انگیزشی روز
+                جمله انگیزشی همگانی
               </span>
               <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
                 {todayLabel}
@@ -225,11 +245,11 @@ export default function DailyQuoteBanner() {
 
             <AnimatePresence mode="wait">
               <motion.div
-                key={activeIndex}
+                key={slotInfo.slotNumber}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.24 }}
               >
                 <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
                   «{currentQuote.text}»
@@ -245,21 +265,23 @@ export default function DailyQuoteBanner() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleNextQuote}
-          title="مشاهده یک جمله انگیزشی دیگر"
-          className="self-end sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200/80 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 shadow-2xs transition-colors cursor-pointer"
-        >
-          <motion.span
-            animate={{ rotate: spins * 360 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="inline-flex"
+        {/* بج ۱۲ ساعته همگام به وقت تهران (بدون دکمه رفرش دستی) */}
+        <div className="shrink-0 flex md:flex-col items-center md:items-end justify-between gap-1.5 pt-2 md:pt-0 border-t md:border-t-0 border-indigo-100 dark:border-slate-800">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800/90 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold shadow-2xs">
+            <PeriodIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span>پیام ۱۲ ساعت جاری • {slotInfo.periodLabel}</span>
+          </span>
+          <span
+            title="تغییر خودکار و هم‌زمان برای تمام کاربران هر ۱۲ ساعت یک‌بار به وقت تهران (ساعت ۱۲ ظهر و ۱۲ شب)"
+            className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-indigo-500" />
-          </motion.span>
-          <span>جمله جدید</span>
-        </button>
+            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+            <span>
+              به‌روزرسانی خودکار تا {slotInfo.remainingHours.toLocaleString('fa-IR')} ساعت و{' '}
+              {slotInfo.remainingMinutes.toLocaleString('fa-IR')} دقیقه دیگر
+            </span>
+          </span>
+        </div>
       </div>
     </motion.section>
   );

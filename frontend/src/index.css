@@ -244,3 +244,45 @@
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklab, var(--brand-primary-hex) 70%, transparent);
 }
+
+/* استایل استاندارد و تمیز برای چاپ پوستر QR باکس و رسید دیجیتال تراکنش */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .dm-print-area,
+  .dm-print-area * {
+    visibility: visible !important;
+  }
+
+  .dm-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    height: fit-content !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .dm-no-print,
+  .dm-no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}

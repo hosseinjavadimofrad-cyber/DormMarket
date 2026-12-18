@@ -307,13 +307,13 @@ class CampaignSerializer(serializers.ModelSerializer):
 
     def get_image_url(self, obj):
         if obj.product_image:
-            request = self.context.get('request')
             try:
                 url = obj.product_image.url
             except ValueError:
                 url = None
             if url:
-                return request.build_absolute_uri(url) if request else url
+                # بازگرداندن مسیر نسبی /media/... تا از طریق پراکسی روی هر دامنه یا IP شبکه بدون خطا نمایش داده شود
+                return url
         return obj.product_image_link or None
 
     def get_leader_name(self, obj):

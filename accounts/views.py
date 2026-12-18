@@ -1,5 +1,8 @@
+import ipaddress
 import math
+from urllib.parse import quote, urlparse
 import requests
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce
@@ -60,6 +63,41 @@ ZP_API_STARTPAY = "https://sandbox.zarinpal.com/pg/StartPay/{authority}"
 
 MIN_TOPUP_AMOUNT = 10_000
 MAX_TOPUP_AMOUNT = 50_000_000
+ALLOWED_FRONTEND_HOSTS = {'dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1'}
+
+
+def _sanitize_frontend_origin(raw_origin):
+    """اعتبارسنجی امن مبدا فرانت‌اند برای ریدایرکت بازگشت از زرین‌پال (جلوگیری از Open Redirect)."""
+    default_origin = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
+    if not raw_origin:
+        return default_origin
+    try:
+        parsed = urlparse(str(raw_origin).strip())
+        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+            return default_origin
+        host = parsed.hostname.lower()
+        is_allowed = host in ALLOWED_FRONTEND_HOSTS
+        if not is_allowed:
+            try:
+                ip_obj = ipaddress.ip_address(host)
+                is_allowed = ip_obj.is_private or ip_obj.is_loopback
+            except ValueError:
+                is_allowed = False
+        if not is_allowed:
+            return default_origin
+        port_part = f":{parsed.port}" if parsed.port else ""
+        return f"{parsed.scheme}://{host}{port_part}"
+    except ValueError:
+        return default_origin
+
+
+def _detect_request_frontend_origin(request):
+    candidate = (
+        request.data.get('frontend_origin')
+        or request.headers.get('Origin')
+        or request.headers.get('Referer')
+    )
+    return _sanitize_frontend_origin(candidate)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -112,10 +150,17 @@ class WalletTopUpRequestView(APIView):
         # ثبت اولیه تراکنش در دیتابیس
         payment_record = PaymentTransaction.objects.create(user=request.user, amount=amount)
 
+        return_origin = _detect_request_frontend_origin(request)
+        encoded_origin = quote(return_origin, safe='')
+        callback_url = (
+            f"{return_origin}/api/accounts/wallet/verify/"
+            f"?payment_id={payment_record.id}&return_origin={encoded_origin}"
+        )
+
         req_data = {
             "merchant_id": MERCHANT,
             "amount": amount * 10,  # زرین‌پال مبالغ را به ریال می‌گیرد
-            "callback_url": f"http://127.0.0.1:8000/api/accounts/wallet/verify/?payment_id={payment_record.id}",
+            "callback_url": callback_url,
             "description": f"شارژ کیف پول DormMarket - {request.user.phone_number}",
         }
         req_header = {"accept": "application/json", "content-type": "application/json"}
@@ -145,7 +190,12 @@ class WalletTopUpVerifyView(APIView):
         authority = (request.GET.get('Authority') or '').strip()
         payment_status = request.GET.get('Status')
 
-        frontend_redirect_url = "http://localhost:5173/?payment="
+        return_origin = _sanitize_frontend_origin(
+            request.GET.get('return_origin')
+            or request.headers.get('Origin')
+            or request.headers.get('Referer')
+        )
+        frontend_redirect_url = f"{return_origin}/market?payment="
 
         if payment_status != 'OK' or not payment_id_raw or not authority:
             return HttpResponseRedirect(f"{frontend_redirect_url}failed")

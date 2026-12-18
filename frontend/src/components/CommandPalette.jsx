@@ -22,12 +22,14 @@ import {
   CornerDownLeft,
   ArrowUpDown,
   Headphones,
+  Keyboard,
 } from 'lucide-react';
 import {
   formatPrice,
   getCampaignStatusMeta,
   getCategoryDefaultImage,
   getCategoryMeta,
+  resolveMediaUrl,
   ACCENT_THEMES,
 } from '../utils/helpers';
 
@@ -47,6 +49,7 @@ export default function CommandPalette({
   onOpenTour,
   onJumpRedLines,
   onOpenSupport,
+  onOpenShortcuts,
   onToggleDarkMode,
   onSelectAccent,
 }) {
@@ -83,7 +86,9 @@ export default function CommandPalette({
           title: c.product_name,
           subtitle: `${statusMeta.label} • سرگروه: ${c.leader_name} • ${formatPrice(c.unit_price)} تومان`,
           badge: `${formatPrice(c.remaining_capacity)} سهم مانده`,
-          thumb: c.image_url || c.product_image_link || getCategoryDefaultImage(c.category),
+          thumb:
+            resolveMediaUrl(c.image_url || c.product_image_link) ||
+            getCategoryDefaultImage(c.category),
           fallbackThumb: getCategoryDefaultImage(c.category),
           onSelect: () => {
             onClose();
@@ -237,6 +242,22 @@ export default function CommandPalette({
             },
           ]
         : []),
+      ...(onOpenShortcuts
+        ? [
+            {
+              id: 'act-shortcuts',
+              title: 'راهنمای میانبرهای کیبورد (?)',
+              subtitle: 'مشاهده کلیدهای سریع N، D، Ctrl+K و ?',
+              keywords: 'میانبر کیبورد کلید سریع shortcut keyboard',
+              icon: Keyboard,
+              iconClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+              onSelect: () => {
+                onClose();
+                onOpenShortcuts();
+              },
+            },
+          ]
+        : []),
       ...ACCENT_THEMES.map((t) => ({
         id: `accent-${t.id}`,
         title: `تغییر رنگ برند به «${t.label}»`,
@@ -376,6 +397,7 @@ export default function CommandPalette({
     onOpenTour,
     onJumpRedLines,
     onOpenSupport,
+    onOpenShortcuts,
     onToggleDarkMode,
     onSelectAccent,
   ]);

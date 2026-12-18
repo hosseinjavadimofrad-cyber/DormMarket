@@ -1,6 +1,61 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+const ACCESS_KEY = 'access_token';
+const REFRESH_KEY = 'refresh_token';
+
+/**
+ * انتقال یک‌باره و تمیز توکن‌های قدیمی از localStorage به sessionStorage تب جاری
+ * تا از این پس هر تب مرورگر نشست کاملاً مستقل داشته باشد (ورود هم‌زمان ادمین + چند دانشجو).
+ */
+export const migrateLegacyTokensOnce = () => {
+  try {
+    const hasSession = Boolean(sessionStorage.getItem(ACCESS_KEY));
+    if (!hasSession) {
+      const legacyAccess = localStorage.getItem(ACCESS_KEY);
+      const legacyRefresh = localStorage.getItem(REFRESH_KEY);
+      if (legacyAccess) {
+        sessionStorage.setItem(ACCESS_KEY, legacyAccess);
+        if (legacyRefresh) {
+          sessionStorage.setItem(REFRESH_KEY, legacyRefresh);
+        }
+        localStorage.removeItem(ACCESS_KEY);
+        localStorage.removeItem(REFRESH_KEY);
+      }
+    }
+  } catch {}
+};
+
+export const getAccessToken = () => {
+  try {
+    return sessionStorage.getItem(ACCESS_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const getRefreshToken = () => {
+  try {
+    return sessionStorage.getItem(REFRESH_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setAuthTokens = (access, refresh) => {
+  try {
+    if (access) sessionStorage.setItem(ACCESS_KEY, access);
+    if (refresh) sessionStorage.setItem(REFRESH_KEY, refresh);
+  } catch {}
+};
+
+export const clearAuthTokens = () => {
+  try {
+    sessionStorage.removeItem(ACCESS_KEY);
+    sessionStorage.removeItem(REFRESH_KEY);
+  } catch {}
+};
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -11,7 +66,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('access_token');
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -30,11 +85,12 @@ api.interceptors.response.use(
 
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url.includes('/token/')
+      !originalRequest.url?.includes('/token/')
     ) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
+      const refreshToken = getRefreshToken();
 
       if (refreshToken) {
         try {
@@ -42,12 +98,11 @@ api.interceptors.response.use(
             refresh: refreshToken,
           });
           const newAccess = res.data.access;
-          localStorage.setItem('access_token', newAccess);
+          setAuthTokens(newAccess, null);
           originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           return api(originalRequest);
         } catch {
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
+          clearAuthTokens();
           window.dispatchEvent(new Event('auth-logout'));
         }
       }

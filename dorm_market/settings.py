@@ -25,7 +25,11 @@ SECRET_KEY = 'django-insecure-(6zxr((7j)+k)t3c0p#5^im+0!kx9y8t%e5^sxrl$k(40him@j
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = (
+    ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1', '*']
+    if DEBUG
+    else ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1']
+)
 
 
 # Application definition
@@ -81,6 +85,9 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            'timeout': 30,
+        },
     }
 }
 
@@ -142,7 +149,7 @@ REST_FRAMEWORK = {
     ),
 }
 
-# تنظیمات عمر توکن‌ها (مثلاً توکن دسترسی 1 روز اعتبار داشته باشد)
+# تنظیمات عمر توکن‌ها (JWT کاملاً Stateless برای ورود هم‌زمان چند کاربر/تب)
 from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
@@ -151,4 +158,24 @@ SIMPLE_JWT = {
     'ALGORITHM': 'HS256',
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
-CORS_ALLOW_ALL_ORIGINS = True
+
+FRONTEND_URL = 'http://dormmarket.local:5173'
+
+CORS_ALLOWED_ORIGINS = [
+    'http://dormmarket.local',
+    'http://www.dormmarket.local',
+    'http://dormmarket.local:5173',
+    'http://www.dormmarket.local:5173',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+
+CSRF_TRUSTED_ORIGINS = [
+    'http://dormmarket.local',
+    'http://www.dormmarket.local',
+    'http://dormmarket.local:5173',
+    'http://www.dormmarket.local:5173',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]

@@ -131,7 +131,10 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.post('/accounts/wallet/request/', { amount: numericAmount });
+      const { data } = await api.post('/accounts/wallet/request/', {
+        amount: numericAmount,
+        frontend_origin: window.location.origin,
+      });
       window.location.href = data.payment_url;
     } catch (err) {
       const { message } = extractDrfErrors(err, 'خطا در ارتباط با درگاه پرداخت.');
