@@ -322,16 +322,16 @@ export default function Navbar({
   return (
     <>
       <header className="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
           {/* دکمه همبرگری انیمیشنی + لوگو */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen((prev) => !prev)}
               aria-label={drawerOpen ? 'بستن منوی دسترسی سریع' : 'باز کردن منوی دسترسی سریع'}
               aria-expanded={drawerOpen}
               title="منوی دسترسی سریع"
-              className="w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer group"
+              className="min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer touch-manipulation select-none shrink-0 group"
             >
               <motion.span
                 animate={drawerOpen ? { rotate: 45, y: 6.5 } : { rotate: 0, y: 0 }}
@@ -434,7 +434,7 @@ export default function Navbar({
           </div>
 
           {/* ابزارهای کاربر */}
-          <div className="flex items-center gap-1.5 relative">
+          <div className="flex items-center gap-1 sm:gap-1.5 relative shrink-0">
             {/* دکمه جستجوی سریع موبایل */}
             {onOpenCommandPalette && (
               <button
@@ -442,9 +442,9 @@ export default function Navbar({
                 onClick={onOpenCommandPalette}
                 title="جستجوی سریع (Ctrl+K)"
                 aria-label="جستجوی سریع"
-                className="md:hidden p-2 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                className="md:hidden min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer touch-manipulation select-none shrink-0"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-4 h-4 shrink-0" />
               </button>
             )}
 
@@ -453,7 +453,7 @@ export default function Navbar({
               type="button"
               onClick={onOpenWallet}
               title="شارژ و مدیریت کیف پول"
-              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 border border-emerald-300/80 dark:border-emerald-700/80 text-emerald-800 dark:text-emerald-200 font-extrabold text-xs sm:text-sm shadow-xs transition-all active:scale-95 cursor-pointer tabular-nums"
+              className="min-h-[40px] flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 border border-emerald-300/80 dark:border-emerald-700/80 text-emerald-800 dark:text-emerald-200 font-extrabold text-xs sm:text-sm shadow-xs transition-all active:scale-95 cursor-pointer touch-manipulation select-none tabular-nums shrink-0"
             >
               <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{formatPrice(user?.wallet_balance)}</span>
@@ -466,9 +466,9 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenCreate}
-              className="hidden lg:inline-flex btn-brand px-4 py-2 rounded-xl text-sm font-bold"
+              className="hidden lg:inline-flex btn-brand min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold touch-manipulation select-none shrink-0"
             >
-              <Plus className="w-4.5 h-4.5" />
+              <Plus className="w-4.5 h-4.5 shrink-0" />
               <span>ساخت باکس</span>
             </button>
 
@@ -478,9 +478,9 @@ export default function Navbar({
               onClick={handleToggleNotifs}
               title="مرکز اعلان‌ها"
               aria-label="مرکز اعلان‌ها"
-              className="btn-icon-soft p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 relative"
+              className="btn-icon-soft min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 relative touch-manipulation select-none shrink-0"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4 h-4 shrink-0" />
               {unreadCount > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center rounded-full tabular-nums shadow-xs">
                   {unreadCount.toLocaleString('fa-IR')}
@@ -494,13 +494,13 @@ export default function Navbar({
               onClick={() => setDarkMode(!darkMode)}
               title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
               aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              className="btn-icon-soft p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 transition-colors cursor-pointer"
+              className="btn-icon-soft min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
             >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
             </button>
 
             {/* منوی کشویی پروفایل کاربری (جایگزین دکمه‌های شلوغ هدر) */}
-            <div className="relative" ref={profileMenuRef}>
+            <div className="relative shrink-0" ref={profileMenuRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -510,7 +510,7 @@ export default function Navbar({
                 aria-expanded={profileMenuOpen}
                 aria-label="منوی حساب کاربری"
                 title="حساب کاربری و تنظیمات"
-                className={`flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
+                className={`min-w-[40px] min-h-[40px] flex items-center justify-center gap-1.5 sm:gap-2 px-1.5 sm:pl-2.5 sm:pr-1.5 py-1.5 rounded-xl border transition-all cursor-pointer touch-manipulation select-none ${
                   profileMenuOpen
                     ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 shadow-xs'
                     : 'bg-slate-100/85 dark:bg-slate-800/85 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
@@ -523,7 +523,7 @@ export default function Navbar({
                   {user?.first_name || 'پروفایل'}
                 </span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform hidden sm:block ${
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform hidden sm:block shrink-0 ${
                     profileMenuOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
                   }`}
                 />

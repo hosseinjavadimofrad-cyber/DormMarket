@@ -4,8 +4,26 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 const INTERACTIVE_SELECTOR =
   'a, button, input, select, textarea, label, [role="button"], .cursor-pointer';
 
+function isDesktopMouseEnvironment() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  const isSmallViewport = window.innerWidth < 1024;
+  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const hasTouchSupport = 'ontouchstart' in window;
+  const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  return (
+    !isSmallViewport &&
+    !isCoarsePointer &&
+    !hasTouchSupport &&
+    isFinePointer &&
+    !prefersReducedMotion
+  );
+}
+
 export default function CustomCursor({ enabledByUser = true }) {
   const [deviceCapable, setDeviceCapable] = useState(false);
+  const [touchDetected, setTouchDetected] = useState(false);
   const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -21,23 +39,37 @@ export default function CustomCursor({ enabledByUser = true }) {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+
     const finePointer = window.matchMedia('(pointer: fine)');
+    const coarsePointer = window.matchMedia('(pointer: coarse)');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const updateCapability = () => {
-      setDeviceCapable(finePointer.matches && !reducedMotion.matches);
+      setDeviceCapable(isDesktopMouseEnvironment());
     };
+    const handleFirstTouch = () => {
+      setTouchDetected(true);
+      setVisible(false);
+    };
+
     updateCapability();
 
+    window.addEventListener('resize', updateCapability, { passive: true });
+    window.addEventListener('touchstart', handleFirstTouch, { passive: true, once: true });
     finePointer.addEventListener?.('change', updateCapability);
+    coarsePointer.addEventListener?.('change', updateCapability);
     reducedMotion.addEventListener?.('change', updateCapability);
+
     return () => {
+      window.removeEventListener('resize', updateCapability);
+      window.removeEventListener('touchstart', handleFirstTouch);
       finePointer.removeEventListener?.('change', updateCapability);
+      coarsePointer.removeEventListener?.('change', updateCapability);
       reducedMotion.removeEventListener?.('change', updateCapability);
     };
   }, []);
 
-  const enabled = deviceCapable && enabledByUser;
+  const enabled = deviceCapable && !touchDetected && enabledByUser;
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -80,7 +112,10 @@ export default function CustomCursor({ enabledByUser = true }) {
   if (!enabled) return null;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden select-none"
+    >
       {/* حلقه هاله‌ای نرم */}
       <motion.div
         style={{
@@ -94,7 +129,7 @@ export default function CustomCursor({ enabledByUser = true }) {
           scale: pressed ? 0.84 : hovered ? 1.5 : 1,
         }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
-        className={`fixed top-0 left-0 w-8 h-8 rounded-full border transition-colors duration-200 ${
+        className={`pointer-events-none fixed top-0 left-0 w-8 h-8 rounded-full border transition-colors duration-200 ${
           hovered
             ? 'border-indigo-500/80 dark:border-amber-300/80 bg-indigo-500/12 dark:bg-amber-300/12 shadow-[0_0_18px_rgba(99,102,241,0.28)]'
             : 'border-indigo-500/45 dark:border-indigo-300/45 bg-indigo-500/5'
@@ -114,7 +149,7 @@ export default function CustomCursor({ enabledByUser = true }) {
           scale: pressed ? 1.3 : hovered ? 0.65 : 1,
         }}
         transition={{ duration: 0.12 }}
-        className={`fixed top-0 left-0 w-2 h-2 rounded-full transition-colors duration-150 ${
+        className={`pointer-events-none fixed top-0 left-0 w-2 h-2 rounded-full transition-colors duration-150 ${
           hovered
             ? 'bg-amber-500 dark:bg-amber-300'
             : 'bg-indigo-600 dark:bg-indigo-400'
