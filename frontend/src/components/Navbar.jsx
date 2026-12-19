@@ -16,6 +16,7 @@ import {
   Building2,
   Star,
   ChevronLeft,
+  ChevronDown,
   X,
   Search,
   Palette,
@@ -24,6 +25,9 @@ import {
   Headphones,
   Keyboard,
   Type,
+  Calculator,
+  SlidersHorizontal,
+  MousePointer2,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -37,6 +41,8 @@ export default function Navbar({
   onOpenWallet,
   onOpenProfile,
   onOpenTransactions,
+  onOpenCalculator,
+  onOpenAppearanceSettings,
   onOpenCommandPalette,
   onOpenTour,
   onJumpRedLines,
@@ -48,13 +54,15 @@ export default function Navbar({
   setAccentTheme,
   fontSizeMode = 'normal',
   setFontSizeMode,
+  customCursorEnabled = true,
+  onToggleCustomCursor,
 }) {
   const { user, logout } = useAuth();
   const [notifs, setNotifs] = useState([]);
   const [showNotifs, setShowNotifs] = useState(false);
-  const [showPalette, setShowPalette] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const paletteRef = useRef(null);
+  const profileMenuRef = useRef(null);
   const admin = isAdminUser(user);
 
   useEffect(() => {
@@ -68,12 +76,21 @@ export default function Navbar({
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (paletteRef.current && !paletteRef.current.contains(event.target)) {
-        setShowPalette(false);
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') {
+        setProfileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
   }, []);
 
   useEffect(() => {
@@ -98,7 +115,7 @@ export default function Navbar({
   const handleToggleNotifs = () => {
     const nextOpen = !showNotifs;
     setShowNotifs(nextOpen);
-    setShowPalette(false);
+    setProfileMenuOpen(false);
     if (nextOpen && user) {
       api
         .get('/campaigns/notifications/')
@@ -176,6 +193,34 @@ export default function Navbar({
           else setActiveTab('dashboard');
         }),
     },
+    ...(onOpenCalculator
+      ? [
+          {
+            id: 'calculator',
+            label: 'ماشین‌حساب صرفه‌جویی گروهی',
+            sub: 'محاسبه دقیق سود خرید گروهی و گزارش صرفه‌جویی شما',
+            icon: Calculator,
+            isActive: false,
+            iconBg:
+              'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+            onClick: () => runDrawerAction(onOpenCalculator),
+          },
+        ]
+      : []),
+    ...(onOpenAppearanceSettings
+      ? [
+          {
+            id: 'appearance-settings',
+            label: 'تنظیمات و شخصی‌سازی ظاهر',
+            sub: 'رنگ برند، اندازه فونت، حالت شب و کرسر',
+            icon: SlidersHorizontal,
+            isActive: false,
+            iconBg:
+              'bg-fuchsia-50 dark:bg-fuchsia-950/70 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-200/70 dark:border-fuchsia-800/70',
+            onClick: () => runDrawerAction(onOpenAppearanceSettings),
+          },
+        ]
+      : []),
     ...(admin
       ? [
           {
@@ -417,149 +462,156 @@ export default function Navbar({
               onClick={handleToggleNotifs}
               title="مرکز اعلان‌ها"
               aria-label="مرکز اعلان‌ها"
-              className="btn-icon-soft p-2 rounded-xl bg-slate-100/70 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 relative"
+              className="btn-icon-soft p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 relative"
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full tabular-nums shadow-xs">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center rounded-full tabular-nums shadow-xs">
                   {unreadCount.toLocaleString('fa-IR')}
                 </span>
               )}
             </button>
 
-            {/* دکمه سوییچ اندازه فونت (استاندارد / درشت) کنار انتخابگر رنگ */}
-            {typeof setFontSizeMode === 'function' && (
-              <button
-                type="button"
-                onClick={() => setFontSizeMode(fontSizeMode === 'large' ? 'normal' : 'large')}
-                title={
-                  fontSizeMode === 'large'
-                    ? 'اندازه نوشته‌ها: درشت (کلیک برای حالت استاندارد)'
-                    : 'اندازه نوشته‌ها: استاندارد (کلیک برای حالت درشت)'
-                }
-                aria-label="تغییر اندازه نوشته‌های سایت"
-                className={`btn-icon-soft hidden sm:inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-extrabold transition-colors ${
-                  fontSizeMode === 'large'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
-                }`}
-              >
-                <Type className="w-4 h-4 shrink-0" />
-                <span className="hidden xl:inline">
-                  {fontSizeMode === 'large' ? 'درشت' : 'استاندارد'}
-                </span>
-              </button>
-            )}
-
-            {/* انتخابگر رنگ برند دلخواه (Accent Color Switcher) */}
-            {typeof setAccentTheme === 'function' && (
-              <div className="relative" ref={paletteRef}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPalette((p) => !p);
-                    setShowNotifs(false);
-                  }}
-                  title={`رنگ برند: ${currentAccentObj.label}`}
-                  aria-label="تغییر رنگ برند سایت"
-                  className="p-2 rounded-xl bg-slate-100/70 dark:bg-slate-800/70 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 transition-colors active:scale-95 cursor-pointer relative"
-                >
-                  <Palette className="w-4 h-4" />
-                  <span
-                    className="absolute bottom-1 right-1 w-2 h-2 rounded-full ring-1 ring-white dark:ring-slate-900"
-                    style={{ backgroundColor: currentAccentObj.swatch }}
-                  />
-                </button>
-
-                <AnimatePresence>
-                  {showPalette && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                      transition={{ duration: 0.15 }}
-                      className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50"
-                    >
-                      <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2 px-1">
-                        انتخاب رنگ برند دلخواه
-                      </p>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {ACCENT_THEMES.map((item) => {
-                          const selected = accentTheme === item.id;
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={() => {
-                                setAccentTheme(item.id);
-                                setShowPalette(false);
-                              }}
-                              className={`flex items-center gap-2 p-2 rounded-xl border text-right transition-all cursor-pointer ${
-                                selected
-                                  ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 shadow-2xs'
-                                  : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                              }`}
-                            >
-                              <span
-                                className="w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0 shadow-xs"
-                                style={{
-                                  backgroundImage: `linear-gradient(135deg, ${item.swatch}, ${item.secondary})`,
-                                }}
-                              >
-                                {selected && <Check className="w-3 h-3" />}
-                              </span>
-                              <div className="min-w-0">
-                                <span className="block text-xs font-bold text-slate-800 dark:text-slate-100">
-                                  {item.label}
-                                </span>
-                                <span className="block text-[9px] text-slate-400 truncate">
-                                  {item.desc}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* تغییر تم تاریک/روشن */}
+            {/* تغییر سریع تم تاریک/روشن */}
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
               title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
               aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              className="p-2 rounded-xl bg-slate-100/70 dark:bg-slate-800/70 text-slate-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 transition-colors active:scale-95 cursor-pointer"
+              className="btn-icon-soft p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 transition-colors cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            {/* دکمه پروفایل (دسکتاپ) */}
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              title="ویرایش پروفایل دانشجو"
-              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
-            >
-              <div className="w-6 h-6 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <User className="w-3.5 h-3.5" />
-              </div>
-              <span className="max-w-[80px] truncate">{user?.first_name || 'پروفایل'}</span>
-            </button>
+            {/* منوی کشویی پروفایل کاربری (جایگزین دکمه‌های شلوغ هدر) */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen((prev) => !prev);
+                  setShowNotifs(false);
+                }}
+                aria-expanded={profileMenuOpen}
+                aria-label="منوی حساب کاربری"
+                title="حساب کاربری و تنظیمات"
+                className={`flex items-center gap-2 pl-2.5 pr-1.5 py-1.5 rounded-xl border transition-all cursor-pointer ${
+                  profileMenuOpen
+                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                    : 'bg-slate-100/85 dark:bg-slate-800/85 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
+                }`}
+              >
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                  {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                </div>
+                <span className="hidden xl:inline text-sm font-extrabold max-w-[92px] truncate">
+                  {user?.first_name || 'پروفایل'}
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform hidden sm:block ${
+                    profileMenuOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
+                  }`}
+                />
+              </button>
 
-            {/* خروج (دسکتاپ) */}
-            <button
-              type="button"
-              onClick={logout}
-              title="خروج از حساب"
-              aria-label="خروج از حساب"
-              className="hidden sm:flex p-2 rounded-xl text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                    className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-64 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden z-50"
+                  >
+                    {/* خلاصه اطلاعات کاربر */}
+                    <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-sm">
+                          {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-black text-slate-900 dark:text-white truncate">
+                            {user?.first_name} {user?.last_name}
+                          </p>
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            {user?.dormitory_name || 'خوابگاه دانشجویی'}
+                            {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* گزینه‌های منوی پروفایل */}
+                    <div className="p-2 space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onOpenProfile?.();
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      >
+                        <User className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                        <span>مشاهده و ویرایش پروفایل</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setActiveTab('dashboard');
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <span>داشبورد من</span>
+                      </button>
+
+                      {onOpenCalculator && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onOpenCalculator();
+                          }}
+                          className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span>ماشین‌حساب صرفه‌جویی</span>
+                        </button>
+                      )}
+
+                      {onOpenAppearanceSettings && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onOpenAppearanceSettings();
+                          }}
+                          className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                          <Palette className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400 shrink-0" />
+                          <span>شخصی‌سازی ظاهر</span>
+                        </button>
+                      )}
+
+                      <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          logout();
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-extrabold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" />
+                        <span>خروج امن از حساب</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
       </header>
@@ -778,6 +830,38 @@ export default function Navbar({
                         })}
                       </div>
                     </div>
+                  )}
+
+                  {/* سوییچ کرسر اختصاصی دسکتاپ داخل منوی همبرگری */}
+                  {typeof onToggleCustomCursor === 'function' && (
+                    <button
+                      type="button"
+                      onClick={onToggleCustomCursor}
+                      className="w-full p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer group mt-2"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl border border-indigo-200/70 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                          <MousePointer2 className="w-4.5 h-4.5" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                            کرسر اختصاصی دسکتاپ
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            وضعیت فعلی: {customCursorEnabled ? 'فعال' : 'غیرفعال'}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${
+                          customCursorEnabled
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                            : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                        }`}
+                      >
+                        {customCursorEnabled ? 'روشن' : 'خاموش'}
+                      </span>
+                    </button>
                   )}
 
                   {/* سوییچ تم روشن و تاریک داخل منو */}

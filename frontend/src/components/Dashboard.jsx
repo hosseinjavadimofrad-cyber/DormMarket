@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
@@ -18,6 +18,16 @@ import {
   Clock,
   Plus,
   Store,
+  Calculator,
+  SlidersHorizontal,
+  Palette,
+  Sun,
+  Moon,
+  Type,
+  MousePointer2,
+  Check,
+  TrendingDown,
+  PiggyBank,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -27,6 +37,7 @@ import {
   formatPersianDateTime,
   getCampaignStatusMeta,
   WALLET_TX_META,
+  ACCENT_THEMES,
   extractDrfErrors,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
@@ -35,6 +46,7 @@ import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
 import StudentBadges from './StudentBadges';
 import TransactionReceiptModal from './TransactionReceiptModal';
+import SavingsCalculator from './SavingsCalculator';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
 
 const TX_FILTERS = [
@@ -52,6 +64,14 @@ export default function Dashboard({
   onOpenCreate,
   onGoToExplore,
   onDataChanged,
+  darkMode = false,
+  setDarkMode,
+  accentTheme = 'indigo',
+  setAccentTheme,
+  fontSizeMode = 'normal',
+  setFontSizeMode,
+  customCursorEnabled = true,
+  onToggleCustomCursor,
 }) {
   const { user, fetchProfile } = useAuth();
   const [data, setData] = useState({ created_campaigns: [], my_participations: [] });
@@ -182,6 +202,23 @@ export default function Dashboard({
     }
   };
 
+  const realSavingsSummary = useMemo(() => {
+    const activeParts = (data.my_participations || []).filter(
+      (item) => item.campaign_status !== 'expired'
+    );
+    const totalSpend = activeParts.reduce((sum, item) => sum + Number(item.total_cost || 0), 0);
+    const totalShares = activeParts.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+    // تخمین صرفه‌جویی واقعی (~۲۸٪ نسبت به خرید تک‌فروشی خوابگاهی)
+    const estimatedSaved = Math.round((totalSpend * 0.28) / 1000) * 1000;
+    return {
+      participationsCount: activeParts.length,
+      totalShares,
+      totalSpend,
+      estimatedSaved,
+      createdCount: (data.created_campaigns || []).length,
+    };
+  }, [data.my_participations, data.created_campaigns]);
+
   if (loading) {
     return <DashboardSkeleton />;
   }
@@ -245,9 +282,9 @@ export default function Dashboard({
         <button
           type="button"
           onClick={() => setSubTab('created')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
             subTab === 'created'
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
               : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
@@ -258,9 +295,9 @@ export default function Dashboard({
         <button
           type="button"
           onClick={() => setSubTab('participations')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
             subTab === 'participations'
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
               : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
@@ -271,14 +308,40 @@ export default function Dashboard({
         <button
           type="button"
           onClick={() => setSubTab('transactions')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer border ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
             subTab === 'transactions'
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
               : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <ReceiptText className="w-4 h-4" />
           <span>تاریخچه تراکنش‌ها</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('calculator')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
+            subTab === 'calculator'
+              ? 'bg-gradient-to-l from-emerald-600 to-teal-500 text-white border-transparent shadow-md shadow-emerald-500/20'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300'
+          }`}
+        >
+          <Calculator className="w-4 h-4" />
+          <span>ماشین‌حساب صرفه‌جویی</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSubTab('settings')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
+            subTab === 'settings'
+              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+          }`}
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>تنظیمات و ظاهر</span>
         </button>
       </div>
 
@@ -569,7 +632,7 @@ export default function Dashboard({
             })}
           </div>
         )
-      ) : (
+      ) : subTab === 'transactions' ? (
         /* تب سوم: تاریخچه تراکنش‌های کیف پول (دفتر کل) */
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -677,6 +740,293 @@ export default function Dashboard({
               })}
             </div>
           )}
+        </div>
+      ) : subTab === 'calculator' ? (
+        <div className="space-y-6">
+          {/* خلاصه عددی صرفه‌جویی واقعی کاربر در DormMarket */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  خرید گروهی ثبت‌شده شما
+                </p>
+                <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                  {formatPrice(realSavingsSummary.participationsCount)} باکس ({formatPrice(realSavingsSummary.totalShares)} سهم)
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/70 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                <TrendingDown className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  مجموع مبلغ خرید گروهی شما
+                </p>
+                <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                  {formatPrice(realSavingsSummary.totalSpend)}{' '}
+                  <span className="text-xs font-bold text-slate-400">تومان</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/70 dark:from-emerald-950/45 dark:to-teal-950/35 border border-emerald-200/80 dark:border-emerald-800/70 p-5 shadow-xs flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
+                <PiggyBank className="w-6 h-6" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  صرفه‌جویی تخمینی شما تا امروز
+                </p>
+                <p className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
+                  {formatPrice(realSavingsSummary.estimatedSaved)}{' '}
+                  <span className="text-xs font-bold">تومان</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <SavingsCalculator onOpenCreate={onOpenCreate} />
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* هدر تب تنظیمات و ظاهر */}
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+                <SlidersHorizontal className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                  تنظیمات و شخصی‌سازی ظاهر DormMarket
+                </h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  رنگ برند، تم روز و شب، اندازه نوشته‌ها و کرسر دسکتاپ را مطابق سلیقه خودت تنظیم کن.
+                </p>
+              </div>
+            </div>
+
+            {onOpenProfile && (
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="btn-secondary px-4 py-2.5 rounded-xl text-sm shrink-0"
+              >
+                <Edit3 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <span>ویرایش پروفایل و خوابگاه</span>
+              </button>
+            )}
+          </div>
+
+          {/* گرید ۲×۲ تنظیمات ظاهری */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* کارت ۱: انتخاب ۴ رنگ برند */}
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Palette className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    رنگ برند دلخواه سایت
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    بلافاصله روی دکمه‌ها، تب‌های فعال و هایلایت‌های کل پلتفرم اعمال می‌شود
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {ACCENT_THEMES.map((item) => {
+                  const selected = accentTheme === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setAccentTheme?.(item.id)}
+                      className={`p-3.5 rounded-2xl border text-right flex items-center gap-3 transition-all cursor-pointer ${
+                        selected
+                          ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-500 dark:border-indigo-400 ring-2 ring-indigo-500/20 shadow-xs'
+                          : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300'
+                      }`}
+                    >
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-sm"
+                        style={{
+                          backgroundImage: `linear-gradient(135deg, ${item.swatch}, ${item.secondary})`,
+                        }}
+                      >
+                        {selected && <Check className="w-4.5 h-4.5" />}
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block text-sm font-black text-slate-900 dark:text-white">
+                          {item.label}
+                        </span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {item.desc}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* کارت ۲: حالت نمایش (روز / شب) */}
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/70 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  {darkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    تم نمایش (حالت روز و شب)
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    مناسب مطالعه شبانه در خوابگاه یا استفاده روزمره با کنتراست بالا
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDarkMode?.(false)}
+                  className={`p-4 rounded-2xl border text-right flex flex-col gap-2 transition-all cursor-pointer ${
+                    !darkMode
+                      ? 'bg-amber-50/80 border-amber-400 ring-2 ring-amber-400/20 text-slate-900 shadow-xs'
+                      : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-amber-300'
+                  }`}
+                >
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-300 flex items-center justify-center">
+                    <Sun className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="block text-sm font-black">حالت روشن (روز)</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      پس‌زمینه لطیف و شفاف
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDarkMode?.(true)}
+                  className={`p-4 rounded-2xl border text-right flex flex-col gap-2 transition-all cursor-pointer ${
+                    darkMode
+                      ? 'bg-indigo-950/60 border-indigo-400 ring-2 ring-indigo-500/25 text-white shadow-xs'
+                      : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-indigo-400'
+                  }`}
+                >
+                  <div className="w-9 h-9 rounded-xl bg-slate-800 text-indigo-300 flex items-center justify-center">
+                    <Moon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="block text-sm font-black">حالت تاریک (شب)</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      کاهش خستگی چشم در شب
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* کارت ۳: اندازه نوشته‌های سایت */}
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 border border-sky-200/70 dark:border-sky-800/70 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <Type className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    اندازه نوشته‌ها و خوانایی
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    فونت آفلاین Estedad FD با اعداد فارسی یکپارچه در کل سایت
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setFontSizeMode?.('normal')}
+                  className={`py-3.5 px-4 rounded-2xl border text-sm font-extrabold transition-all cursor-pointer ${
+                    fontSizeMode === 'normal'
+                      ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  استاندارد (پیشنهادی)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFontSizeMode?.('large')}
+                  className={`py-3.5 px-4 rounded-2xl border text-base font-extrabold transition-all cursor-pointer ${
+                    fontSizeMode === 'large'
+                      ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  درشت‌تر (+A)
+                </button>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-2 text-sm">
+                <span className="font-bold text-slate-700 dark:text-slate-200">
+                  پیش‌نمایش خوانایی قیمت و متن:
+                </span>
+                <span className="font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                  ۲۸,۵۰۰ تومان
+                </span>
+              </div>
+            </div>
+
+            {/* کارت ۴: کرسر اختصاصی دسکتاپ */}
+            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <MousePointer2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    کرسر تعاملی اختصاصی (دسکتاپ)
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    هاله نرم هماهنگ با رنگ تم روی دکمه‌ها و کارت‌ها (در موبایل خودکار غیرفعال است)
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                    وضعیت کرسر اختصاصی
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {customCursorEnabled ? 'فعال و در حال نمایش روی موس' : 'غیرفعال (کرسر پیش‌فرض سیستم)'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleCustomCursor?.()}
+                  className={`px-4 py-2 rounded-xl text-sm font-extrabold border transition-all cursor-pointer ${
+                    customCursorEnabled
+                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-600 shadow-sm'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-indigo-400'
+                  }`}
+                >
+                  {customCursorEnabled ? 'روشن ✓' : 'خاموش'}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

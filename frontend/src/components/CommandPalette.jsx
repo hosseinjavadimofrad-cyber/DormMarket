@@ -23,13 +23,15 @@ import {
   ArrowUpDown,
   Headphones,
   Keyboard,
+  Calculator,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   formatPrice,
   getCampaignStatusMeta,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   getCategoryMeta,
-  resolveMediaUrl,
   ACCENT_THEMES,
 } from '../utils/helpers';
 
@@ -46,6 +48,8 @@ export default function CommandPalette({
   onOpenWallet,
   onOpenProfile,
   onOpenTransactions,
+  onOpenCalculator,
+  onOpenAppearanceSettings,
   onOpenTour,
   onJumpRedLines,
   onOpenSupport,
@@ -86,10 +90,8 @@ export default function CommandPalette({
           title: c.product_name,
           subtitle: `${statusMeta.label} • سرگروه: ${c.leader_name} • ${formatPrice(c.unit_price)} تومان`,
           badge: `${formatPrice(c.remaining_capacity)} سهم مانده`,
-          thumb:
-            resolveMediaUrl(c.image_url || c.product_image_link) ||
-            getCategoryDefaultImage(c.category),
-          fallbackThumb: getCategoryDefaultImage(c.category),
+          thumb: getSmartCampaignImage(c),
+          fallbackThumb: getSmartFallbackImage(c),
           onSelect: () => {
             onClose();
             onSelectCampaign?.(c);
@@ -158,6 +160,38 @@ export default function CommandPalette({
           onOpenTransactions?.();
         },
       },
+      ...(onOpenCalculator
+        ? [
+            {
+              id: 'act-calculator',
+              title: 'ماشین‌حساب صرفه‌جویی گروهی',
+              subtitle: 'تخمین صرفه‌جویی ماهانه، ترمی و گزارش خریدهای شما',
+              keywords: 'ماشین حساب صرفه جویی تخفیف calculator savings',
+              icon: Calculator,
+              iconClass: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400',
+              onSelect: () => {
+                onClose();
+                onOpenCalculator();
+              },
+            },
+          ]
+        : []),
+      ...(onOpenAppearanceSettings
+        ? [
+            {
+              id: 'act-appearance',
+              title: 'تنظیمات و شخصی‌سازی ظاهر سایت',
+              subtitle: 'انتخاب رنگ برند، اندازه فونت، تم و کرسر دسکتاپ',
+              keywords: 'تنظیمات ظاهر رنگ برند فونت کرسر settings appearance theme',
+              icon: SlidersHorizontal,
+              iconClass: 'bg-fuchsia-50 dark:bg-fuchsia-950/70 text-fuchsia-600 dark:text-fuchsia-400',
+              onSelect: () => {
+                onClose();
+                onOpenAppearanceSettings();
+              },
+            },
+          ]
+        : []),
       ...(isAdmin
         ? [
             {
@@ -394,6 +428,8 @@ export default function CommandPalette({
     onOpenWallet,
     onOpenProfile,
     onOpenTransactions,
+    onOpenCalculator,
+    onOpenAppearanceSettings,
     onOpenTour,
     onJumpRedLines,
     onOpenSupport,

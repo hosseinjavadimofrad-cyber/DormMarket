@@ -13,10 +13,10 @@ import {
 } from 'lucide-react';
 import {
   formatPrice,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -121,9 +121,7 @@ export default function HotDealsCarousel({
         className="flex items-stretch gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
       >
         {hotDeals.map(({ camp, fillPct, store, retailPrice, discountPct }) => {
-          const thumb =
-            resolveMediaUrl(camp.image_url || camp.product_image_link) ||
-            getCategoryDefaultImage(camp.category);
+          const thumb = getSmartCampaignImage(camp);
           const isCompared = compareIds.includes(camp.id);
 
           return (
@@ -143,7 +141,7 @@ export default function HotDealsCarousel({
                   alt={camp.product_name}
                   loading="lazy"
                   onError={(e) => {
-                    e.currentTarget.src = getCategoryDefaultImage(camp.category);
+                    e.currentTarget.src = getSmartFallbackImage(camp);
                   }}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />

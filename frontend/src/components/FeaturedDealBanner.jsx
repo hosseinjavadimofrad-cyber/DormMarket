@@ -14,10 +14,10 @@ import {
 } from 'lucide-react';
 import {
   formatPrice,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -97,10 +97,7 @@ export default function FeaturedDealBanner({
   }
 
   const { camp, fillPct, store, cleanUrl, retailPrice, discountPct, savingPerShare } = featured;
-  const thumb = !imgFailed
-    ? resolveMediaUrl(camp.image_url || camp.product_image_link) ||
-      getCategoryDefaultImage(camp.category)
-    : getCategoryDefaultImage(camp.category);
+  const thumb = !imgFailed ? getSmartCampaignImage(camp) : getSmartFallbackImage(camp);
 
   return (
     <motion.section

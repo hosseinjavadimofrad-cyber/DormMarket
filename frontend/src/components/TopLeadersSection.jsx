@@ -87,14 +87,14 @@ export default function TopLeadersSection({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/70 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 flex items-center justify-center shrink-0">
             <Trophy className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
               سرگروه‌های برتر و مورد اعتماد خوابگاه
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
               رتبه‌بندی واقعی بر اساس امتیاز خریداران تاییدشده و تعداد باکس‌های موفق
             </p>
           </div>
@@ -104,9 +104,9 @@ export default function TopLeadersSection({
           <button
             type="button"
             onClick={() => onSelectLeader?.(null)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 text-xs font-bold hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-bold hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
             <span>حذف فیلتر سرگروه</span>
           </button>
         )}
@@ -165,27 +165,27 @@ export default function TopLeadersSection({
                 </div>
 
                 {/* آمار اعتماد و باکس‌ها */}
-                <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-2.5 py-2 border border-slate-100 dark:border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">امتیاز اعتماد</span>
+                <div className="grid grid-cols-2 gap-2.5 pt-1 tabular-nums">
+                  <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2.5 border border-amber-200/60 dark:border-amber-900/50">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">امتیاز اعتماد</span>
                     {leader.ratingAvg !== null ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-black text-amber-600 dark:text-amber-400 mt-0.5">
+                      <span className="inline-flex items-center gap-1 text-sm font-black text-amber-600 dark:text-amber-400 mt-0.5">
                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         {leader.ratingAvg.toLocaleString('fa-IR')}
-                        <span className="text-[10px] font-medium text-slate-400">
+                        <span className="text-xs font-semibold text-slate-400">
                           ({formatPrice(leader.ratingCount)})
                         </span>
                       </span>
                     ) : (
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5 block">
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-0.5 block">
                         تازه‌فعال
                       </span>
                     )}
                   </div>
 
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-2.5 py-2 border border-slate-100 dark:border-slate-800">
-                    <span className="text-[10px] text-slate-400 block">تعداد باکس</span>
-                    <span className="inline-flex items-center gap-1 text-xs font-black text-slate-900 dark:text-white mt-0.5">
+                  <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 px-3 py-2.5 border border-indigo-200/60 dark:border-indigo-900/50">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">تعداد باکس</span>
+                    <span className="inline-flex items-center gap-1 text-sm font-black text-slate-900 dark:text-white mt-0.5">
                       <Package className="w-3.5 h-3.5 text-indigo-500" />
                       {formatPrice(leader.totalBoxes)} باکس
                     </span>
@@ -193,8 +193,8 @@ export default function TopLeadersSection({
                 </div>
 
                 {leader.completedOrDelivered > 0 && (
-                  <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 tabular-nums">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 tabular-nums">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     {formatPrice(leader.completedOrDelivered)} خرید گروهی تکمیل‌شده
                   </p>
                 )}
@@ -203,9 +203,9 @@ export default function TopLeadersSection({
               <button
                 type="button"
                 onClick={() => onSelectLeader?.(isSelected ? null : leader)}
-                className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
+                className={`w-full py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] ${
                   isSelected
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'btn-brand'
                     : 'btn-secondary'
                 }`}
               >

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Quote, Sparkles, Sun, Moon, Clock } from 'lucide-react';
+import { Quote } from 'lucide-react';
 
 const MOTIVATIONAL_QUOTES = [
   {
@@ -174,37 +174,14 @@ const getTehranSlotInfo = (timestampMs) => {
   const quoteIndex =
     ((slotNumber % MOTIVATIONAL_QUOTES.length) + MOTIVATIONAL_QUOTES.length) %
     MOTIVATIONAL_QUOTES.length;
-  const isFirstHalf = slotNumber % 2 === 0;
-  const remainingMs = TWELVE_HOURS_MS - (tehranMs % TWELVE_HOURS_MS);
-  const remainingHours = Math.floor(remainingMs / 3600000);
-  const remainingMinutes = Math.floor((remainingMs % 3600000) / 60000);
 
-  return {
-    slotNumber,
-    quoteIndex,
-    isFirstHalf,
-    periodLabel: isFirstHalf ? 'نوبت روز' : 'نوبت شب',
-    remainingHours,
-    remainingMinutes,
-  };
-};
-
-const getPersianDateLabel = (timestampMs) => {
-  try {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
-      timeZone: 'Asia/Tehran',
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }).format(new Date(timestampMs));
-  } catch {
-    return 'امروز';
-  }
+  return { slotNumber, quoteIndex };
 };
 
 export default function DailyQuoteBanner() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  // تغییر خودکار و بی‌صدا هر ۱۲ ساعت به وقت تهران (مشترک برای تمام کاربران)
   useEffect(() => {
     const timer = setInterval(() => {
       setNowMs(Date.now());
@@ -212,75 +189,40 @@ export default function DailyQuoteBanner() {
     return () => clearInterval(timer);
   }, []);
 
-  const slotInfo = useMemo(() => getTehranSlotInfo(nowMs), [nowMs]);
-  const todayLabel = useMemo(() => getPersianDateLabel(nowMs), [nowMs]);
-  const currentQuote = MOTIVATIONAL_QUOTES[slotInfo.quoteIndex];
-  const PeriodIcon = slotInfo.isFirstHalf ? Sun : Moon;
+  const { slotNumber, quoteIndex } = useMemo(() => getTehranSlotInfo(nowMs), [nowMs]);
+  const currentQuote = MOTIVATIONAL_QUOTES[quoteIndex];
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28 }}
-      className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-indigo-50/90 via-white to-amber-50/75 dark:from-indigo-950/45 dark:via-slate-900 dark:to-violet-950/35 border border-indigo-200/70 dark:border-indigo-900/60 px-4 py-3.5 sm:px-6 sm:py-4 shadow-xs tracking-normal"
+      transition={{ duration: 0.25 }}
+      aria-label="سخن برگزیده"
+      className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-indigo-50/70 via-white to-violet-50/60 dark:from-indigo-950/35 dark:via-slate-900 dark:to-violet-950/30 border border-indigo-200/70 dark:border-indigo-900/50 px-5 py-4 sm:px-6 sm:py-4 shadow-2xs tracking-normal"
     >
-      <div className="pointer-events-none absolute -top-10 -left-10 w-32 h-32 rounded-full bg-amber-300/20 dark:bg-amber-400/10 blur-2xl" />
-
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
-        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-xl bg-indigo-100/90 dark:bg-indigo-950/80 border border-indigo-200/80 dark:border-indigo-800/80 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-            <Quote className="w-5 h-5" />
-          </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100/90 dark:bg-amber-950/70 border border-amber-200/80 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">
-                <Sparkles className="w-2.5 h-2.5" />
-                جمله انگیزشی همگانی
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500">
-                {todayLabel}
-              </span>
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={slotInfo.slotNumber}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.24 }}
-              >
-                <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
-                  «{currentQuote.text}»
-                </p>
-                <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1">
-                  — {currentQuote.author}{' '}
-                  <span className="text-slate-400 dark:text-slate-500 font-medium">
-                    ({currentQuote.role})
-                  </span>
-                </p>
-              </motion.div>
-            </AnimatePresence>
-          </div>
+      <div className="flex items-center gap-4">
+        <div className="w-10 h-10 rounded-xl bg-indigo-100/90 dark:bg-indigo-950/80 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+          <Quote className="w-4.5 h-4.5" />
         </div>
 
-        {/* بج ۱۲ ساعته همگام به وقت تهران (بدون دکمه رفرش دستی) */}
-        <div className="shrink-0 flex md:flex-col items-center md:items-end justify-between gap-1.5 pt-2 md:pt-0 border-t md:border-t-0 border-indigo-100 dark:border-slate-800">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800/90 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold shadow-2xs">
-            <PeriodIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span>پیام ۱۲ ساعت جاری • {slotInfo.periodLabel}</span>
-          </span>
-          <span
-            title="تغییر خودکار و هم‌زمان برای تمام کاربران هر ۱۲ ساعت یک‌بار به وقت تهران (ساعت ۱۲ ظهر و ۱۲ شب)"
-            className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 tabular-nums"
-          >
-            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
-            <span>
-              به‌روزرسانی خودکار تا {slotInfo.remainingHours.toLocaleString('fa-IR')} ساعت و{' '}
-              {slotInfo.remainingMinutes.toLocaleString('fa-IR')} دقیقه دیگر
-            </span>
-          </span>
+        <div className="min-w-0 flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={slotNumber}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -5 }}
+              transition={{ duration: 0.22 }}
+              className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1.5 sm:gap-4"
+            >
+              <p className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+                «{currentQuote.text}»
+              </p>
+              <span className="shrink-0 text-xs sm:text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                — {currentQuote.author}
+              </span>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </motion.section>

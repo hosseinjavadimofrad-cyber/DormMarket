@@ -26,13 +26,13 @@ import {
   formatPrice,
   extractDrfErrors,
   getCampaignStatusMeta,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   getCategoryMeta,
   isAdminUser,
   formatPersianDateTime,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
@@ -66,12 +66,12 @@ export default function CampaignDetailModal({
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
 
-  const customImg = resolveMediaUrl(campaign.image_url || campaign.product_image_link);
-  const defaultCatImg = getCategoryDefaultImage(campaign.category);
+  const primaryImg = getSmartCampaignImage(campaign);
+  const smartFallbackImg = getSmartFallbackImage(campaign);
   const catMeta = getCategoryMeta(campaign.category);
   const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
   const discountPct = computeDiscountPercent(campaign.unit_price, retailPrice);
-  const [imgFallbackLevel, setImgFallbackLevel] = useState(customImg ? 0 : 1);
+  const [imgFallbackLevel, setImgFallbackLevel] = useState(0);
 
   const status = campaign.status === 'active' ? 'open' : campaign.status;
   const statusMeta = getCampaignStatusMeta(status);
@@ -80,10 +80,10 @@ export default function CampaignDetailModal({
   const myPart = campaign.my_participation;
   const currentStepIdx = ESCROW_STEPS.findIndex((s) => s.id === status);
   const imageSrc =
-    imgFallbackLevel === 0 && customImg
-      ? customImg
-      : imgFallbackLevel <= 1
-      ? defaultCatImg
+    imgFallbackLevel === 0
+      ? primaryImg
+      : imgFallbackLevel === 1
+      ? smartFallbackImg
       : null;
 
   const fetchComments = useCallback(async () => {

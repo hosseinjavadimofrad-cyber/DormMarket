@@ -19,11 +19,11 @@ import {
   formatPrice,
   isAdminUser,
   getCampaignStatusMeta,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   getCategoryMeta,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -43,20 +43,20 @@ export default function CampaignCard({
   onToggleBookmark,
 }) {
   const { user } = useAuth();
-  const customImage = resolveMediaUrl(campaign.image_url || campaign.product_image_link);
-  const defaultCategoryImage = getCategoryDefaultImage(campaign.category);
+  const primaryImage = getSmartCampaignImage(campaign);
+  const smartFallbackImage = getSmartFallbackImage(campaign);
   const categoryMeta = getCategoryMeta(campaign.category);
   const { store, cleanUrl, retailPrice } = parseStoreLinkMeta(campaign.product_link);
   const discountPct = computeDiscountPercent(campaign.unit_price, retailPrice);
 
-  // 0: custom image (if exists), 1: local category image, 2: gradient placeholder fallback
-  const [fallbackLevel, setFallbackLevel] = useState(customImage ? 0 : 1);
+  // 0: smart primary image (custom upload or keyword match), 1: smart keyword/category fallback, 2: icon placeholder
+  const [fallbackLevel, setFallbackLevel] = useState(0);
 
   const activeImageSrc =
-    fallbackLevel === 0 && customImage
-      ? customImage
-      : fallbackLevel <= 1
-      ? defaultCategoryImage
+    fallbackLevel === 0
+      ? primaryImage
+      : fallbackLevel === 1
+      ? smartFallbackImage
       : null;
 
   const reserved = Math.max(0, campaign.total_capacity - campaign.remaining_capacity);

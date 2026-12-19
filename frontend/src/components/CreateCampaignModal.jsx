@@ -32,6 +32,7 @@ import {
   parseStoreLinkMeta,
   attachRetailPriceToUrl,
   computeDiscountPercent,
+  matchSmartProductImage,
 } from '../utils/helpers';
 import { StoreLogo } from './BrandLogos';
 
@@ -347,9 +348,9 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
         formData.append('deadline', deadlineIso);
       }
 
-      await api.post('/campaigns/', formData);
+      const { data: createdCampaign } = await api.post('/campaigns/', formData);
       toast.success('کمپین با موفقیت منتشر شد!');
-      onCreated();
+      onCreated(createdCampaign);
       onClose();
     } catch (err) {
       const { fieldErrors, message } = extractDrfErrors(err, 'خطا در انتشار کمپین.');
@@ -368,6 +369,15 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
   const livePrice = cap > 0 && price > 0 ? Math.floor(price / cap) : 0;
   const discountPct = computeDiscountPercent(livePrice, retailNum);
   const savingsPerShare = discountPct ? retailNum - livePrice : 0;
+  const smartPreview = matchSmartProductImage(form.product_name, form.category);
+  const hasCustomImagePreview =
+    Boolean(imagePreviewUrl) ||
+    Boolean(
+      imageMode === 'link' &&
+        form.product_image_link.trim() &&
+        isValidHttpUrl(form.product_image_link) &&
+        !linkImgBroken
+    );
 
   return (
     <motion.div
@@ -800,6 +810,34 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
                     {errors.product_image_link}
                   </span>
                 )}
+              </div>
+            )}
+
+            {/* پیش‌نمایش هوشمند تصویر انتخاب‌شده بر اساس نام کالا */}
+            {!hasCustomImagePreview && (
+              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
+                <img
+                  src={smartPreview.image}
+                  alt={smartPreview.label}
+                  loading="lazy"
+                  className="w-14 h-14 rounded-xl object-cover border border-slate-200/80 dark:border-slate-700 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/70 text-[11px] font-extrabold">
+                      <Sparkles className="w-3 h-3" />
+                      تصویر هوشمند انتخاب‌شده
+                    </span>
+                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">
+                      {smartPreview.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    {form.product_name.trim()
+                      ? 'بر اساس عنوان کالا به‌صورت هوشمند انتخاب شد؛ اگر عکسی آپلود نکنید همین تصویر نمایش داده می‌شود.'
+                      : 'با نوشتن نام کالا (مثلاً نودل، قهوه یا دستمال)، تصویر مرتبط به‌صورت خودکار انتخاب می‌شود.'}
+                  </p>
+                </div>
               </div>
             )}
           </div>

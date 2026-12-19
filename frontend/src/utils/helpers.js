@@ -231,6 +231,160 @@ export const resolveMediaUrl = (rawUrl) => {
   return trimmed;
 };
 
+const SMART_PRODUCT_RULES = [
+  {
+    src: '/images/products/noodles.jpg',
+    label: 'نودل و ماکارونی',
+    keywords: [
+      'نودل', 'نودالیت', 'ماکارونی', 'پاستا', 'اسپاگتی', 'لازانیا', 'رشته', 'سوپ',
+      'noodle', 'ramen', 'pasta', 'spaghetti', 'macaroni',
+    ],
+  },
+  {
+    src: '/images/products/tea-herbal.jpg',
+    label: 'چای و دمنوش',
+    keywords: ['چای', 'دمنوش', 'تی بگ', 'تی‌بگ', 'زعفران', 'هل', 'آویشن', 'tea', 'herbal'],
+  },
+  {
+    src: '/images/products/coffee-tea.jpg',
+    label: 'قهوه و نسکافه',
+    keywords: [
+      'قهوه', 'نسکافه', 'اسپرسو', 'کافی', 'کاپوچینو', 'لاته', 'موکا', 'هات چاکلت', 'شکلات داغ',
+      'coffee', 'nescafe', 'espresso', 'cappuccino', 'latte', 'mocha',
+    ],
+  },
+  {
+    src: '/images/products/snacks.jpg',
+    label: 'تنقلات و میان‌وعده',
+    keywords: [
+      'چیپس', 'پفک', 'کرانچی', 'بیسکویت', 'بیسکوییت', 'شکلات', 'کیک', 'کلوچه', 'ویفر',
+      'پاستیل', 'تخمه', 'آجیل', 'پسته', 'بادام', 'لواشک', 'اسنک', 'کراکر', 'پاپ کورن', 'پاپ‌کورن',
+      'تنقلات', 'چوب شور', 'پرتزل', 'chip', 'snack', 'biscuit', 'cookie', 'chocolate', 'cake', 'wafer', 'nuts',
+    ],
+  },
+  {
+    src: '/images/products/dairy-breakfast.jpg',
+    label: 'لبنیات و صبحانه',
+    keywords: [
+      'شیر', 'ماست', 'پنیر', 'کره', 'خامه', 'تخم مرغ', 'تخم‌مرغ', 'دوغ', 'کشک', 'عسل', 'مربا',
+      'حلوا', 'صبحانه', 'لبنیات', 'milk', 'yogurt', 'cheese', 'butter', 'egg', 'honey', 'dairy', 'breakfast',
+    ],
+  },
+  {
+    src: '/images/products/drinks.jpg',
+    label: 'نوشیدنی و آبمیوه',
+    keywords: [
+      'آبمیوه', 'آب‌میوه', 'نوشابه', 'دلستر', 'ماءالشعیر', 'آب معدنی', 'انرژی زا', 'انرژی‌زا',
+      'شربت', 'آیس تی', 'رانی', 'ساندیس', 'نوشیدنی', 'juice', 'soda', 'cola', 'water', 'drink', 'beverage',
+    ],
+  },
+  {
+    src: '/images/products/canned-groceries.jpg',
+    label: 'خواربار و کنسرو',
+    keywords: [
+      'تن ماهی', 'ماهی', 'کنسرو', 'لوبیا', 'عدسی', 'خوراک', 'روغن', 'برنج', 'رب', 'گوجه',
+      'حبوبات', 'عدس', 'نخود', 'سویا', 'شکر', 'قند', 'نمک', 'ادویه', 'خرما', 'زیتون', 'سس',
+      'کچاپ', 'مایونز', 'خواربار', 'سوپرمارکت', 'tuna', 'canned', 'rice', 'oil', 'grocery', 'sugar', 'beans', 'sauce',
+    ],
+  },
+  {
+    src: '/images/products/tissue.jpg',
+    label: 'دستمال کاغذی و توالت',
+    keywords: [
+      'دستمال', 'توالت', 'حوله‌ای', 'حوله ای', 'کلینکس', 'کاغذی',
+      'tissue', 'napkin', 'toilet', 'paper towel',
+    ],
+  },
+  {
+    src: '/images/products/personal-care.jpg',
+    label: 'مراقبت شخصی و بهداشتی',
+    keywords: [
+      'شامپو', 'صابون', 'خمیردندان', 'خمیر دندان', 'مسواک', 'نخ دندان', 'دهانشویه', 'دهان‌شویه',
+      'ژل شستشو', 'مام', 'دئودورانت', 'بادی اسپلش', 'کرم', 'لوسیون', 'ضدآفتاب', 'ضد آفتاب',
+      'تیغ', 'ژیلت', 'بهداشتی', 'shampoo', 'soap', 'toothpaste', 'toothbrush', 'deodorant', 'lotion', 'skincare',
+    ],
+  },
+  {
+    src: '/images/products/detergent.jpg',
+    label: 'شوینده و نظافت',
+    keywords: [
+      'ظرفشویی', 'لباسشویی', 'پودر', 'تاید', 'مشکین', 'وایتکس', 'سفیدکننده', 'جرم گیر', 'جرم‌گیر',
+      'شیشه پاک', 'شیشه‌پاک', 'اسپری', 'اسکاچ', 'کیسه زباله', 'شوینده', 'نظافت', 'مایع',
+      'detergent', 'bleach', 'cleaner', 'dishwash', 'laundry', 'spray',
+    ],
+  },
+  {
+    src: '/images/products/stationery.jpg',
+    label: 'لوازم‌التحریر و مطالعه',
+    keywords: [
+      'دفتر', 'دفترچه', 'خودکار', 'روان نویس', 'روان‌نویس', 'مداد', 'اتود', 'پاک کن', 'پاک‌کن',
+      'تراش', 'ماژیک', 'هایلایتر', 'کاغذ', 'آچهار', 'a4', 'زونکن', 'پوشه', 'کلاسور', 'منگنه',
+      'چسب', 'خط کش', 'خط‌کش', 'جزوه', 'کتاب', 'تحریر', 'notebook', 'pen', 'pencil', 'paper',
+      'marker', 'highlighter', 'folder', 'stationery',
+    ],
+  },
+  {
+    src: '/images/products/dorm-essentials.jpg',
+    label: 'لوازم کاربردی خوابگاه',
+    keywords: [
+      'سه راهی', 'سه‌راهی', 'محافظ', 'لامپ', 'چراغ', 'کتری', 'چای ساز', 'فلاسک', 'ماگ', 'لیوان',
+      'قاشق', 'چنگال', 'بشقاب', 'قابلمه', 'ماهیتابه', 'چوب لباسی', 'رخت آویز', 'قفل', 'حوله',
+      'ملحفه', 'روبالشی', 'پتو', 'سبد', 'نظم دهنده', 'کابل', 'شارژر', 'پاوربانک',
+      'lamp', 'kettle', 'mug', 'extension', 'power', 'cable', 'charger', 'dorm', 'pillow',
+    ],
+  },
+];
+
+const CATEGORY_SMART_DEFAULTS = {
+  food: { src: '/images/products/canned-groceries.jpg', label: 'خوراکی و خواربار' },
+  cleaning: { src: '/images/products/detergent.jpg', label: 'شوینده و بهداشتی' },
+  stationery: { src: '/images/products/stationery.jpg', label: 'لوازم‌التحریر' },
+  other: { src: '/images/products/dorm-essentials.jpg', label: 'لوازم خوابگاه' },
+};
+
+const normalizePersianText = (text = '') =>
+  String(text)
+    .toLowerCase()
+    .replace(/ي/g, 'ی')
+    .replace(/ك/g, 'ک')
+    .replace(/\u200c/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export const matchSmartProductImage = (title = '', category = 'other') => {
+  const normalized = normalizePersianText(title);
+  if (normalized) {
+    for (const rule of SMART_PRODUCT_RULES) {
+      if (rule.keywords.some((kw) => normalized.includes(normalizePersianText(kw)))) {
+        return { src: rule.src, label: rule.label, matchedByKeyword: true };
+      }
+    }
+  }
+  const catFallback = CATEGORY_SMART_DEFAULTS[category] || CATEGORY_SMART_DEFAULTS.other;
+  return { src: catFallback.src, label: catFallback.label, matchedByKeyword: false };
+};
+
+export const getSmartFallbackImage = (campaignOrTitle, category = 'other') => {
+  if (campaignOrTitle && typeof campaignOrTitle === 'object') {
+    const title = campaignOrTitle.product_name || campaignOrTitle.title || '';
+    return matchSmartProductImage(title, campaignOrTitle.category).src;
+  }
+  return matchSmartProductImage(campaignOrTitle || '', category).src;
+};
+
+/**
+ * انتخاب هوشمند تصویر کالا:
+ * ۱) تصویر آپلودشده یا لینک اختصاصی معتبر کمپین
+ * ۲) تحلیل کلیدواژه‌های نام کالا (فارسی/انگلیسی) مستقل از دسته‌بندی
+ * ۳) تصویر پیش‌فرض هوشمند مرتبط با دسته‌بندی
+ */
+export const getSmartCampaignImage = (campaign) => {
+  if (!campaign) return CATEGORY_SMART_DEFAULTS.other.src;
+  const custom = resolveMediaUrl(campaign.image_url || campaign.product_image_link);
+  if (custom) return custom;
+  return getSmartFallbackImage(campaign);
+};
+
 export const WALLET_TX_META = {
   topup: {
     label: 'شارژ زرین‌پال',

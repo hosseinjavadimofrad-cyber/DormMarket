@@ -54,46 +54,46 @@ export default function FaqSection() {
       className="scroll-mt-24 pt-6 border-t border-slate-200/80 dark:border-slate-800/80 tracking-normal"
     >
       <div className="flex items-center gap-3 mb-5">
-        <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-2xs">
+        <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
           <HelpCircle className="w-5 h-5" />
         </div>
         <div>
           <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
             سوالات متداول دانشجویان
           </h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
             پاسخ شفاف به پرسش‌های رایج درباره امنیت مالی، حریم خصوصی و نحوه تحویل در خوابگاه
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
         {FAQ_ITEMS.map((item) => {
           const isOpen = openId === item.id;
           return (
             <div
               key={item.id}
-              className={`rounded-2xl bg-white dark:bg-slate-900 border transition-colors overflow-hidden ${
+              className={`rounded-2xl bg-white dark:bg-slate-900 border transition-all overflow-hidden ${
                 isOpen
-                  ? 'border-indigo-300 dark:border-indigo-700/80 shadow-xs'
-                  : 'border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                  ? 'border-indigo-400 dark:border-indigo-600 shadow-md shadow-indigo-500/8'
+                  : 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-800'
               }`}
             >
               <button
                 type="button"
                 onClick={() => setOpenId((prev) => (prev === item.id ? '' : item.id))}
                 aria-expanded={isOpen}
-                className="w-full px-4 py-3.5 text-right flex items-center justify-between gap-3 cursor-pointer"
+                className="w-full px-4 py-4 text-right flex items-center justify-between gap-3 cursor-pointer"
               >
-                <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                <span className="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
                   {item.question}
                 </span>
                 <motion.span
                   animate={{ rotate: isOpen ? 180 : 0 }}
                   transition={{ duration: 0.2 }}
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
                     isOpen
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -110,7 +110,7 @@ export default function FaqSection() {
                     transition={{ duration: 0.22, ease: 'easeInOut' }}
                     className="overflow-hidden"
                   >
-                    <p className="px-4 pb-4 pt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/80">
+                    <p className="px-4 pb-4 pt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800/80">
                       {item.answer}
                     </p>
                   </motion.div>

@@ -35,6 +35,8 @@ import {
   extractDrfErrors,
   getCampaignStatusMeta,
   getCategoryMeta,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   WALLET_TX_META,
 } from '../utils/helpers';
 import { AdminStatsSkeleton } from './Skeletons';
@@ -723,17 +725,34 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             key={camp.id}
                             className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                           >
-                            <td className="py-3.5 px-4 max-w-[260px]">
-                              <p className="font-bold text-slate-900 dark:text-white truncate">
-                                {camp.product_name}
-                              </p>
-                              <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-semibold">
-                                  {catMeta.shortLabel}
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatPersianDateTime(camp.created_at)}
-                                </span>
+                            <td className="py-3.5 px-4 max-w-[290px]">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <img
+                                  src={getSmartCampaignImage(camp)}
+                                  alt={camp.product_name}
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    const fb = getSmartFallbackImage(camp);
+                                    if (!e.currentTarget.dataset.fb) {
+                                      e.currentTarget.dataset.fb = '1';
+                                      e.currentTarget.src = fb;
+                                    }
+                                  }}
+                                  className="w-11 h-11 rounded-xl object-cover border border-slate-200/80 dark:border-slate-700/80 shrink-0"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-bold text-slate-900 dark:text-white truncate">
+                                    {camp.product_name}
+                                  </p>
+                                  <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-semibold">
+                                      {catMeta.shortLabel}
+                                    </span>
+                                    <span className="tabular-nums">
+                                      {formatPersianDateTime(camp.created_at)}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
                             </td>
 
@@ -877,14 +896,29 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       key={camp.id}
                       className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                            {camp.product_name}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            {catMeta.label} • سرگروه: {camp.leader_name}
-                          </p>
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={getSmartCampaignImage(camp)}
+                            alt={camp.product_name}
+                            loading="lazy"
+                            onError={(e) => {
+                              const fb = getSmartFallbackImage(camp);
+                              if (!e.currentTarget.dataset.fb) {
+                                e.currentTarget.dataset.fb = '1';
+                                e.currentTarget.src = fb;
+                              }
+                            }}
+                            className="w-11 h-11 rounded-xl object-cover border border-slate-200/80 dark:border-slate-700/80 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                              {camp.product_name}
+                            </h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                              {catMeta.label} • سرگروه: {camp.leader_name}
+                            </p>
+                          </div>
                         </div>
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 ${statusMeta.softClass}`}

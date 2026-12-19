@@ -18,11 +18,11 @@ import {
 import {
   formatPrice,
   getCampaignStatusMeta,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   getCategoryMeta,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -38,9 +38,9 @@ export default function QuickViewModal({
   onToggleCompare,
   onToggleBookmark,
 }) {
-  const customImage = resolveMediaUrl(campaign?.image_url || campaign?.product_image_link);
-  const defaultCategoryImage = getCategoryDefaultImage(campaign?.category);
-  const [imgFallback, setImgFallback] = useState(customImage ? 0 : 1);
+  const primaryImage = getSmartCampaignImage(campaign);
+  const smartFallback = getSmartFallbackImage(campaign);
+  const [imgFallback, setImgFallback] = useState(0);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -52,7 +52,7 @@ export default function QuickViewModal({
 
   if (!campaign) return null;
 
-  const activeImageSrc = imgFallback === 0 && customImage ? customImage : defaultCategoryImage;
+  const activeImageSrc = imgFallback === 0 ? primaryImage : smartFallback;
   const catMeta = getCategoryMeta(campaign.category);
   const status = campaign.status === 'active' ? 'open' : campaign.status;
   const statusMeta = getCampaignStatusMeta(status);

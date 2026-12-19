@@ -7,18 +7,18 @@ import {
   Phone,
   Lock,
   ShoppingBag,
-  Sparkles,
   LogIn,
   UserPlus,
   ShieldCheck,
   TrendingDown,
-  MessageCircle,
+  PackageCheck,
   Eye,
   EyeOff,
   Sun,
   Moon,
   Check,
   ArrowLeft,
+  Loader2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -40,6 +40,12 @@ const DORM_PRESETS = [
   'خوابگاه مرکزی',
 ];
 
+const ESCROW_FLOW_PILLS = [
+  { step: '۱', title: 'انتخاب یا ساخت باکس', sub: 'مقایسه قیمت عمده' },
+  { step: '۲', title: 'قفل امانی زرین‌پال', sub: 'تضمین ۱۰۰٪ سرمایه' },
+  { step: '۳', title: 'تحویل و تسویه آنی', sub: 'صرفه‌جویی تا ۴۰٪' },
+];
+
 const evaluatePasswordStrength = (password = '') => {
   if (!password) {
     return {
@@ -56,7 +62,9 @@ const evaluatePasswordStrength = (password = '') => {
   const hasLetter = /[a-zA-Z\u0600-\u06FF]/.test(password);
   const hasDigit = /\d/.test(password);
   const hasLetterAndDigit = hasLetter && hasDigit;
-  const hasStrongExtra = password.length >= 10 && (/[A-Z]/.test(password) || /[^a-zA-Z0-9\u0600-\u06FF]/.test(password));
+  const hasStrongExtra =
+    password.length >= 10 &&
+    (/[A-Z]/.test(password) || /[^a-zA-Z0-9\u0600-\u06FF]/.test(password));
 
   let score = 1;
   if (hasMinLength && (hasLetter || hasDigit)) score = 2;
@@ -70,12 +78,7 @@ const evaluatePasswordStrength = (password = '') => {
     4: { label: 'قوی و ایمن', textClass: 'text-emerald-600 dark:text-emerald-400', barClass: 'bg-emerald-500' },
   };
 
-  return {
-    score,
-    ...levels[score],
-    hasMinLength,
-    hasLetterAndDigit,
-  };
+  return { score, ...levels[score], hasMinLength, hasLetterAndDigit };
 };
 
 export default function AuthPage({ darkMode, setDarkMode }) {
@@ -83,7 +86,6 @@ export default function AuthPage({ darkMode, setDarkMode }) {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     first_name: '',
@@ -190,7 +192,10 @@ export default function AuthPage({ darkMode, setDarkMode }) {
 
       if (!String(form.room_number || '').trim()) {
         newErrors.room_number = 'وارد کردن شماره اتاق الزامی است.';
-      } else if (!isPureDigitsInput(form.room_number, { allowCommas: false }) || Number(parseNumericInput(form.room_number)) <= 0) {
+      } else if (
+        !isPureDigitsInput(form.room_number, { allowCommas: false }) ||
+        Number(parseNumericInput(form.room_number)) <= 0
+      ) {
         newErrors.room_number = 'شماره اتاق فقط باید شامل عدد معتبر باشد.';
       }
 
@@ -252,146 +257,125 @@ export default function AuthPage({ darkMode, setDarkMode }) {
     }
   };
 
-  const inputStyle = (hasError, ringColor = 'focus:ring-indigo-500/30 focus:border-indigo-500') =>
-    `w-full py-3 rounded-xl border text-sm tracking-normal focus:bg-white dark:focus:bg-slate-800 focus:ring-4 outline-none transition-all placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 ${
+  const inputClass = (hasError) =>
+    `w-full h-12 rounded-xl border text-sm font-semibold tracking-normal outline-none transition-all placeholder-slate-400 dark:placeholder-slate-500 text-slate-900 dark:text-slate-100 ${
       hasError
-        ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/25 focus:ring-rose-500/20'
-        : `bg-slate-50/90 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 ${ringColor}`
+        ? 'border-rose-400 bg-rose-50/70 dark:bg-rose-950/25 focus:ring-4 focus:ring-rose-500/20'
+        : 'bg-slate-50/80 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15'
     }`;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-50/50 dark:from-slate-950 dark:via-[#0d1229] dark:to-slate-950 p-4 sm:p-6 relative overflow-hidden font-sans tracking-normal">
-      {/* هاله‌های نوری متحرک */}
-      <motion.div
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans tracking-normal">
+      {/* مش‌گرادینت نرم و مدرن پس‌زمینه */}
+      <div
         aria-hidden="true"
-        animate={{ scale: [1, 1.08, 1], opacity: [0.3, 0.45, 0.3] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute top-[-15%] left-[-8%] w-[500px] h-[500px] rounded-full bg-indigo-500/20 dark:bg-indigo-600/20 blur-[120px] pointer-events-none"
-      />
-      <motion.div
-        aria-hidden="true"
-        animate={{ scale: [1.05, 0.95, 1.05], opacity: [0.25, 0.4, 0.25] }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute bottom-[-12%] right-[-8%] w-[540px] h-[540px] rounded-full bg-fuchsia-500/15 dark:bg-violet-600/20 blur-[120px] pointer-events-none"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.16),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(139,92,246,0.14),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(99,102,241,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(16,185,129,0.14),transparent_55%)]"
       />
 
-      {/* دکمه شکیل تغییر تم Dark/Light در گوشه صفحه */}
+      {/* دکمه ظریف تغییر تم در گوشه صفحه */}
       {typeof setDarkMode === 'function' && (
-        <motion.button
+        <button
           type="button"
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.95 }}
           onClick={() => setDarkMode(!darkMode)}
           title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-          className="fixed top-4 left-4 z-30 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-amber-300 shadow-lg text-xs font-bold cursor-pointer transition-colors"
+          aria-label="تغییر تم نمایش"
+          className="btn-secondary fixed top-4 left-4 z-30 px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm backdrop-blur-md"
         >
-          {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+          {darkMode ? (
+            <Sun className="w-4 h-4 text-amber-400" />
+          ) : (
+            <Moon className="w-4 h-4 text-indigo-600" />
+          )}
           <span className="hidden sm:inline">{darkMode ? 'حالت روشن' : 'حالت تاریک'}</span>
-        </motion.button>
+        </button>
       )}
 
+      {/* کارت مرکزی دو‌ستونه لوکس و متعادل */}
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="w-full max-w-5xl z-10 grid lg:grid-cols-12 rounded-3xl bg-white dark:bg-slate-900 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 border border-slate-200/80 dark:border-slate-800 overflow-hidden"
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="relative z-10 w-full max-w-5xl grid lg:grid-cols-12 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-2xl shadow-indigo-950/10 dark:shadow-black/50 overflow-hidden"
       >
-        {/* ستون بصری زنده و پویا (دسکتاپ) */}
-        <div className="hidden lg:flex lg:col-span-6 relative flex-col justify-between p-9 text-white overflow-hidden bg-gradient-to-br from-[#0e173a] via-[#221d6b] to-[#3c1b70]">
-          {!heroImgFailed && (
-            <img
-              src="/images/auth-dorm.jpg"
-              alt="فضای دانشجویی DormMarket"
-              loading="lazy"
-              onError={() => setHeroImgFailed(true)}
-              className="absolute inset-0 w-full h-full object-cover opacity-40 scale-105"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090f28]/95 via-[#181952]/75 to-[#291a63]/65" />
-
-          {/* نورپردازی داخلی ستون بصری */}
-          <motion.div
+        {/* ستون معرفی (راست — خلوت، شیک و مدرن) */}
+        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-9 text-white overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-violet-950">
+          <div
             aria-hidden="true"
-            animate={{ y: [0, -12, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute -top-12 -left-12 w-48 h-48 rounded-full bg-amber-400/20 blur-3xl"
+            className="pointer-events-none absolute -top-20 -left-20 w-64 h-64 rounded-full bg-indigo-500/25 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -right-12 w-72 h-72 rounded-full bg-emerald-400/15 blur-3xl"
           />
 
-          {/* لوگو و برند */}
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 border border-white/25 flex items-center justify-center shadow-lg shadow-indigo-950/40">
-                <ShoppingBag className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-black tracking-normal">DormMarket</h1>
-                <p className="text-xs text-indigo-200 font-medium">پلتفرم خرید گروهی خوابگاهی</p>
-              </div>
+          {/* لوگو */}
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 border border-white/20 flex items-center justify-center shadow-lg shadow-indigo-950/40">
+              <ShoppingBag className="w-6 h-6 text-white" />
             </div>
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[11px] font-bold text-amber-200">
-              <Sparkles className="w-3 h-3 text-amber-300" />
-              نسخه دانشجویی
-            </span>
+            <div>
+              <p className="text-xl font-black leading-tight">DormMarket</p>
+              <p className="text-xs text-indigo-200 font-semibold mt-0.5">خرید گروهی خوابگاه</p>
+            </div>
           </div>
 
-          {/* تیتر + کارت‌های شیشه‌ای شناور */}
-          <div className="relative z-10 space-y-5 my-6">
-            <h2 className="text-3xl font-black leading-snug tracking-normal">
+          {/* تیتر کوتاه + یک کارت شیشه‌ای گرافیکی چرخه امانی و صرفه‌جویی */}
+          <div className="relative z-10 space-y-6 my-8">
+            <h1 className="text-3xl font-extrabold leading-snug">
               خرید عمده خوابگاهی،{' '}
-              <span className="bg-gradient-to-l from-amber-300 via-yellow-200 to-cyan-200 bg-clip-text text-transparent">
-                تا ۴۰٪ ارزان‌تر از بازار!
+              <span className="bg-gradient-to-l from-amber-300 via-yellow-200 to-emerald-200 bg-clip-text text-transparent">
+                ساده و تا ۴۰٪ ارزان‌تر
               </span>
-            </h2>
-            <p className="text-sm text-indigo-100/90 leading-relaxed">
-              کارتن‌های خوراکی، شوینده و لوازم‌التحریر را با هم‌خوابگاهی‌ها شریک شو؛ با کیف پول امانی و تسویه پس از تایید تحویل.
-            </p>
+            </h1>
 
-            {/* دو کارت شیشه‌ای شناور متحرک */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <motion.div
-                animate={{ y: [0, -5, 0] }}
-                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="p-3.5 rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 shadow-lg space-y-1.5"
-              >
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center">
-                  <TrendingDown className="w-4.5 h-4.5" />
+            {/* کارت شیشه‌ای واحد (Glass Card) */}
+            <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-5 space-y-4 shadow-xl shadow-slate-950/25">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/12">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-400/20 border border-emerald-300/35 text-emerald-300 flex items-center justify-center">
+                    <ShieldCheck className="w-4.5 h-4.5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-extrabold text-white">چرخه امن امانی</p>
+                    <p className="text-xs text-indigo-200">ضمانت بازگشت خودکار وجه</p>
+                  </div>
                 </div>
-                <p className="text-xs font-black text-white">تا ۴۰٪ صرفه‌جویی</p>
-                <p className="text-[11px] text-indigo-100/80 leading-snug">
-                  مقایسه مستقیم با قیمت تک‌فروشی بازار
-                </p>
-              </motion.div>
+                <ZarinpalLogo className="w-8 h-8 rounded-xl ring-1 ring-amber-300/50 shrink-0" />
+              </div>
 
-              <motion.div
-                animate={{ y: [0, 5, 0] }}
-                transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="p-3.5 rounded-2xl bg-white/12 backdrop-blur-md border border-amber-300/30 shadow-lg space-y-1.5"
-              >
-                <ZarinpalLogo className="w-8 h-8 rounded-xl ring-1 ring-amber-300/60" />
-                <p className="text-xs font-black text-amber-300">پرداخت امن زرین‌پال</p>
-                <p className="text-[11px] text-indigo-100/80 leading-snug">
-                  کیف پول امانی با بازگشت خودکار وجه
-                </p>
-              </motion.div>
-            </div>
+              <div className="space-y-3">
+                {ESCROW_FLOW_PILLS.map((item) => (
+                  <div key={item.step} className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-lg bg-white/15 border border-white/20 text-xs font-black flex items-center justify-center shrink-0 tabular-nums">
+                      {item.step}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white leading-tight">{item.title}</p>
+                      <p className="text-xs text-indigo-200/85 mt-0.5">{item.sub}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
 
-            {/* ویژگی‌های اطمینان */}
-            <div className="flex items-center gap-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 text-xs font-bold">
-              <MessageCircle className="w-4.5 h-4.5 text-sky-300 shrink-0" />
-              <span>چت اختصاصی اعضای هر باکس + حفظ حریم خصوصی شماره تماس</span>
+              <div className="pt-3 border-t border-white/12 flex items-center justify-between text-xs font-bold">
+                <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                  <TrendingDown className="w-4 h-4" />
+                  میانگین صرفه‌جویی دانشجویی
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 font-black tabular-nums">
+                  تا ۴۰٪
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* نوار لوگوهای فروشگاه‌های مرجع */}
-          <div className="relative z-10 pt-4 border-t border-white/15 space-y-2">
-            <p className="text-[11px] font-bold text-indigo-200/85">
-              پشتیبانی از اتصال و مقایسه قیمت با فروشگاه‌های معتبر:
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
+          {/* لوگوی تمیز ۴ فروشگاه مرجع در پایین */}
+          <div className="relative z-10 pt-4 border-t border-white/12">
+            <div className="grid grid-cols-2 gap-2">
               {STORE_BRAND_LIST.map((store) => (
                 <span
                   key={store.id}
-                  className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-white/12 border border-white/18 text-[11px] font-bold text-white backdrop-blur-sm"
+                  className="inline-flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white"
                 >
                   <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                   {store.name}
@@ -401,348 +385,361 @@ export default function AuthPage({ darkMode, setDarkMode }) {
           </div>
         </div>
 
-        {/* ستون فرم ورود و ثبت‌نام */}
-        <div className="lg:col-span-6 p-6 sm:p-9 flex flex-col justify-center">
+        {/* ستون فرم ورود و ثبت‌نام (چپ) */}
+        <div className="lg:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
           {/* هدر موبایل */}
-          <div className="flex flex-col items-center mb-6 lg:hidden">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 mb-3">
-              <ShoppingBag className="w-7 h-7" />
+          <div className="flex items-center justify-center gap-3 mb-6 lg:hidden">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+              <ShoppingBag className="w-5.5 h-5.5" />
             </div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-normal">DormMarket</h1>
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              خرید عمده خوابگاهی، تا ۴۰٪ ارزان‌تر
-            </p>
+            <div>
+              <p className="text-xl font-black text-slate-900 dark:text-white leading-tight">DormMarket</p>
+              <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">خرید گروهی خوابگاه</p>
+            </div>
           </div>
 
-          <div className="hidden lg:block mb-5">
+          {/* تیتر حالت فعال */}
+          <div className="mb-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={isLogin ? 'hdr-login' : 'hdr-reg'}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: 0.16 }}
               >
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-normal">
-                  {isLogin ? 'خوش برگشتی! 👋' : 'ساخت حساب دانشجویی'}
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                  {isLogin ? 'ورود به حساب کاربری' : 'ساخت حساب دانشجویی'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
                   {isLogin
-                    ? 'با شماره موبایل و رمز عبورت وارد ویترین باکس‌های خوابگاه شو.'
-                    : 'فقط چند ثانیه تا شروع خرید گروهی و صرفه‌جویی در خوابگاه فاصله داری.'}
+                    ? 'شماره موبایل و رمز عبور خود را برای ورود به ویترین وارد کنید.'
+                    : 'اطلاعات دانشجویی خود را وارد کنید تا در باکس‌های خوابگاه شریک شوید.'}
                 </p>
               </motion.div>
             </AnimatePresence>
           </div>
 
-          {/* تب‌های ورود / ثبت‌نام با نشانگر متحرک */}
-          <div className="relative grid grid-cols-2 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-2xl mb-6 border border-slate-200/70 dark:border-slate-700/70">
+          {/* سوییچر کپسولی انیمیشنی با layoutId */}
+          <div className="relative grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 mb-6">
             <button
               type="button"
               onClick={() => switchMode(true)}
-              className={`relative z-10 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+              className={`relative z-10 h-11 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 isLogin
-                  ? 'text-indigo-700 dark:text-indigo-200'
+                  ? 'text-indigo-700 dark:text-white'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               {isLogin && (
                 <motion.span
-                  layoutId="authModePill"
+                  layoutId="authTabPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-indigo-100 dark:border-indigo-900/60"
+                  className="absolute inset-0 rounded-xl bg-white dark:bg-indigo-600 shadow-sm border border-slate-200/70 dark:border-indigo-500 -z-10"
                 />
               )}
               <LogIn className="w-4 h-4" />
-              ورود به حساب
+              <span>ورود به حساب</span>
             </button>
 
             <button
               type="button"
               onClick={() => switchMode(false)}
-              className={`relative z-10 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+              className={`relative z-10 h-11 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 !isLogin
-                  ? 'text-indigo-700 dark:text-indigo-200'
+                  ? 'text-indigo-700 dark:text-white'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
               {!isLogin && (
                 <motion.span
-                  layoutId="authModePill"
+                  layoutId="authTabPill"
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 -z-10 rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-indigo-100 dark:border-indigo-900/60"
+                  className="absolute inset-0 rounded-xl bg-white dark:bg-indigo-600 shadow-sm border border-slate-200/70 dark:border-indigo-500 -z-10"
                 />
               )}
               <UserPlus className="w-4 h-4" />
-              ثبت‌نام جدید
+              <span>ساخت حساب جدید</span>
             </button>
           </div>
 
-          {/* فرم با انیمیشن Slide/Fade بین ورود و ثبت‌نام */}
-          <AnimatePresence mode="wait">
-            <motion.form
-              key={isLogin ? 'login-form' : 'register-form'}
-              initial={{ opacity: 0, x: isLogin ? 14 : -14 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: isLogin ? -14 : 14 }}
-              transition={{ duration: 0.22, ease: 'easeOut' }}
-              onSubmit={handleSubmit}
-              className="space-y-3.5"
-              noValidate
-            >
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <AnimatePresence initial={false}>
               {!isLogin && (
-                <>
+                <motion.div
+                  key="register-extra"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.22 }}
+                  className="space-y-4 overflow-hidden"
+                >
                   {/* نام و نام خانوادگی */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
+                      <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        نام
+                      </label>
                       <div className="relative">
-                        <User className="w-4 h-4 text-indigo-500 absolute right-3.5 top-3.5" />
+                        <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
                         <input
                           name="first_name"
                           value={form.first_name}
                           onChange={handleChange}
-                          placeholder="نام"
-                          className={`${inputStyle(errors.first_name)} pr-10 pl-4`}
+                          placeholder="مثلاً: علی"
+                          className={`${inputClass(errors.first_name)} pr-10 pl-3.5`}
                         />
                       </div>
                       {errors.first_name && (
-                        <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">{errors.first_name}</p>
+                        <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                          {errors.first_name}
+                        </p>
                       )}
                     </div>
+
                     <div>
-                      <input
-                        name="last_name"
-                        value={form.last_name}
-                        onChange={handleChange}
-                        placeholder="نام خانوادگی"
-                        className={`${inputStyle(errors.last_name)} px-4`}
-                      />
+                      <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        نام خانوادگی
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
+                        <input
+                          name="last_name"
+                          value={form.last_name}
+                          onChange={handleChange}
+                          placeholder="مثلاً: رضایی"
+                          className={`${inputClass(errors.last_name)} pr-10 pl-3.5`}
+                        />
+                      </div>
                       {errors.last_name && (
-                        <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">{errors.last_name}</p>
+                        <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                          {errors.last_name}
+                        </p>
                       )}
                     </div>
                   </div>
 
-                  {/* نام خوابگاه + انتخاب سریع خوابگاه‌های رایج + شماره اتاق */}
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                      <div className="sm:col-span-7">
-                        <div className="relative">
-                          <Building2 className="w-4 h-4 text-violet-500 absolute right-3.5 top-3.5" />
-                          <input
-                            name="dormitory_name"
-                            value={form.dormitory_name}
-                            onChange={handleChange}
-                            placeholder="نام خوابگاه"
-                            className={`${inputStyle(
-                              errors.dormitory_name,
-                              'focus:ring-violet-500/25 focus:border-violet-500'
-                            )} pr-10 pl-4`}
-                          />
-                        </div>
-                        {errors.dormitory_name && (
-                          <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">
-                            {errors.dormitory_name}
-                          </p>
-                        )}
+                  {/* نام خوابگاه + شماره اتاق */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        نام خوابگاه
+                      </label>
+                      <div className="relative">
+                        <Building2 className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
+                        <input
+                          name="dormitory_name"
+                          value={form.dormitory_name}
+                          onChange={handleChange}
+                          placeholder="مثلاً: خوابگاه شهید بهشتی"
+                          className={`${inputClass(errors.dormitory_name)} pr-10 pl-3.5`}
+                        />
                       </div>
-
-                      <div className="sm:col-span-5">
-                        <div className="relative">
-                          <DoorClosed className="w-4 h-4 text-sky-500 absolute right-3.5 top-3.5" />
-                          <input
-                            dir="ltr"
-                            inputMode="numeric"
-                            name="room_number"
-                            value={form.room_number}
-                            onChange={handleRoomChange}
-                            placeholder="شماره اتاق"
-                            className={`${inputStyle(
-                              errors.room_number,
-                              'focus:ring-sky-500/25 focus:border-sky-500'
-                            )} pr-10 pl-4 text-right tabular-nums`}
-                          />
-                        </div>
-                        {errors.room_number && (
-                          <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">{errors.room_number}</p>
-                        )}
-                      </div>
+                      {errors.dormitory_name && (
+                        <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                          {errors.dormitory_name}
+                        </p>
+                      )}
                     </div>
 
-                    {/* دکمه‌های انتخاب سریع خوابگاه‌های رایج */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
-                        انتخاب سریع:
-                      </span>
-                      {DORM_PRESETS.map((dorm) => {
-                        const isPicked = form.dormitory_name === dorm;
-                        return (
-                          <button
-                            key={dorm}
-                            type="button"
-                            onClick={() => handleSelectDormPreset(dorm)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
-                              isPicked
-                                ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
-                                : 'bg-violet-50/70 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300 border-violet-200/70 dark:border-violet-900/60 hover:bg-violet-100 dark:hover:bg-violet-950/60'
-                            }`}
-                          >
-                            {dorm.replace('خوابگاه ', '')}
-                          </button>
-                        );
-                      })}
+                    <div>
+                      <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                        شماره اتاق
+                      </label>
+                      <div className="relative">
+                        <DoorClosed className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
+                        <input
+                          dir="ltr"
+                          inputMode="numeric"
+                          name="room_number"
+                          value={form.room_number}
+                          onChange={handleRoomChange}
+                          placeholder="204"
+                          className={`${inputClass(errors.room_number)} pr-10 pl-3 text-left tabular-nums`}
+                        />
+                      </div>
+                      {errors.room_number && (
+                        <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                          {errors.room_number}
+                        </p>
+                      )}
                     </div>
                   </div>
-                </>
+
+                  {/* انتخاب سریع خوابگاه‌های رایج */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {DORM_PRESETS.map((dorm) => {
+                      const active = form.dormitory_name === dorm;
+                      return (
+                        <button
+                          key={dorm}
+                          type="button"
+                          onClick={() => handleSelectDormPreset(dorm)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-indigo-600 text-white border-indigo-600'
+                              : 'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                          }`}
+                        >
+                          {dorm}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* شماره موبایل */}
+            <div>
+              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                شماره موبایل
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  name="phone_number"
+                  value={form.phone_number}
+                  onChange={handlePhoneChange}
+                  placeholder="09123456789"
+                  autoComplete="tel"
+                  className={`${inputClass(errors.phone_number)} pr-10 pl-4 text-left tabular-nums`}
+                />
+              </div>
+              {errors.phone_number && (
+                <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                  {errors.phone_number}
+                </p>
+              )}
+            </div>
+
+            {/* رمز عبور */}
+            <div>
+              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                رمز عبور
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="••••••••"
+                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  className={`${inputClass(errors.password)} pr-10 pl-11 text-left`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute left-3 top-3.5 p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                  {errors.password}
+                </p>
               )}
 
-              {/* شماره موبایل */}
-              <div>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-emerald-500 absolute right-3.5 top-3.5" />
-                  <input
-                    dir="ltr"
-                    type="tel"
-                    inputMode="numeric"
-                    name="phone_number"
-                    value={form.phone_number}
-                    onChange={handlePhoneChange}
-                    placeholder="09123456789"
-                    className={`${inputStyle(
-                      errors.phone_number,
-                      'focus:ring-emerald-500/25 focus:border-emerald-500'
-                    )} pr-10 pl-4 text-left font-medium tabular-nums`}
-                  />
+              {/* نوار رنگی سنجش قدرت رمز در ثبت‌نام */}
+              {!isLogin && form.password && (
+                <div className="mt-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-500 dark:text-slate-400">قدرت رمز عبور:</span>
+                    <span className={passwordStrength.textClass}>{passwordStrength.label}</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {[1, 2, 3, 4].map((lvl) => (
+                      <div
+                        key={lvl}
+                        className={`h-1.5 rounded-full transition-colors ${
+                          passwordStrength.score >= lvl
+                            ? passwordStrength.barClass
+                            : 'bg-slate-200 dark:bg-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                    <span
+                      className={`inline-flex items-center gap-1 ${
+                        passwordStrength.hasMinLength ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      حداقل ۸ کاراکتر
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 ${
+                        passwordStrength.hasLetterAndDigit ? 'text-emerald-600 dark:text-emerald-400 font-bold' : ''
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      ترکیب حروف و عدد
+                    </span>
+                  </div>
                 </div>
-                {errors.phone_number && (
-                  <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">{errors.phone_number}</p>
-                )}
-              </div>
+              )}
+            </div>
 
-              {/* رمز عبور + نوار زنده سنجش قدرت رمز در حالت ثبت‌نام */}
+            {/* تکرار رمز عبور (فقط در ثبت‌نام) */}
+            {!isLogin && (
               <div>
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                  تکرار رمز عبور
+                </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-amber-500 absolute right-3.5 top-3.5" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute right-3.5 top-4" />
                   <input
-                    dir="ltr"
                     type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    value={form.password}
+                    dir="ltr"
+                    name="password_confirm"
+                    value={form.password_confirm}
                     onChange={handleChange}
-                    placeholder={isLogin ? 'رمز عبور' : 'رمز عبور (حداقل ۸ کاراکتر، حروف و عدد)'}
-                    className={`${inputStyle(errors.password)} pr-10 pl-10 text-left`}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                    className={`${inputClass(errors.password_confirm)} pr-10 pl-4 text-left`}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    className="absolute left-3 top-3 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
                 </div>
-
-                {/* نوار زنده و رنگی سنجش قدرت رمز عبور */}
-                {!isLogin && form.password.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-2"
-                  >
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-semibold text-slate-500 dark:text-slate-400">
-                        قدرت رمز عبور:
-                      </span>
-                      <span className={`font-black ${passwordStrength.textClass}`}>
-                        {passwordStrength.label}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {[1, 2, 3, 4].map((step) => (
-                        <div
-                          key={step}
-                          className={`h-1.5 rounded-full transition-all duration-300 ${
-                            passwordStrength.score >= step
-                              ? passwordStrength.barClass
-                              : 'bg-slate-200 dark:bg-slate-700'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold">
-                      <span
-                        className={`inline-flex items-center gap-1 ${
-                          passwordStrength.hasMinLength
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-400'
-                        }`}
-                      >
-                        <Check className="w-3 h-3" />
-                        حداقل ۸ کاراکتر
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 ${
-                          passwordStrength.hasLetterAndDigit
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-slate-400'
-                        }`}
-                      >
-                        <Check className="w-3 h-3" />
-                        ترکیب حروف و عدد
-                      </span>
-                    </div>
-                  </motion.div>
-                )}
-
-                {errors.password && (
-                  <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1 leading-relaxed">
-                    {errors.password}
+                {errors.password_confirm && (
+                  <p className="text-xs text-rose-600 dark:text-rose-400 font-bold mt-1">
+                    {errors.password_confirm}
                   </p>
                 )}
               </div>
+            )}
 
-              {/* تکرار رمز عبور */}
-              {!isLogin && (
-                <div>
-                  <div className="relative">
-                    <ShieldCheck className="w-4 h-4 text-indigo-500 absolute right-3.5 top-3.5" />
-                    <input
-                      dir="ltr"
-                      type={showPassword ? 'text' : 'password'}
-                      name="password_confirm"
-                      value={form.password_confirm}
-                      onChange={handleChange}
-                      placeholder="تکرار رمز عبور"
-                      className={`${inputStyle(errors.password_confirm)} pr-10 pl-4 text-left`}
-                    />
-                  </div>
-                  {errors.password_confirm && (
-                    <p className="text-[11px] text-rose-500 font-semibold mt-1 pr-1">
-                      {errors.password_confirm}
-                    </p>
-                  )}
-                </div>
+            {/* دکمه اصلی ارسال گرادینت پرانرژی */}
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-brand w-full h-12 rounded-xl text-sm sm:text-base font-extrabold mt-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>{isLogin ? 'در حال ورود...' : 'در حال ساخت حساب...'}</span>
+                </>
+              ) : (
+                <>
+                  <span>{isLogin ? 'ورود به DormMarket' : 'تکمیل ثبت‌نام و ورود'}</span>
+                  <ArrowLeft className="w-4.5 h-4.5" />
+                </>
               )}
+            </button>
 
-              <motion.button
-                type="submit"
-                disabled={loading}
-                whileHover={!loading ? { scale: 1.015 } : undefined}
-                whileTap={!loading ? { scale: 0.98 } : undefined}
-                className="w-full py-3.5 mt-3 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 disabled:opacity-60 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/25 transition-all cursor-pointer flex justify-center items-center gap-2"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <span>{isLogin ? 'ورود به پلتفرم DormMarket' : 'ساخت حساب و شروع خرید گروهی'}</span>
-                    <ArrowLeft className="w-4 h-4" />
-                  </>
-                )}
-              </motion.button>
-            </motion.form>
-          </AnimatePresence>
+            <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-semibold">
+              <PackageCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+              <span>حفظ حریم خصوصی شماره تماس و پرداخت ۱۰۰٪ امانی زرین‌پال</span>
+            </div>
+          </form>
         </div>
       </motion.div>
     </div>

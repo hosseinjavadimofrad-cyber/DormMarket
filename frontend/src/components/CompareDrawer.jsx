@@ -16,10 +16,10 @@ import {
 import {
   formatPrice,
   getCampaignStatusMeta,
-  getCategoryDefaultImage,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
   parseStoreLinkMeta,
   computeDiscountPercent,
-  resolveMediaUrl,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
 import { StoreLogo } from './BrandLogos';
@@ -106,9 +106,7 @@ export default function CompareDrawer({
 
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
                   {items.map((camp) => {
-                    const thumb =
-                      resolveMediaUrl(camp.image_url || camp.product_image_link) ||
-                      getCategoryDefaultImage(camp.category);
+                    const thumb = getSmartCampaignImage(camp);
                     return (
                       <div
                         key={`dock-${camp.id}`}
@@ -118,7 +116,7 @@ export default function CompareDrawer({
                           src={thumb}
                           alt={camp.product_name}
                           onError={(e) => {
-                            e.currentTarget.src = getCategoryDefaultImage(camp.category);
+                            e.currentTarget.src = getSmartFallbackImage(camp);
                           }}
                           className="w-6 h-6 rounded-lg object-cover shrink-0"
                         />
@@ -239,9 +237,7 @@ export default function CompareDrawer({
                           معیار مقایسه
                         </th>
                         {enriched.mapped.map(({ camp, statusMeta }) => {
-                          const thumb =
-                            resolveMediaUrl(camp.image_url || camp.product_image_link) ||
-                            getCategoryDefaultImage(camp.category);
+                          const thumb = getSmartCampaignImage(camp);
                           return (
                             <th
                               key={`col-${camp.id}`}
@@ -253,7 +249,7 @@ export default function CompareDrawer({
                                     src={thumb}
                                     alt={camp.product_name}
                                     onError={(e) => {
-                                      e.currentTarget.src = getCategoryDefaultImage(camp.category);
+                                      e.currentTarget.src = getSmartFallbackImage(camp);
                                     }}
                                     className="w-full h-full object-cover"
                                   />

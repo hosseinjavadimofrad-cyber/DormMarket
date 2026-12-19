@@ -44,7 +44,7 @@ const NEWSLETTER_STORAGE_KEY = 'dm_hot_deals_newsletter';
 const SUPPORT_EMAIL = 'support@dormmarket.ir';
 
 const CARD_CLASS =
-  'h-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm';
+  'h-full bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border border-slate-200/80 dark:border-slate-800 hover:border-indigo-200/80 dark:hover:border-indigo-900/70 rounded-2xl p-5 shadow-sm transition-colors';
 
 const TRUST_STRIP = [
   {
@@ -52,7 +52,7 @@ const TRUST_STRIP = [
     title: 'پرداخت ۱۰۰٪ امانی (Escrow)',
     desc: 'تسویه با سرگروه فقط پس از تایید تحویل',
     icon: ShieldCheck,
-    iconWrap: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/70',
+    iconWrap: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white border-transparent shadow-sm shadow-emerald-500/25',
     hover: 'hover:border-emerald-300 dark:hover:border-emerald-800',
   },
   {
@@ -60,7 +60,7 @@ const TRUST_STRIP = [
     title: 'تا ۴۰٪ صرفه‌جویی خوابگاهی',
     desc: 'قیمت عمده در مقایسه با تک‌فروشی',
     icon: BadgePercent,
-    iconWrap: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/80 dark:border-indigo-800/70',
+    iconWrap: 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white border-transparent shadow-sm shadow-indigo-500/25',
     hover: 'hover:border-indigo-300 dark:hover:border-indigo-800',
   },
   {
@@ -68,7 +68,7 @@ const TRUST_STRIP = [
     title: 'بازگشت خودکار وجه در انقضا',
     desc: 'برگشت اتمیک کل مبلغ به کیف پول اعضا',
     icon: RotateCcw,
-    iconWrap: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/80 dark:border-amber-800/70',
+    iconWrap: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white border-transparent shadow-sm shadow-amber-500/25',
     hover: 'hover:border-amber-300 dark:hover:border-amber-800',
   },
   {
@@ -76,7 +76,7 @@ const TRUST_STRIP = [
     title: 'حفظ حریم خصوصی تماس و اتاق',
     desc: 'فقط برای اعضای تاییدشده همان باکس',
     icon: Lock,
-    iconWrap: 'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/80 dark:border-sky-800/70',
+    iconWrap: 'bg-gradient-to-br from-sky-500 to-cyan-600 text-white border-transparent shadow-sm shadow-sky-500/25',
     hover: 'hover:border-sky-300 dark:hover:border-sky-800',
   },
 ];

@@ -56,11 +56,10 @@ import PaymentResultModal from './components/PaymentResultModal';
 import DailyQuoteBanner from './components/DailyQuoteBanner';
 import CustomCursor from './components/CustomCursor';
 import CommandPalette from './components/CommandPalette';
-import SavingsCalculator from './components/SavingsCalculator';
 import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
 import FloatingActionHub from './components/FloatingActionHub';
-import WelcomeBar, { TopAnnouncementBar } from './components/WelcomeBar';
+import WelcomeBar from './components/WelcomeBar';
 import LiveHighlightsTicker from './components/LiveHighlightsTicker';
 import FeaturedDealBanner from './components/FeaturedDealBanner';
 import HotDealsCarousel from './components/HotDealsCarousel';
@@ -195,7 +194,7 @@ const STUDENT_TESTIMONIALS = [
 ];
 
 const COMPARE_STORAGE_KEY = 'dm_compare_ids';
-const RECENT_STORAGE_KEY = 'dm_recently_viewed';
+const getRecentStorageKey = (userId) => `dormmarket_recent_views_${userId || 'guest'}`;
 
 const PRICE_PRESETS = [
   { id: 'under50', label: 'تا ۵۰ هزار ت', min: '', max: '50000' },
@@ -273,7 +272,7 @@ export default function App() {
 
   const [compareIds, setCompareIds] = useState(() => loadStoredJson(COMPARE_STORAGE_KEY, []));
   const [showCompareModal, setShowCompareModal] = useState(false);
-  const [recentlyViewed, setRecentlyViewed] = useState(() => loadStoredJson(RECENT_STORAGE_KEY, []));
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
 
   const [selectedCampaign, setSelectedCampaign] = useState(null);
   const [detailCampaign, setDetailCampaign] = useState(null);
@@ -338,24 +337,83 @@ export default function App() {
     } catch {}
   }, [compareIds]);
 
+  // بارگذاری اختصاصی تاریخچه بازدیدهای اخیر برای هر کاربر پس از ورود یا تغییر حساب
+  const recentStorageKey = getRecentStorageKey(user?.id);
   useEffect(() => {
-    try {
-      localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentlyViewed));
-    } catch {}
-  }, [recentlyViewed]);
+    const stored = loadStoredJson(recentStorageKey, []);
+    Promise.resolve().then(() => {
+      setRecentlyViewed(stored);
+    });
+  }, [recentStorageKey]);
 
-  const recordRecentlyViewed = useCallback((camp) => {
-    if (!camp?.id) return;
-    const snap = {
-      id: camp.id,
-      product_name: camp.product_name,
-      unit_price: camp.unit_price,
-      status: camp.status,
-      category: camp.category,
-      image_url: camp.image_url || '',
-      product_image_link: camp.product_image_link || '',
-    };
-    setRecentlyViewed((prev) => [snap, ...prev.filter((item) => item.id !== camp.id)].slice(0, 8));
+  const recordRecentlyViewed = useCallback(
+    (camp) => {
+      if (!camp?.id) return;
+      const snap = {
+        id: camp.id,
+        product_name: camp.product_name,
+        unit_price: camp.unit_price,
+        status: camp.status,
+        category: camp.category,
+        image_url: camp.image_url || '',
+        product_image_link: camp.product_image_link || '',
+      };
+      setRecentlyViewed((prev) => {
+        const next = [snap, ...prev.filter((item) => item.id !== camp.id)].slice(0, 8);
+        try {
+          localStorage.setItem(recentStorageKey, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [recentStorageKey]
+  );
+
+  const removeFromRecentlyViewed = useCallback(
+    (campaignId) => {
+      if (!campaignId) return;
+      setRecentlyViewed((prev) => {
+        const next = prev.filter((item) => item.id !== campaignId);
+        if (next.length !== prev.length) {
+          try {
+            localStorage.setItem(recentStorageKey, JSON.stringify(next));
+          } catch {}
+        }
+        return next;
+      });
+    },
+    [recentStorageKey]
+  );
+
+  const clearRecentlyViewed = useCallback(() => {
+    setRecentlyViewed([]);
+    try {
+      localStorage.setItem(recentStorageKey, JSON.stringify([]));
+    } catch {}
+  }, [recentStorageKey]);
+
+  const handleOpenParticipate = useCallback(
+    (camp) => {
+      if (!camp) return;
+      recordRecentlyViewed(camp);
+      setSelectedCampaign(camp);
+    },
+    [recordRecentlyViewed]
+  );
+
+  const handleOpenQuickView = useCallback(
+    (camp) => {
+      if (!camp) return;
+      recordRecentlyViewed(camp);
+      setQuickViewCampaign(camp);
+    },
+    [recordRecentlyViewed]
+  );
+
+  const openDashboardTab = useCallback((tabName) => {
+    setDashboardInitialTab(tabName);
+    setActiveTab('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const openCampaignDetail = useCallback(
@@ -610,8 +668,11 @@ export default function App() {
     if (!deleteTarget) return;
     setDeleteLoading(true);
     try {
-      const res = await api.delete(`/campaigns/${deleteTarget.id}/`);
+      const targetId = deleteTarget.id;
+      const res = await api.delete(`/campaigns/${targetId}/`);
       toast.success(res.data?.detail || 'کمپین حذف و مبالغ اعضا به کیف پولشان برگشت.');
+      removeFromRecentlyViewed(targetId);
+      setCompareIds((prev) => prev.filter((id) => id !== targetId));
       setDeleteTarget(null);
       await Promise.all([fetchCampaigns(), fetchProfile()]);
     } catch (err) {
@@ -839,8 +900,25 @@ export default function App() {
 
   const hydratedRecentItems = useMemo(() => {
     const byId = new Map(catalogSource.map((c) => [c.id, c]));
+    // پس از بارگذاری کاتالوگ کامل، باکس‌های حذف‌شده به‌صورت خودکار فیلتر می‌شوند
+    if (allCampaigns.length > 0) {
+      return recentlyViewed.map((item) => byId.get(item.id)).filter(Boolean);
+    }
     return recentlyViewed.map((item) => byId.get(item.id) || item);
-  }, [recentlyViewed, catalogSource]);
+  }, [recentlyViewed, catalogSource, allCampaigns.length]);
+
+  // پاک‌سازی دائمی باکس‌های حذف‌شده از localStorage کاربر پس از دریافت فهرست کامل
+  useEffect(() => {
+    if (allCampaigns.length === 0 || recentlyViewed.length === 0) return;
+    const validIds = new Set(allCampaigns.map((c) => c.id));
+    const pruned = recentlyViewed.filter((item) => validIds.has(item.id));
+    if (pruned.length !== recentlyViewed.length) {
+      try {
+        localStorage.setItem(recentStorageKey, JSON.stringify(pruned));
+      } catch {}
+      Promise.resolve().then(() => setRecentlyViewed(pruned));
+    }
+  }, [allCampaigns, recentlyViewed, recentStorageKey]);
 
   if (authLoading) {
     return (
@@ -882,8 +960,6 @@ export default function App() {
         <AuthPage darkMode={darkMode} setDarkMode={setDarkMode} />
       ) : (
         <>
-          <TopAnnouncementBar onOpenTrustCharter={() => jumpToTrustSection('redlines')} />
-
           <Navbar
             activeTab={activeTab}
             setActiveTab={(tab) => {
@@ -893,10 +969,9 @@ export default function App() {
             onOpenCreate={() => setShowCreateModal(true)}
             onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
             onOpenProfile={() => setShowProfileModal(true)}
-            onOpenTransactions={() => {
-              setDashboardInitialTab('transactions');
-              setActiveTab('dashboard');
-            }}
+            onOpenTransactions={() => openDashboardTab('transactions')}
+            onOpenCalculator={() => openDashboardTab('calculator')}
+            onOpenAppearanceSettings={() => openDashboardTab('settings')}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
             onOpenTour={() => setShowTourModal(true)}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
@@ -908,6 +983,8 @@ export default function App() {
             setAccentTheme={setAccentTheme}
             fontSizeMode={fontSizeMode}
             setFontSizeMode={setFontSizeMode}
+            customCursorEnabled={customCursorEnabled}
+            onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
           />
 
           <div className="flex-1">
@@ -943,6 +1020,14 @@ export default function App() {
                     fetchCampaigns();
                     fetchVerifiedReviews();
                   }}
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
+                  accentTheme={accentTheme}
+                  setAccentTheme={setAccentTheme}
+                  fontSizeMode={fontSizeMode}
+                  setFontSizeMode={setFontSizeMode}
+                  customCursorEnabled={customCursorEnabled}
+                  onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
                 />
               </motion.div>
             ) : (
@@ -973,10 +1058,7 @@ export default function App() {
                   campaigns={catalogSource}
                   activeCount={activeCount}
                   openRemainingShares={openRemainingShares}
-                  onSelectCampaign={(camp) => {
-                    recordRecentlyViewed(camp);
-                    setQuickViewCampaign(camp);
-                  }}
+                  onSelectCampaign={handleOpenQuickView}
                 />
 
                 {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
@@ -1119,22 +1201,19 @@ export default function App() {
                 {!loadingCampaigns && (
                   <FeaturedDealBanner
                     campaigns={catalogSource}
-                    onParticipate={setSelectedCampaign}
-                    onQuickView={(camp) => {
-                      recordRecentlyViewed(camp);
-                      setQuickViewCampaign(camp);
-                    }}
+                    onParticipate={handleOpenParticipate}
+                    onQuickView={handleOpenQuickView}
                     onOpenCreate={() => setShowCreateModal(true)}
                     onOpenLightbox={setLightboxImage}
                   />
                 )}
 
-                {/* بازدیدهای اخیر کاربر */}
+                {/* بازدیدهای اخیر اختصاصی کاربر */}
                 <RecentlyViewedStrip
                   items={hydratedRecentItems}
                   onOpenDetail={openCampaignDetail}
                   onClearHistory={() => {
-                    setRecentlyViewed([]);
+                    clearRecentlyViewed();
                     toast.success('تاریخچه بازدیدهای اخیر پاک شد.');
                   }}
                 />
@@ -1144,7 +1223,7 @@ export default function App() {
                   <HotDealsCarousel
                     campaigns={catalogSource}
                     compareIds={compareIds}
-                    onParticipate={setSelectedCampaign}
+                    onParticipate={handleOpenParticipate}
                     onOpenDetail={openCampaignDetail}
                     onToggleCompare={handleToggleCompare}
                   />
@@ -1688,12 +1767,9 @@ export default function App() {
                             viewMode={viewMode}
                             isCompared={compareIds.includes(camp.id)}
                             onToggleCompare={handleToggleCompare}
-                            onParticipate={setSelectedCampaign}
+                            onParticipate={handleOpenParticipate}
                             onOpenDetail={openCampaignDetail}
-                            onQuickView={(c) => {
-                              recordRecentlyViewed(c);
-                              setQuickViewCampaign(c);
-                            }}
+                            onQuickView={handleOpenQuickView}
                             onOpenQr={setQrCampaign}
                             onDelete={handleDeleteFromExplore}
                             onToggleBookmark={handleToggleBookmark}
@@ -1715,9 +1791,6 @@ export default function App() {
                     }
                   }}
                 />
-
-                {/* ماشین‌حساب تعاملی صرفه‌جویی گروهی */}
-                <SavingsCalculator onOpenCreate={() => setShowCreateModal(true)} />
 
                 {/* بخش دوتبه «چجوری کار می‌کنه؟ (خریدار/سرگروه)» + «خط قرمزها و منشور امنیت» */}
                 <TrustAndHowItWorks
@@ -1908,7 +1981,7 @@ export default function App() {
             onJumpHowItWorks={() => jumpToTrustSection('how')}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
             onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
-            onJumpCalculator={() => scrollToExploreSection('savings-calculator')}
+            onJumpCalculator={() => openDashboardTab('calculator')}
             onJumpFaq={() => scrollToExploreSection('faq-section')}
           />
 
@@ -1923,7 +1996,7 @@ export default function App() {
               setCompareIds([]);
               toast.success('لیست مقایسه پاک‌سازی شد.');
             }}
-            onParticipate={setSelectedCampaign}
+            onParticipate={handleOpenParticipate}
             onOpenDetail={openCampaignDetail}
           />
 
@@ -1969,10 +2042,9 @@ export default function App() {
                   setShowWalletModal(true);
                 }}
                 onOpenProfile={() => setShowProfileModal(true)}
-                onOpenTransactions={() => {
-                  setDashboardInitialTab('transactions');
-                  setActiveTab('dashboard');
-                }}
+                onOpenTransactions={() => openDashboardTab('transactions')}
+                onOpenCalculator={() => openDashboardTab('calculator')}
+                onOpenAppearanceSettings={() => openDashboardTab('settings')}
                 onOpenTour={() => setShowTourModal(true)}
                 onJumpRedLines={() => jumpToTrustSection('redlines')}
                 onOpenSupport={() => setShowSupportModal(true)}
@@ -1993,7 +2065,7 @@ export default function App() {
                 campaign={quickViewCampaign}
                 isCompared={compareIds.includes(quickViewCampaign.id)}
                 onClose={() => setQuickViewCampaign(null)}
-                onParticipate={setSelectedCampaign}
+                onParticipate={handleOpenParticipate}
                 onOpenFullDetail={openCampaignDetail}
                 onOpenQr={setQrCampaign}
                 onOpenLightbox={setLightboxImage}
@@ -2037,7 +2109,7 @@ export default function App() {
                 key="detail-modal"
                 campaign={detailCampaign}
                 onClose={() => setDetailCampaign(null)}
-                onParticipate={setSelectedCampaign}
+                onParticipate={handleOpenParticipate}
                 onToggleBookmark={handleToggleBookmark}
                 onOpenQr={setQrCampaign}
                 onOpenLightbox={setLightboxImage}
@@ -2057,7 +2129,12 @@ export default function App() {
               <CreateCampaignModal
                 key="create-modal"
                 onClose={() => setShowCreateModal(false)}
-                onCreated={fetchCampaigns}
+                onCreated={(createdCamp) => {
+                  if (createdCamp?.id) {
+                    recordRecentlyViewed(createdCamp);
+                  }
+                  fetchCampaigns();
+                }}
               />
             )}
             {showWalletModal && (
