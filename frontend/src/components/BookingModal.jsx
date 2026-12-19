@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Plus, Minus, Sparkles, CheckCircle2, Wallet, AlertTriangle } from 'lucide-react';
+import { X, Plus, Minus, Sparkles, CheckCircle2, Wallet, AlertTriangle, Layers } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -21,6 +21,8 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
   if (!campaign) return null;
 
   const maxShares = campaign.remaining_capacity;
+  const existingShares = Number(campaign.my_participation?.reserved_shares || 0);
+  const isTopUp = existingShares > 0;
   const isValidDigits =
     String(sharesInput).trim() !== '' && isPureDigitsInput(sharesInput, { allowCommas: false });
   const parsedShares = isValidDigits ? Number(sharesInput) : 0;
@@ -32,6 +34,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
   const walletBalance = Number(user?.wallet_balance || 0);
   const hasEnoughBalance = walletBalance >= totalCost;
   const shortage = Math.max(0, totalCost - walletBalance);
+  const newTotalShares = existingShares + effectiveShares;
 
   const handleSharesInputChange = (e) => {
     const check = normalizeStrictDigits(e.target.value, { allowCommas: false, maxDigits: 4 });
@@ -87,6 +90,10 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
       if (parsedShares === maxShares) {
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
         toast.success('ایول! آخرین سهم را برداشتی و این باکس کامل شد 🎉');
+      } else if (isTopUp) {
+        toast.success(
+          `${formatPrice(parsedShares)} سهم جدید اضافه شد! مجموع سهم شما در این باکس: ${formatPrice(existingShares + parsedShares)} عدد`
+        );
       } else {
         toast.success(`${formatPrice(parsedShares)} سهم رزرو شد و مبلغ از کیف پول کسر گردید!`);
       }
@@ -121,7 +128,9 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
       >
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">رزرو سهم از باکس</h3>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              {isTopUp ? 'افزایش سهم / رزرو مجدد' : 'رزرو سهم از باکس'}
+            </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{campaign.product_name}</p>
           </div>
           <button
@@ -134,10 +143,29 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
         </div>
 
         <div className="p-6">
+          {/* باکس اطلاع‌رسانی سهم‌های قبلی کاربر در حالت رزرو مجدد */}
+          {isTopUp && (
+            <div className="mb-4 p-3.5 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/70 flex items-start gap-2.5 tabular-nums">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="text-xs leading-relaxed">
+                <p className="font-extrabold text-indigo-900 dark:text-indigo-200">
+                  شما تا الان {formatPrice(existingShares)} سهم در این باکس دارید — می‌توانید تا {formatPrice(maxShares)} سهم دیگر اضافه کنید.
+                </p>
+                <p className="text-indigo-700/85 dark:text-indigo-300/85 font-semibold mt-0.5">
+                  مجموع سهم شما پس از این افزایش: <strong className="font-black">{formatPrice(newTotalShares)} سهم</strong>
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* انتخابگر و ورودی عددی تعداد سهم */}
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 mb-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">تعداد سهم درخواستی</span>
+              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                {isTopUp ? 'تعداد سهم جدید برای اضافه کردن' : 'تعداد سهم درخواستی'}
+              </span>
               <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold tabular-nums">
                 حداکثر: {maxShares.toLocaleString('fa-IR')} عدد
               </span>
@@ -204,7 +232,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               </span>
             </div>
             <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200/70 dark:border-slate-700">
-              <span>مبلغ قابل پرداخت:</span>
+              <span>{isTopUp ? 'مبلغ قابل پرداخت (سهم‌های جدید):' : 'مبلغ قابل پرداخت:'}</span>
               <span className="text-indigo-600 dark:text-indigo-400">{formatPrice(totalCost)} تومان</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
@@ -236,7 +264,13 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               className="btn-brand w-full py-3 rounded-xl text-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{loading ? 'در حال پرداخت و ثبت...' : 'پرداخت از کیف پول و رزرو سهم'}</span>
+              <span>
+                {loading
+                  ? 'در حال پرداخت و ثبت...'
+                  : isTopUp
+                  ? `افزودن ${formatPrice(effectiveShares)} سهم و کسر از کیف پول`
+                  : 'پرداخت از کیف پول و رزرو سهم'}
+              </span>
             </button>
           )}
         </div>

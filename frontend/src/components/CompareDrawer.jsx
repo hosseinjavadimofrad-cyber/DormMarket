@@ -491,7 +491,13 @@ export default function CompareDrawer({
                                 className="btn-brand flex-1 py-2 px-3 rounded-xl text-xs"
                               >
                                 <Zap className="w-3.5 h-3.5 fill-white" />
-                                <span>{isOpen ? 'رزرو سهم' : 'تکمیل‌شده'}</span>
+                                <span>
+                                  {isOpen
+                                    ? Number(camp.my_participation?.reserved_shares || 0) > 0
+                                      ? '+ افزایش سهم'
+                                      : 'رزرو سهم'
+                                    : 'تکمیل‌شده'}
+                                </span>
                               </button>
                               <button
                                 type="button"

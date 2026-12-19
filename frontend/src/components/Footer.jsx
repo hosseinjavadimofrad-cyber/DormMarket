@@ -142,6 +142,7 @@ export default function Footer({
   onOpenTour,
   onOpenSupport,
   onOpenCommandPalette,
+  onOpenMobileQr,
   onJumpHowItWorks,
   onJumpRedLines,
   onJumpHotDeals,
@@ -374,6 +375,14 @@ export default function Footer({
                 onClick={onJumpFaq}
                 iconClass="bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70"
               />
+              {onOpenMobileQr && (
+                <QuickLinkRow
+                  icon={Smartphone}
+                  label="باز کردن در گوشی (QR)"
+                  onClick={onOpenMobileQr}
+                  iconClass="bg-cyan-50 dark:bg-cyan-950/60 text-cyan-600 dark:text-cyan-400 border-cyan-200/70 dark:border-cyan-800/70"
+                />
+              )}
             </div>
 
             <div className="mt-auto pt-2 grid grid-cols-2 gap-2">

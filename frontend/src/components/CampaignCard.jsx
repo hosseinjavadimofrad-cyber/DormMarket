@@ -74,8 +74,11 @@ export default function CampaignCard({
   const isLeader = Boolean(user && campaign.leader === user.id);
   const admin = isAdminUser(user);
   const canDelete = (isLeader && status === 'open') || (admin && status !== 'delivered');
+  const myShares = Number(campaign.my_participation?.reserved_shares || 0);
+  const hasExistingShare = myShares > 0;
 
   const getCtaLabel = () => {
+    if (isOpen && hasExistingShare) return '+ افزایش سهم / رزرو مجدد';
     if (isOpen) return 'رزرو سهم';
     if (status === 'completed') return 'تکمیل ظرفیت';
     if (status === 'ready_for_pickup') return 'آماده تحویل';
@@ -548,6 +551,12 @@ export default function CampaignCard({
                 }`}
               />
             </div>
+
+            {hasExistingShare && isOpen && (
+              <p className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 mt-1.5 tabular-nums">
+                شما تا الان {formatPrice(myShares)} سهم در این باکس دارید
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 pt-0.5">

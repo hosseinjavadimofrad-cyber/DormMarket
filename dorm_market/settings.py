@@ -178,4 +178,14 @@ CSRF_TRUSTED_ORIGINS = [
     'http://www.dormmarket.local:5173',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
-]
+] + (
+    [
+        'https://*.lhr.life',
+        'http://*.lhr.life',
+        'https://*.localhost.run',
+        'https://*.trycloudflare.com',
+        'https://*.ngrok-free.app',
+    ]
+    if DEBUG
+    else []
+)

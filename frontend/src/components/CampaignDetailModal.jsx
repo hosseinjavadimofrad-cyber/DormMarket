@@ -523,13 +523,20 @@ export default function CampaignDetailModal({
               {/* دکمه‌های عملیاتی Escrow و رزرو */}
               <div className="space-y-2 pt-2">
                 {status === 'open' && campaign.remaining_capacity > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => { onClose(); onParticipate(campaign); }}
-                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-xs cursor-pointer transition-colors"
-                  >
-                    رزرو سهم از این باکس
-                  </button>
+                  <div className="space-y-1.5">
+                    {myPart && (
+                      <p className="text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/70 rounded-xl px-3 py-2 text-center tabular-nums">
+                        شما تا الان {formatPrice(myPart.reserved_shares)} سهم در این باکس دارید — می‌توانید تا {formatPrice(campaign.remaining_capacity)} سهم دیگر اضافه کنید.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { onClose(); onParticipate(campaign); }}
+                      className="btn-brand w-full py-3 text-sm rounded-xl"
+                    >
+                      {myPart ? '+ افزایش سهم / رزرو مجدد' : 'رزرو سهم از این باکس'}
+                    </button>
+                  </div>
                 )}
 
                 {status === 'completed' && (isLeader || admin) && (

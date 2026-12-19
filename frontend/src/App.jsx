@@ -70,6 +70,7 @@ import RecentlyViewedStrip from './components/RecentlyViewedStrip';
 import SupportModal from './components/SupportModal';
 import Footer from './components/Footer';
 import BoxQrModal from './components/BoxQrModal';
+import MobileAccessModal from './components/MobileAccessModal';
 import QuickViewModal from './components/QuickViewModal';
 import ImageLightbox from './components/ImageLightbox';
 import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
@@ -287,6 +288,7 @@ export default function App() {
   const [showTourModal, setShowTourModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [showMobileQrModal, setShowMobileQrModal] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -977,6 +979,7 @@ export default function App() {
             onJumpRedLines={() => jumpToTrustSection('redlines')}
             onOpenSupport={() => setShowSupportModal(true)}
             onOpenShortcuts={() => setShowShortcutsModal(true)}
+            onOpenMobileQr={() => setShowMobileQrModal(true)}
             darkMode={darkMode}
             setDarkMode={setDarkMode}
             accentTheme={accentTheme}
@@ -1978,6 +1981,7 @@ export default function App() {
             onOpenTour={() => setShowTourModal(true)}
             onOpenSupport={() => setShowSupportModal(true)}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
+            onOpenMobileQr={() => setShowMobileQrModal(true)}
             onJumpHowItWorks={() => jumpToTrustSection('how')}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
             onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
@@ -2057,6 +2061,12 @@ export default function App() {
               <KeyboardShortcutsModal
                 key="shortcuts-modal"
                 onClose={() => setShowShortcutsModal(false)}
+              />
+            )}
+            {showMobileQrModal && (
+              <MobileAccessModal
+                key="mobile-access-modal"
+                onClose={() => setShowMobileQrModal(false)}
               />
             )}
             {quickViewCampaign && (

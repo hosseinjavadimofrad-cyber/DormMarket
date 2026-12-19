@@ -234,7 +234,11 @@ export default function HotDealsCarousel({
                       className="btn-brand flex-1 py-2 px-3 rounded-xl text-xs"
                     >
                       <Zap className="w-3.5 h-3.5 fill-white shrink-0" />
-                      <span>رزرو سریع</span>
+                      <span>
+                        {Number(camp.my_participation?.reserved_shares || 0) > 0
+                          ? '+ افزایش سهم'
+                          : 'رزرو سریع'}
+                      </span>
                     </button>
 
                     {onToggleCompare && (

@@ -259,7 +259,13 @@ export default function QuickViewModal({
                   className="btn-brand flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm"
                 >
                   <Zap className="w-4 h-4 fill-white" />
-                  <span>{isOpen ? 'رزرو فوری سهم' : statusMeta.label}</span>
+                  <span>
+                    {isOpen
+                      ? Number(campaign.my_participation?.reserved_shares || 0) > 0
+                        ? '+ افزایش سهم / رزرو مجدد'
+                        : 'رزرو فوری سهم'
+                      : statusMeta.label}
+                  </span>
                 </button>
 
                 <button

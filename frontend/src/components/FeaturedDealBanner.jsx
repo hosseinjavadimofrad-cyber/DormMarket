@@ -257,7 +257,11 @@ export default function FeaturedDealBanner({
               className="btn-shimmer inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-l from-rose-600 via-orange-500 to-amber-500 hover:brightness-105 text-white text-sm sm:text-base font-black shadow-lg shadow-rose-500/30 active:scale-[0.98] transition-all cursor-pointer"
             >
               <Zap className="w-4.5 h-4.5 fill-white shrink-0" />
-              <span>رزرو فوری سهم</span>
+              <span>
+                {Number(camp.my_participation?.reserved_shares || 0) > 0
+                  ? '+ افزایش سهم / رزرو مجدد'
+                  : 'رزرو فوری سهم'}
+              </span>
             </button>
 
             <button

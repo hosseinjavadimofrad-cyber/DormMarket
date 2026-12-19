@@ -260,34 +260,54 @@ class ParticipateInCampaignView(generics.CreateAPIView):
         if requested_shares <= 0:
             return Response({'detail': 'تعداد سهم باید حداقل ۱ عدد باشد.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if requested_shares > campaign.remaining_capacity:
+        reserved_so_far = (
+            Participation.objects.filter(campaign=campaign, is_refunded=False)
+            .aggregate(total=Coalesce(Sum('reserved_shares'), 0))['total']
+        )
+        remaining_cap = max(0, campaign.total_capacity - reserved_so_far)
+
+        if requested_shares > remaining_cap:
             return Response({'detail': 'ظرفیت باقی‌مانده باکس برای این تعداد سهم کافی نیست.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if Participation.objects.filter(user=request.user, campaign=campaign, is_refunded=False).exists():
-            return Response({'detail': 'قبلاً در این باکس سهم رزرو کرده‌اید.'}, status=status.HTTP_400_BAD_REQUEST)
-
-        total_cost = requested_shares * campaign.unit_price
+        added_cost = requested_shares * campaign.unit_price
         user = Student.objects.select_for_update().get(pk=request.user.pk)
-        if user.wallet_balance < total_cost:
+        if user.wallet_balance < added_cost:
             return Response(
-                {'detail': 'موجودی کیف پول شما کافی نیست.', 'shortage': total_cost - user.wallet_balance},
+                {'detail': 'موجودی کیف پول شما کافی نیست.', 'shortage': added_cost - user.wallet_balance},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user.wallet_balance -= total_cost
+        user.wallet_balance -= added_cost
         user.save(update_fields=['wallet_balance'])
 
-        serializer = self.get_serializer(data={'reserved_shares': requested_shares})
-        serializer.is_valid(raise_exception=True)
-        serializer.save(user=user, campaign=campaign)
+        existing_participation = (
+            Participation.objects.select_for_update()
+            .filter(user=user, campaign=campaign, is_refunded=False)
+            .first()
+        )
+        is_top_up = existing_participation is not None
 
+        if is_top_up:
+            existing_participation.reserved_shares += requested_shares
+            existing_participation.save(update_fields=['reserved_shares'])
+            participation = existing_participation
+        else:
+            serializer = self.get_serializer(data={'reserved_shares': requested_shares})
+            serializer.is_valid(raise_exception=True)
+            participation = serializer.save(user=user, campaign=campaign)
+
+        tx_description = (
+            f'افزایش سهم در باکس «{campaign.product_name}» (+{requested_shares} سهم)'
+            if is_top_up
+            else f'رزرو {requested_shares} سهم در باکس «{campaign.product_name}»'
+        )
         WalletTransaction.objects.create(
             user=user,
             transaction_type='reserve',
             direction='debit',
-            amount=total_cost,
+            amount=added_cost,
             balance_after=user.wallet_balance,
-            description=f'رزرو {requested_shares} سهم در باکس «{campaign.product_name}»',
+            description=tx_description,
             reference_code=f'CAMP-{campaign.id}',
             campaign_id=campaign.id,
         )
@@ -295,11 +315,15 @@ class ParticipateInCampaignView(generics.CreateAPIView):
         if campaign.leader_id != user.id:
             Notification.objects.create(
                 user=campaign.leader,
-                title="مشارکت جدید 📦",
-                message=f"یک نفر {requested_shares} سهم در باکس «{campaign.product_name}» شما خرید.",
+                title="افزایش سهم در باکس 📦" if is_top_up else "مشارکت جدید 📦",
+                message=(
+                    f"یکی از اعضا {requested_shares} سهم دیگر در باکس «{campaign.product_name}» اضافه کرد (مجموع: {participation.reserved_shares} سهم)."
+                    if is_top_up
+                    else f"یک نفر {requested_shares} سهم در باکس «{campaign.product_name}» شما خرید."
+                ),
             )
 
-        if campaign.remaining_capacity == 0:
+        if reserved_so_far + requested_shares >= campaign.total_capacity:
             campaign.status = 'completed'
             campaign.save(update_fields=['status'])
             for p in Participation.objects.filter(campaign=campaign, is_refunded=False):
@@ -314,7 +338,16 @@ class ParticipateInCampaignView(generics.CreateAPIView):
                 message=f"باکس «{campaign.product_name}» کامل شد! پس از خرید کالا، وضعیت آن را به «آماده تحویل» تغییر دهید.",
             )
 
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        response_data = ParticipationSerializer(
+            participation, context=self.get_serializer_context()
+        ).data
+        response_data['is_top_up'] = is_top_up
+        response_data['added_shares'] = requested_shares
+        response_data['added_cost'] = added_cost
+        return Response(
+            response_data,
+            status=status.HTTP_200_OK if is_top_up else status.HTTP_201_CREATED,
+        )
 
 
 class MyDashboardView(APIView):
@@ -361,7 +394,8 @@ class CancelParticipationView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        refund_amount = int(participation.total_cost)
+        shares = participation.reserved_shares
+        refund_amount = int(shares * campaign.unit_price)
         user = Student.objects.select_for_update().get(pk=request.user.pk)
         user.wallet_balance += refund_amount
         user.save(update_fields=['wallet_balance'])
@@ -372,12 +406,11 @@ class CancelParticipationView(APIView):
             direction='credit',
             amount=refund_amount,
             balance_after=user.wallet_balance,
-            description=f'بازگشت وجه بابت لغو رزرو در باکس «{campaign.product_name}»',
+            description=f'بازگشت وجه بابت لغو رزرو ({shares} سهم) در باکس «{campaign.product_name}»',
             reference_code=f'CANCEL-{campaign.id}',
             campaign_id=campaign.id,
         )
 
-        shares = participation.reserved_shares
         participation.delete()
 
         if campaign.leader_id != user.id:
@@ -387,7 +420,11 @@ class CancelParticipationView(APIView):
                 message=f'رزرو {shares} سهم در باکس «{campaign.product_name}» لغو شد و ظرفیت آن مجدداً آزاد گردید.',
             )
 
-        return Response({'detail': 'رزرو لغو شد و مبلغ به کیف پول شما برگشت.'})
+        return Response({
+            'detail': f'رزرو ({shares} سهم) لغو شد و مبلغ {refund_amount:,} تومان به کیف پول شما برگشت.',
+            'refunded_shares': shares,
+            'refunded_amount': refund_amount,
+        })
 
 
 class MarkCampaignReadyView(APIView):

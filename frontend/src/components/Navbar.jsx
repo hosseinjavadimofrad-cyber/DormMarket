@@ -28,6 +28,7 @@ import {
   Calculator,
   SlidersHorizontal,
   MousePointer2,
+  Smartphone,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -48,6 +49,7 @@ export default function Navbar({
   onJumpRedLines,
   onOpenSupport,
   onOpenShortcuts,
+  onOpenMobileQr,
   darkMode,
   setDarkMode,
   accentTheme = 'indigo',
@@ -288,6 +290,20 @@ export default function Navbar({
             iconBg:
               'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700',
             onClick: () => runDrawerAction(onOpenShortcuts),
+          },
+        ]
+      : []),
+    ...(onOpenMobileQr
+      ? [
+          {
+            id: 'mobile-qr',
+            label: 'باز کردن در گوشی (QR اتصال)',
+            sub: 'اسکن QR و راهنمای اتصال وای‌فای یا 4G/5G',
+            icon: Smartphone,
+            isActive: false,
+            iconBg:
+              'bg-cyan-50 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400 border-cyan-200/70 dark:border-cyan-800/70',
+            onClick: () => runDrawerAction(onOpenMobileQr),
           },
         ]
       : []),
