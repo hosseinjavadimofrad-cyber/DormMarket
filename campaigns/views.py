@@ -8,14 +8,16 @@ from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, serializers, status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema, inline_serializer
 from accounts.models import Student, PaymentTransaction, WalletTransaction
 from accounts.serializers import normalize_digits
 from accounts.views import IsPlatformAdmin, paginate_queryset
+from dorm_market.audit import log_audit_event
 from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
 from .serializers import (
     CampaignSerializer,
@@ -227,7 +229,16 @@ class CampaignDetailView(generics.RetrieveDestroyAPIView):
                 message=f"باکس «{campaign.product_name}» توسط مدیریت لغو شد و مبالغ تمام اعضا به کیف پولشان بازگردانده شد.",
             )
 
+        deleted_campaign_id = campaign.id
+        deleted_product_name = campaign.product_name
         campaign.delete()
+        log_audit_event(
+            'ADMIN_CANCEL_CAMPAIGN' if is_admin_cancel else 'LEADER_DELETE_CAMPAIGN',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            campaign_id=deleted_campaign_id,
+            detail=f'product="{deleted_product_name}" refunded_members={len(participations)}',
+        )
         return Response({'detail': 'کمپین حذف و مبالغ اعضا به کیف پولشان بازگردانده شد.'})
 
 
@@ -312,6 +323,16 @@ class ParticipateInCampaignView(generics.CreateAPIView):
             campaign_id=campaign.id,
         )
 
+        log_audit_event(
+            'ESCROW_TOPUP_SHARES' if is_top_up else 'ESCROW_RESERVE_SHARES',
+            user_id=user.id,
+            phone=user.phone_number,
+            campaign_id=campaign.id,
+            amount=added_cost,
+            reference=f'CAMP-{campaign.id}',
+            detail=f'added_shares={requested_shares} total_shares={participation.reserved_shares} balance_after={user.wallet_balance}',
+        )
+
         if campaign.leader_id != user.id:
             Notification.objects.create(
                 user=campaign.leader,
@@ -350,6 +371,19 @@ class ParticipateInCampaignView(generics.CreateAPIView):
         )
 
 
+@extend_schema(
+    tags=['Campaigns'],
+    summary='داشبورد شخصی دانشجو (باکس‌های ساخته‌شده و سهام رزروشده)',
+    responses={
+        200: inline_serializer(
+            name='MyDashboardResponse',
+            fields={
+                'created_campaigns': CampaignSerializer(many=True),
+                'my_participations': ParticipationSerializer(many=True),
+            },
+        )
+    },
+)
 class MyDashboardView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -373,6 +407,20 @@ class MyDashboardView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Escrow'],
+    summary='لغو مشارکت قبل از تکمیل ظرفیت و بازگشت اتمیک وجه به کیف پول',
+    responses={
+        200: inline_serializer(
+            name='CancelParticipationResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'refunded_shares': serializers.IntegerField(),
+                'refunded_amount': serializers.IntegerField(),
+            },
+        )
+    },
+)
 class CancelParticipationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -413,6 +461,16 @@ class CancelParticipationView(APIView):
 
         participation.delete()
 
+        log_audit_event(
+            'ESCROW_CANCEL_PARTICIPATION',
+            user_id=user.id,
+            phone=user.phone_number,
+            campaign_id=campaign.id,
+            amount=refund_amount,
+            reference=f'CANCEL-{campaign.id}',
+            detail=f'refunded_shares={shares} balance_after={user.wallet_balance}',
+        )
+
         if campaign.leader_id != user.id:
             Notification.objects.create(
                 user=campaign.leader,
@@ -427,6 +485,21 @@ class CancelParticipationView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Escrow'],
+    summary='اعلام خرید کالا و انتقال وضعیت باکس تکمیل‌شده به آماده تحویل',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='MarkCampaignReadyResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'settled': serializers.BooleanField(),
+                'campaign': CampaignSerializer(),
+            },
+        )
+    },
+)
 class MarkCampaignReadyView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -464,6 +537,13 @@ class MarkCampaignReadyView(APIView):
         settled = False
         if active_participations and all(p.is_received for p in active_participations):
             campaign, settled = settle_campaign_to_leader(campaign.id)
+        log_audit_event(
+            'LEADER_MARK_READY',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            campaign_id=campaign.id,
+            detail=f'auto_settled={settled}',
+        )
 
         campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
         ctx = build_campaign_serializer_context(request, [campaign])
@@ -474,6 +554,24 @@ class MarkCampaignReadyView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Escrow'],
+    summary='تایید دریافت کالا توسط خریدار (یا تایید اضطراری ادمین) و تسویه امانی با سرگروه',
+    request=inline_serializer(
+        name='ConfirmDeliveryInput',
+        fields={'admin_finalize': serializers.BooleanField(required=False)},
+    ),
+    responses={
+        200: inline_serializer(
+            name='ConfirmDeliveryResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'settled': serializers.BooleanField(),
+                'campaign': CampaignSerializer(),
+            },
+        )
+    },
+)
 class ConfirmDeliveryView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -503,6 +601,14 @@ class ConfirmDeliveryView(APIView):
                 is_received=True, received_at=now
             )
             campaign, settled = settle_campaign_to_leader(campaign.id)
+            log_audit_event(
+                'ADMIN_FINALIZE_DELIVERY',
+                user_id=request.user.id,
+                phone=request.user.phone_number,
+                campaign_id=campaign.id,
+                amount=campaign.settled_amount,
+                detail=f'settled={settled}',
+            )
             campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
             ctx = build_campaign_serializer_context(request, [campaign])
             return Response({
@@ -520,6 +626,14 @@ class ConfirmDeliveryView(APIView):
         user_participation.is_received = True
         user_participation.received_at = now
         user_participation.save(update_fields=['is_received', 'received_at'])
+
+        log_audit_event(
+            'BUYER_CONFIRM_DELIVERY',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            campaign_id=campaign.id,
+            detail=f'participation_id={user_participation.id}',
+        )
 
         remaining_unconfirmed = Participation.objects.filter(
             campaign=campaign, is_refunded=False, is_received=False
@@ -547,6 +661,20 @@ class ConfirmDeliveryView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Escrow'],
+    summary='بستن باکس منقضی‌شده و بازگشت خودکار مبالغ اعضا',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='ExpireCampaignResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'campaign': CampaignSerializer(),
+            },
+        )
+    },
+)
 class ExpireCampaignView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -573,6 +701,20 @@ class ExpireCampaignView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Campaigns'],
+    summary='افزودن یا حذف باکس از فهرست نشان‌شده‌ها (Bookmark)',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='ToggleBookmarkResponse',
+            fields={
+                'bookmarked': serializers.BooleanField(),
+                'detail': serializers.CharField(),
+            },
+        )
+    },
+)
 class ToggleBookmarkView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -585,6 +727,22 @@ class ToggleBookmarkView(APIView):
         return Response({'bookmarked': True, 'detail': 'به لیست نشان‌شده‌ها اضافه شد.'}, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(
+    tags=['Reviews'],
+    summary='ثبت امتیاز و نظر خریدار تاییدشده برای سرگروه پس از تحویل کالا',
+    request=LeaderRatingSerializer,
+    responses={
+        201: inline_serializer(
+            name='RateLeaderResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'rating': LeaderRatingSerializer(),
+                'leader_rating_avg': serializers.FloatField(allow_null=True),
+                'leader_rating_count': serializers.IntegerField(),
+            },
+        )
+    },
+)
 class RateLeaderView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -693,6 +851,17 @@ class NotificationListView(generics.ListAPIView):
         return Notification.objects.filter(user=self.request.user).order_by('-created_at')[:20]
 
 
+@extend_schema(
+    tags=['Notifications'],
+    summary='علامت‌گذاری همه اعلان‌های کاربر به‌عنوان خوانده‌شده',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='MarkNotificationsReadResponse',
+            fields={'detail': serializers.CharField()},
+        )
+    },
+)
 class MarkNotificationsReadView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -701,6 +870,32 @@ class MarkNotificationsReadView(APIView):
         return Response({"detail": "خوانده شد."})
 
 
+@extend_schema(
+    tags=['Admin'],
+    summary='آمار کلان، تفکیک دسته‌ها/وضعیت‌ها و روند ۷ روزه گردش مالی (فقط ادمین)',
+    responses={
+        200: inline_serializer(
+            name='AdminStatsResponse',
+            fields={
+                'total_users': serializers.IntegerField(),
+                'active_users': serializers.IntegerField(),
+                'total_wallet': serializers.IntegerField(),
+                'total_transactions': serializers.IntegerField(),
+                'total_settled_volume': serializers.IntegerField(),
+                'total_campaigns': serializers.IntegerField(),
+                'active_campaigns': serializers.IntegerField(),
+                'waiting_pickup_campaigns': serializers.IntegerField(),
+                'ready_for_pickup_campaigns': serializers.IntegerField(),
+                'completed_campaigns': serializers.IntegerField(),
+                'delivered_campaigns': serializers.IntegerField(),
+                'expired_campaigns': serializers.IntegerField(),
+                'daily_financials': serializers.ListField(child=serializers.DictField()),
+                'category_breakdown': serializers.ListField(child=serializers.DictField()),
+                'status_breakdown': serializers.ListField(child=serializers.DictField()),
+            },
+        )
+    },
+)
 class AdminStatsView(APIView):
     permission_classes = [IsPlatformAdmin]
 
@@ -805,6 +1000,22 @@ class AdminStatsView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Admin'],
+    summary='فهرست صفحه‌بندی‌شده باکس‌ها برای پنل مدیریت (فقط ادمین)',
+    responses={
+        200: inline_serializer(
+            name='AdminCampaignListResponse',
+            fields={
+                'count': serializers.IntegerField(),
+                'page': serializers.IntegerField(),
+                'page_size': serializers.IntegerField(),
+                'total_pages': serializers.IntegerField(),
+                'results': CampaignSerializer(many=True),
+            },
+        )
+    },
+)
 class AdminCampaignListView(APIView):
     permission_classes = [IsPlatformAdmin]
 
@@ -923,6 +1134,27 @@ def _extract_og_metadata(html_text, base_url):
     return og_title[:255], og_image, retail_price
 
 
+@extend_schema(
+    tags=['Campaigns'],
+    summary='استخراج خودکار عنوان، تصویر و قیمت OpenGraph از لینک فروشگاه‌های معتبر ایرانی',
+    request=inline_serializer(
+        name='PreviewProductLinkInput',
+        fields={'url': serializers.URLField()},
+    ),
+    responses={
+        200: inline_serializer(
+            name='PreviewProductLinkResponse',
+            fields={
+                'store': serializers.CharField(),
+                'store_label': serializers.CharField(),
+                'title': serializers.CharField(),
+                'image_url': serializers.CharField(allow_blank=True),
+                'retail_price': serializers.IntegerField(allow_null=True),
+                'clean_url': serializers.URLField(),
+            },
+        )
+    },
+)
 class PreviewProductLinkView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 

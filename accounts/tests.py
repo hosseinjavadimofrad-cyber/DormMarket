@@ -1,3 +1,159 @@
-from django.test import TestCase
+from django.test import override_settings
+from rest_framework import status
+from rest_framework.test import APITestCase
 
-# Create your tests here.
+from accounts.models import Student, WalletTransaction
+
+
+class AccountsAuthSecurityAndHealthTests(APITestCase):
+    """مجموعه تست‌های خودکار احراز هویت، امنیت، کیف پول، سلامت سرویس و اسکیما OpenAPI."""
+
+    def setUp(self):
+        self.student = Student.objects.create_user(
+            phone_number='09121001001',
+            password='SafePass1234',
+            first_name='علی',
+            last_name='حسینی',
+            dormitory_name='فرهیختگان',
+            room_number='201',
+            wallet_balance=200_000,
+        )
+        self.admin = Student.objects.create_superuser(
+            phone_number='09129009009',
+            password='AdminPass1234',
+            first_name='مدیر',
+            last_name='سامانه',
+            dormitory_name='مدیریت',
+            room_number='101',
+            wallet_balance=1_000_000,
+        )
+
+    def test_01_register_student_success(self):
+        payload = {
+            'phone_number': '09123334455',
+            'first_name': 'سارا',
+            'last_name': 'کریمی',
+            'dormitory_name': 'صدف',
+            'room_number': '305',
+            'password': 'StrongPassword99',
+            'password_confirm': 'StrongPassword99',
+        }
+        res = self.client.post('/api/accounts/register/', payload, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertIn('access', res.data)
+        self.assertIn('refresh', res.data)
+        self.assertEqual(res.data['user']['phone_number'], '09123334455')
+        self.assertTrue(Student.objects.filter(phone_number='09123334455').exists())
+
+    def test_02_register_rejects_duplicate_and_invalid_phone(self):
+        dup_payload = {
+            'phone_number': self.student.phone_number,
+            'first_name': 'تست',
+            'last_name': 'تکراری',
+            'dormitory_name': 'گلستان',
+            'room_number': '102',
+            'password': 'StrongPassword99',
+            'password_confirm': 'StrongPassword99',
+        }
+        res_dup = self.client.post('/api/accounts/register/', dup_payload, format='json')
+        self.assertEqual(res_dup.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('phone_number', res_dup.data)
+
+        bad_payload = {**dup_payload, 'phone_number': '12345abc'}
+        res_bad = self.client.post('/api/accounts/register/', bad_payload, format='json')
+        self.assertEqual(res_bad.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('phone_number', res_bad.data)
+
+    def test_03_login_jwt_and_profile_update(self):
+        login_res = self.client.post(
+            '/api/token/',
+            {'phone_number': self.student.phone_number, 'password': 'SafePass1234'},
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        access = login_res.data['access']
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+        me_res = self.client.get('/api/accounts/me/')
+        self.assertEqual(me_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(me_res.data['phone_number'], self.student.phone_number)
+
+        patch_res = self.client.patch(
+            '/api/accounts/me/',
+            {'dormitory_name': 'کوی دانشگاه', 'room_number': '410', 'wallet_balance': 99_999_999},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.dormitory_name, 'کوی دانشگاه')
+        self.assertEqual(self.student.room_number, '410')
+        # موجودی کیف پول read_only است و از طریق ویرایش پروفایل قابل دستکاری نیست
+        self.assertEqual(self.student.wallet_balance, 200_000)
+
+    def test_04_regular_user_forbidden_on_admin_endpoints(self):
+        self.client.force_authenticate(user=self.student)
+        admin_urls = [
+            '/api/accounts/admin/users/',
+            '/api/accounts/admin/transactions/',
+            '/api/campaigns/admin-stats/',
+            '/api/campaigns/admin/campaigns/',
+            '/api/admin/export/transactions/',
+            '/api/admin/export/campaigns/',
+            '/api/admin/ledger-audit/',
+        ]
+        for url in admin_urls:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, msg=f'Expected 403 on {url}')
+
+    @override_settings(DEBUG=True)
+    def test_05_wallet_topup_ledger_and_balance_after(self):
+        self.client.force_authenticate(user=self.student)
+        res = self.client.post('/api/accounts/wallet/simulate-local/', {'amount': 350_000}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['wallet_balance'], 550_000)
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.wallet_balance, 550_000)
+
+        tx = WalletTransaction.objects.filter(user=self.student, transaction_type='topup').first()
+        self.assertIsNotNone(tx)
+        self.assertEqual(tx.direction, 'credit')
+        self.assertEqual(tx.amount, 350_000)
+        self.assertEqual(tx.balance_after, 550_000)
+
+        list_res = self.client.get('/api/accounts/wallet/transactions/?type=topup')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_res.data), 1)
+        self.assertEqual(list_res.data[0]['balance_after'], 550_000)
+
+    def test_06_admin_cannot_deactivate_self(self):
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.post(f'/api/accounts/admin/users/{self.admin.id}/toggle-active/')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.is_active)
+
+    def test_07_health_endpoint_and_security_timing_headers(self):
+        res = self.client.get('/api/health/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['status'], 'ok')
+        self.assertEqual(res.data['version'], '2.0.0')
+        self.assertEqual(res.data['database']['status'], 'connected')
+        self.assertIn('journal_mode', res.data['database'])
+        self.assertIsInstance(res.data['db_latency_ms'], (int, float))
+        self.assertIn('X-Response-Time-ms', res)
+        self.assertEqual(res['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(res['Referrer-Policy'], 'strict-origin-when-cross-origin')
+
+    def test_08_openapi_schema_and_docs_available(self):
+        schema_res = self.client.get('/api/schema/')
+        self.assertEqual(schema_res.status_code, status.HTTP_200_OK)
+        body = schema_res.content.decode('utf-8')
+        self.assertIn('DormMarket API', body)
+        self.assertIn('/api/health/', body)
+
+        docs_res = self.client.get('/api/docs/')
+        self.assertEqual(docs_res.status_code, status.HTTP_200_OK)
+
+        redoc_res = self.client.get('/api/redoc/')
+        self.assertEqual(redoc_res.status_code, status.HTTP_200_OK)

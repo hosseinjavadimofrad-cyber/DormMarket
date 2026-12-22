@@ -8,10 +8,12 @@ from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, serializers, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, inline_serializer
 from rest_framework_simplejwt.tokens import RefreshToken
+from dorm_market.audit import log_audit_event
 from .models import Student, PaymentTransaction, WalletTransaction
 from .serializers import (
     RegisterSerializer,
@@ -105,6 +107,7 @@ class RegisterView(generics.CreateAPIView):
     queryset = Student.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -126,6 +129,23 @@ class ProfileView(generics.RetrieveUpdateAPIView):
         return self.request.user
 
 
+@extend_schema(
+    tags=['Wallet'],
+    summary='درخواست شارژ کیف پول از طریق درگاه زرین‌پال Sandbox',
+    request=inline_serializer(
+        name='WalletTopUpRequestInput',
+        fields={
+            'amount': serializers.IntegerField(min_value=10_000, max_value=50_000_000),
+            'frontend_origin': serializers.URLField(required=False),
+        },
+    ),
+    responses={
+        200: inline_serializer(
+            name='WalletTopUpRequestOutput',
+            fields={'payment_url': serializers.URLField()},
+        )
+    },
+)
 class WalletTopUpRequestView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -197,6 +217,16 @@ class WalletTopUpRequestView(APIView):
             )
 
 
+@extend_schema(
+    tags=['Wallet'],
+    summary='کالبک تایید پرداخت زرین‌پال (ریدایرکت به فرانت‌اند)',
+    parameters=[
+        OpenApiParameter('payment_id', int, required=True),
+        OpenApiParameter('Authority', str, required=True),
+        OpenApiParameter('Status', str, required=True),
+    ],
+    responses={302: OpenApiResponse(description='ریدایرکت به صفحه نتیجه پرداخت در فرانت‌اند')},
+)
 class WalletTopUpVerifyView(APIView):
     permission_classes = [permissions.AllowAny]  # چون کاربر از سمت بانک برمی‌گردد
 
@@ -280,9 +310,36 @@ class WalletTopUpVerifyView(APIView):
                 reference_code=locked_payment.ref_id or ref_id or None,
             )
 
+        log_audit_event(
+            'WALLET_TOPUP_ZARINPAL',
+            user_id=user.id,
+            phone=user.phone_number,
+            amount=locked_payment.amount,
+            reference=locked_payment.ref_id or ref_id or '',
+            detail=f'balance_after={user.wallet_balance}',
+        )
+
         return HttpResponseRedirect(f"{frontend_redirect_url}success&ref_id={locked_payment.ref_id or ref_id}")
 
 
+@extend_schema(
+    tags=['Wallet'],
+    summary='شبیه‌ساز محلی آفلاین شارژ کیف پول (فقط در DEBUG=True)',
+    request=inline_serializer(
+        name='WalletSimulateLocalInput',
+        fields={'amount': serializers.IntegerField(min_value=10_000, max_value=50_000_000)},
+    ),
+    responses={
+        200: inline_serializer(
+            name='WalletSimulateLocalOutput',
+            fields={
+                'detail': serializers.CharField(),
+                'ref_id': serializers.CharField(),
+                'wallet_balance': serializers.IntegerField(),
+            },
+        )
+    },
+)
 class WalletTopUpSimulateLocalView(APIView):
     """شبیه‌ساز محلی آفلاین زرین‌پال فقط در محیط توسعه/دفاع (DEBUG=True)."""
     permission_classes = [permissions.IsAuthenticated]
@@ -332,6 +389,15 @@ class WalletTopUpSimulateLocalView(APIView):
             reference_code=ref_id,
         )
 
+        log_audit_event(
+            'WALLET_TOPUP_LOCAL_SIM',
+            user_id=user.id,
+            phone=user.phone_number,
+            amount=amount,
+            reference=ref_id,
+            detail=f'balance_after={user.wallet_balance}',
+        )
+
         return Response(
             {
                 'detail': 'شارژ آزمایشی با شبیه‌ساز محلی با موفقیت انجام شد.',
@@ -354,6 +420,22 @@ class WalletTransactionListView(generics.ListAPIView):
         return queryset[:100]
 
 
+@extend_schema(
+    tags=['Admin'],
+    summary='فهرست صفحه‌بندی‌شده کاربران سامانه (فقط ادمین)',
+    responses={
+        200: inline_serializer(
+            name='AdminUserListResponse',
+            fields={
+                'count': serializers.IntegerField(),
+                'page': serializers.IntegerField(),
+                'page_size': serializers.IntegerField(),
+                'total_pages': serializers.IntegerField(),
+                'results': AdminStudentSerializer(many=True),
+            },
+        )
+    },
+)
 class AdminUserListView(APIView):
     permission_classes = [IsPlatformAdmin]
 
@@ -397,6 +479,20 @@ class AdminUserListView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Admin'],
+    summary='فعال یا غیرفعال کردن حساب یک کاربر (فقط ادمین)',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='AdminToggleUserActiveResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'user': AdminStudentSerializer(),
+            },
+        )
+    },
+)
 class AdminToggleUserActiveView(APIView):
     permission_classes = [IsPlatformAdmin]
 
@@ -418,6 +514,13 @@ class AdminToggleUserActiveView(APIView):
         target.is_active = not target.is_active
         target.save(update_fields=['is_active'])
 
+        log_audit_event(
+            'ADMIN_TOGGLE_USER_ACTIVE',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            detail=f'target_user_id={target.id} is_active={target.is_active}',
+        )
+
         status_text = 'فعال' if target.is_active else 'غیرفعال'
         return Response({
             'detail': f'حساب کاربری {target.first_name} {target.last_name} با موفقیت {status_text} شد.',
@@ -425,6 +528,23 @@ class AdminToggleUserActiveView(APIView):
         })
 
 
+@extend_schema(
+    tags=['Admin'],
+    summary='گزارش صفحه‌بندی‌شده کل دفتر کل تراکنش‌های کیف پول (فقط ادمین)',
+    responses={
+        200: inline_serializer(
+            name='AdminWalletTransactionListResponse',
+            fields={
+                'count': serializers.IntegerField(),
+                'page': serializers.IntegerField(),
+                'page_size': serializers.IntegerField(),
+                'total_pages': serializers.IntegerField(),
+                'summary': serializers.DictField(),
+                'results': AdminWalletTransactionSerializer(many=True),
+            },
+        )
+    },
+)
 class AdminWalletTransactionListView(APIView):
     permission_classes = [IsPlatformAdmin]
 

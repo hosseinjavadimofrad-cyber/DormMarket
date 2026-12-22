@@ -1,5 +1,6 @@
 from datetime import timedelta
 import re
+from typing import Any, Optional
 from urllib.parse import urlparse
 from PIL import Image, UnidentifiedImageError
 from django.db.models import Avg, Count
@@ -16,7 +17,7 @@ def _is_admin(user):
 
 
 class ParticipationSerializer(serializers.ModelSerializer):
-    total_cost = serializers.ReadOnlyField()
+    total_cost = serializers.IntegerField(read_only=True)
     user_name = serializers.SerializerMethodField()
     user_phone = serializers.SerializerMethodField()
     user_dorm = serializers.ReadOnlyField(source='user.dormitory_name')
@@ -57,22 +58,22 @@ class ParticipationSerializer(serializers.ModelSerializer):
             campaign_id=obj.campaign_id, user_id=user.id, is_refunded=False
         ).exists()
 
-    def get_user_name(self, obj):
+    def get_user_name(self, obj) -> str:
         full = f"{obj.user.first_name} {obj.user.last_name}".strip()
         return full or 'دانشجو'
 
-    def get_user_phone(self, obj):
+    def get_user_phone(self, obj) -> Optional[str]:
         return obj.user.phone_number if self._can_view_contact_details(obj) else None
 
-    def get_user_room(self, obj):
+    def get_user_room(self, obj) -> Optional[str]:
         return obj.user.room_number if self._can_view_contact_details(obj) else None
 
-    def get_campaign_leader_name(self, obj):
+    def get_campaign_leader_name(self, obj) -> str:
         leader = obj.campaign.leader
         full = f"{leader.first_name} {leader.last_name}".strip()
         return full or 'سرگروه'
 
-    def get_has_rated(self, obj):
+    def get_has_rated(self, obj) -> bool:
         rated_campaign_ids = self.context.get('rated_campaign_ids')
         if rated_campaign_ids is not None:
             return obj.campaign_id in rated_campaign_ids
@@ -96,7 +97,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     verified_reviews = serializers.SerializerMethodField()
     image_url = serializers.SerializerMethodField()
     status_display = serializers.CharField(source='get_status_display', read_only=True)
-    unit_price = serializers.ReadOnlyField()
+    unit_price = serializers.IntegerField(read_only=True)
     remaining_capacity = serializers.SerializerMethodField()
 
     product_name = serializers.CharField(
@@ -245,16 +246,16 @@ class CampaignSerializer(serializers.ModelSerializer):
         agg = LeaderRating.objects.filter(leader_id=obj.leader_id).aggregate(avg=Avg('score'), count=Count('id'))
         return (round(agg['avg'], 1) if agg['avg'] is not None else None, agg['count'] or 0)
 
-    def get_leader_rating_avg(self, obj):
+    def get_leader_rating_avg(self, obj) -> Optional[float]:
         return self._get_leader_rating_stats(obj)[0]
 
-    def get_leader_rating_count(self, obj):
+    def get_leader_rating_count(self, obj) -> int:
         return self._get_leader_rating_stats(obj)[1]
 
-    def get_is_member(self, obj):
+    def get_is_member(self, obj) -> bool:
         return self._can_view_contact_details(obj)
 
-    def get_is_bookmarked(self, obj):
+    def get_is_bookmarked(self, obj) -> bool:
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if not user or not user.is_authenticated:
@@ -264,7 +265,7 @@ class CampaignSerializer(serializers.ModelSerializer):
             return obj.id in bookmarked_ids
         return Bookmark.objects.filter(user_id=user.id, campaign_id=obj.id).exists()
 
-    def get_user_has_rated(self, obj):
+    def get_user_has_rated(self, obj) -> bool:
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if not user or not user.is_authenticated:
@@ -274,7 +275,7 @@ class CampaignSerializer(serializers.ModelSerializer):
             return obj.id in rated_ids
         return LeaderRating.objects.filter(campaign_id=obj.id, rater_id=user.id).exists()
 
-    def get_my_participation(self, obj):
+    def get_my_participation(self, obj) -> Optional[dict[str, Any]]:
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         if not user or not user.is_authenticated:
@@ -290,22 +291,22 @@ class CampaignSerializer(serializers.ModelSerializer):
                 }
         return None
 
-    def get_remaining_capacity(self, obj):
+    def get_remaining_capacity(self, obj) -> int:
         if hasattr(obj, 'reserved_shares_sum'):
             return max(0, obj.total_capacity - (obj.reserved_shares_sum or 0))
         return obj.remaining_capacity
 
-    def get_received_count(self, obj):
+    def get_received_count(self, obj) -> int:
         if hasattr(obj, 'received_num'):
             return obj.received_num or 0
         return sum(1 for p in self._get_active_participations(obj) if p.is_received)
 
-    def get_active_participants_count(self, obj):
+    def get_active_participants_count(self, obj) -> int:
         if hasattr(obj, 'active_participants_num'):
             return obj.active_participants_num or 0
         return len(self._get_active_participations(obj))
 
-    def get_image_url(self, obj):
+    def get_image_url(self, obj) -> Optional[str]:
         if obj.product_image:
             try:
                 url = obj.product_image.url
@@ -316,22 +317,22 @@ class CampaignSerializer(serializers.ModelSerializer):
                 return url
         return obj.product_image_link or None
 
-    def get_leader_name(self, obj):
+    def get_leader_name(self, obj) -> str:
         full = f"{obj.leader.first_name} {obj.leader.last_name}".strip()
         return full or 'سرگروه'
 
-    def get_leader_phone(self, obj):
+    def get_leader_phone(self, obj) -> Optional[str]:
         return obj.leader.phone_number if self._can_view_contact_details(obj) else None
 
-    def get_leader_room(self, obj):
+    def get_leader_room(self, obj) -> Optional[str]:
         return obj.leader.room_number if self._can_view_contact_details(obj) else None
 
-    def get_participants(self, obj):
+    def get_participants(self, obj) -> list[dict[str, Any]]:
         participations = self._get_active_participations(obj)
         ctx = {**self.context, 'can_view_contacts': self._can_view_contact_details(obj)}
         return ParticipationSerializer(participations, many=True, context=ctx).data
 
-    def get_verified_reviews(self, obj):
+    def get_verified_reviews(self, obj) -> list[dict[str, Any]]:
         reviews = list(obj.ratings.all())
         return LeaderRatingSerializer(reviews, many=True).data
 
@@ -390,15 +391,15 @@ class LeaderRatingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('متن نظر باید شامل حروف فارسی یا انگلیسی باشد و نمی‌تواند فقط عدد یا علامت باشد.')
         return cleaned
 
-    def get_rater_name(self, obj):
+    def get_rater_name(self, obj) -> str:
         full = f"{obj.rater.first_name} {obj.rater.last_name}".strip()
         return full or 'خریدار'
 
-    def get_leader_name(self, obj):
+    def get_leader_name(self, obj) -> str:
         full = f"{obj.leader.first_name} {obj.leader.last_name}".strip()
         return full or 'سرگروه'
 
-    def get_is_verified_buyer(self, obj):
+    def get_is_verified_buyer(self, obj) -> bool:
         return True
 
 
@@ -422,10 +423,10 @@ class CommentSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('متن پیام نمی‌تواند خالی باشد.')
         return cleaned
 
-    def get_user_name(self, obj):
+    def get_user_name(self, obj) -> str:
         return f"{obj.user.first_name} {obj.user.last_name}".strip() or 'کاربر'
 
-    def get_is_leader(self, obj):
+    def get_is_leader(self, obj) -> bool:
         return obj.user_id == obj.campaign.leader_id
 
 

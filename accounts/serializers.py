@@ -1,4 +1,5 @@
 import re
+from typing import Optional
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Avg, Count
@@ -104,10 +105,10 @@ class StudentProfileSerializer(serializers.ModelSerializer):
             )
         return obj._cached_rating_stats
 
-    def get_rating_avg(self, obj):
+    def get_rating_avg(self, obj) -> Optional[float]:
         return self._get_rating_stats(obj)[0]
 
-    def get_rating_count(self, obj):
+    def get_rating_count(self, obj) -> int:
         return self._get_rating_stats(obj)[1]
 
     def validate_first_name(self, value):
@@ -151,23 +152,23 @@ class AdminStudentSerializer(serializers.ModelSerializer):
             'rating_avg', 'rating_count',
         ]
 
-    def get_created_campaigns_count(self, obj):
+    def get_created_campaigns_count(self, obj) -> int:
         if hasattr(obj, 'created_campaigns_count'):
             return obj.created_campaigns_count or 0
         return obj.campaign_set.count()
 
-    def get_participations_count(self, obj):
+    def get_participations_count(self, obj) -> int:
         if hasattr(obj, 'participations_count'):
             return obj.participations_count or 0
         return obj.participation_set.filter(is_refunded=False).count()
 
-    def get_rating_avg(self, obj):
+    def get_rating_avg(self, obj) -> Optional[float]:
         if hasattr(obj, 'rating_avg_val'):
             return round(obj.rating_avg_val, 1) if obj.rating_avg_val is not None else None
         agg = obj.received_ratings.aggregate(avg=Avg('score'))
         return round(agg['avg'], 1) if agg['avg'] is not None else None
 
-    def get_rating_count(self, obj):
+    def get_rating_count(self, obj) -> int:
         if hasattr(obj, 'rating_count_val'):
             return obj.rating_count_val or 0
         return obj.received_ratings.count()
@@ -183,7 +184,7 @@ class AdminWalletTransactionSerializer(WalletTransactionSerializer):
             'user_name', 'user_phone', 'user_dorm',
         ]
 
-    def get_user_name(self, obj):
+    def get_user_name(self, obj) -> str:
         full = f"{obj.user.first_name} {obj.user.last_name}".strip()
         return full or 'دانشجو'
 

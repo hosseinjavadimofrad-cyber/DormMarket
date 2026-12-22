@@ -1,0 +1,22 @@
+{
+  "name": "DormMarket — خرید گروهی هوشمند خوابگاه",
+  "short_name": "DormMarket",
+  "description": "سامانه خرید عمده گروهی و پرداخت امانی (Escrow) ویژه خوابگاه‌های دانشجویی",
+  "lang": "fa-IR",
+  "dir": "rtl",
+  "start_url": "/market",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "categories": ["shopping", "finance", "education"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

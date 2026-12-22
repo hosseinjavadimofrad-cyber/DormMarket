@@ -15,8 +15,8 @@
 ### بک‌اند (Backend)
 - **Django**
 - **Django REST Framework (DRF)**
-- **SQLite** (`db.sqlite3`)
-- اجرای پروژه در محیط مجازی پایتون (**`venv`**)
+- **SQLite** (`db.sqlite3` در حالت WAL)
+- اجرای پروژه مستقیماً روی پایتون سراسری سیستم (`python`)
 
 ### فرانت‌اند (Frontend)
 - **React**
@@ -34,7 +34,8 @@
 - `campaigns/`: مدیریت کمپین‌های خرید گروهی و ماژول‌های مرتبط
 - `frontend/`: سورس‌کد اپلیکیشن React + Vite
 - `db.sqlite3`: پایگاه داده SQLite پروژه (تحت ردیابی Git)
-- `venv/`: محیط مجازی پایتون (در `.gitignore` قرار دارد)
+- `ARCHITECTURE.md`: مستند معماری و دیاگرام‌های Mermaid
+- `DormMarket.postman_collection.json`: کالکشن تست API برای Postman
 
 ---
 

@@ -9,14 +9,9 @@ echo   Starting DormMarket (Django + Vite Multi-User Server)
 echo ==============================================================
 echo.
 
-:: 1. Start Django Backend on 0.0.0.0:8000 (LAN + dormmarket.local ready)
-if exist "venv\Scripts\python.exe" (
-    echo [1/2] Launching Django backend on http://0.0.0.0:8000 ...
-    start "DormMarket Django API (8000)" cmd /k "cd /d "%~dp0" && venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000"
-) else (
-    echo [1/2] venv not found, launching Django with system python on http://0.0.0.0:8000 ...
-    start "DormMarket Django API (8000)" cmd /k "cd /d "%~dp0" && python manage.py runserver 0.0.0.0:8000"
-)
+:: 1. Start Django Backend directly with global Python on 0.0.0.0:8000 (LAN + dormmarket.local ready)
+echo [1/2] Launching Django backend with system python on http://0.0.0.0:8000 ...
+start "DormMarket Django API (8000)" cmd /k "cd /d "%~dp0" && python manage.py runserver 0.0.0.0:8000"
 
 timeout /t 2 /nobreak >nul
 
@@ -60,6 +55,8 @@ if "%VITE_PORT%"=="80" (
     echo        is free to use http://dormmarket.local without port.
 )
 echo   Backend API : http://127.0.0.1:8000/api/
+echo   Swagger UI  : http://127.0.0.1:8000/api/docs/
+echo   Health Check: http://127.0.0.1:8000/api/health/
 echo --------------------------------------------------------------
 if defined LAN_IP (
     powershell -NoProfile -Command "Write-Host '  Mobile Wi-Fi / Hotspot Link :' -ForegroundColor Yellow -NoNewline; Write-Host ' %MOBILE_URL%' -ForegroundColor Green"

@@ -14,9 +14,13 @@ from datetime import timedelta
 import importlib.util
 import os
 from pathlib import Path
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+LOGS_DIR = BASE_DIR / 'logs'
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+IS_TESTING = 'test' in sys.argv
 
 
 def _load_dotenv_file(env_path: Path) -> None:
@@ -96,6 +100,7 @@ if HAS_DRF_SPECTACULAR:
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'dorm_market.middleware.ResponseTimingAndSecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -188,14 +193,64 @@ MAILERS = {
 }
 AUTH_USER_MODEL = 'accounts.Student'
 
-# تنظیمات امنیتی Django REST Framework و مستندات OpenAPI
+# تنظیمات امنیتی Django REST Framework، Throttling و مستندات OpenAPI
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        ()
+        if IS_TESTING
+        else (
+            'rest_framework.throttling.AnonRateThrottle',
+            'rest_framework.throttling.UserRateThrottle',
+            'rest_framework.throttling.ScopedRateThrottle',
+        )
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '300/min',
+        'user': '600/min',
+        'auth': '30/min',
+    },
 }
 if HAS_DRF_SPECTACULAR:
     REST_FRAMEWORK['DEFAULT_SCHEMA_CLASS'] = 'drf_spectacular.openapi.AutoSchema'
+
+# لاگینگ ساختاریافته رویدادهای مالی و امانی (Audit Trail)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'audit': {
+            'format': '%(asctime)s | %(levelname)s | %(name)s | %(message)s',
+            'datefmt': '%Y-%m-%d %H:%M:%S',
+        },
+    },
+    'handlers': {
+        'audit_file': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': str(LOGS_DIR / 'dormmarket_audit.log'),
+            'maxBytes': 5 * 1024 * 1024,
+            'backupCount': 5,
+            'encoding': 'utf-8',
+            'delay': True,
+            'formatter': 'audit',
+        },
+        'console': {
+            'level': 'WARNING',
+            'class': 'logging.StreamHandler',
+            'formatter': 'audit',
+        },
+    },
+    'loggers': {
+        'dormmarket.audit': {
+            'handlers': ['audit_file', 'console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'DormMarket API',
@@ -203,12 +258,15 @@ SPECTACULAR_SETTINGS = {
         'مستندات رسمی REST API سامانه خرید گروهی و امانی خوابگاهی DormMarket. '
         'شامل احراز هویت JWT، کیف پول و درگاه زرین‌پال (Sandbox و شبیه‌ساز آفلاین)، '
         'مدیریت باکس‌های خرید گروهی، چرخه امانی (Escrow) و تحویل کالا، چت اعضای باکس، '
-        'امتیازدهی خریداران تاییدشده و پنل مدیریت کلان.'
+        'امتیازدهی خریداران تاییدشده، خروجی اکسل CSV، ممیزی سلامت مالی و پنل مدیریت کلان.'
     ),
     'VERSION': '2.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True,
     'SCHEMA_PATH_PREFIX': r'/api/',
+    'ENUM_NAME_OVERRIDES': {
+        'CampaignStatusEnum': 'campaigns.models.Campaign.STATUS_CHOICES',
+    },
 }
 
 # تنظیمات عمر توکن‌ها (JWT کاملاً Stateless برای ورود هم‌زمان چند کاربر/تب)

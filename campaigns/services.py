@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.utils import timezone
 from accounts.models import Student, WalletTransaction
+from dorm_market.audit import log_audit_event
 from .models import Campaign, Participation, Notification
 
 
@@ -43,6 +44,16 @@ def settle_campaign_to_leader(campaign_id):
     campaign.settled_at = now
     campaign.settled_amount = total_pool
     campaign.save(update_fields=['status', 'is_settled', 'settled_at', 'settled_amount'])
+
+    log_audit_event(
+        'ESCROW_SETTLEMENT_PAYOUT',
+        user_id=leader.id,
+        phone=leader.phone_number,
+        campaign_id=campaign.id,
+        amount=total_pool,
+        reference=f'CAMP-{campaign.id}',
+        detail=f'leader_balance_after={leader.wallet_balance}',
+    )
 
     Notification.objects.create(
         user=leader,
@@ -109,6 +120,14 @@ def expire_campaign_by_id(campaign_id):
 
     campaign.status = 'expired'
     campaign.save(update_fields=['status'])
+
+    log_audit_event(
+        'ESCROW_CAMPAIGN_EXPIRED',
+        user_id=campaign.leader_id,
+        campaign_id=campaign.id,
+        reference=f'EXP-{campaign.id}',
+        detail=f'refunded_members={len(active_participations)}',
+    )
 
     Notification.objects.create(
         user=campaign.leader,

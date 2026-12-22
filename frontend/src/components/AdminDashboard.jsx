@@ -25,6 +25,8 @@ import {
   ArrowUpRight,
   ShieldCheck,
   Building2,
+  Download,
+  Activity,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -42,6 +44,7 @@ import {
 import { AdminStatsSkeleton } from './Skeletons';
 import { FinancialTrendChart, CategoryDonutChart } from './admin/AdminCharts';
 import ConfirmActionModal from './admin/ConfirmActionModal';
+import LedgerAuditModal from './admin/LedgerAuditModal';
 
 const ADMIN_TABS = [
   { id: 'overview', label: 'نمای کلی و نمودارها', icon: LayoutDashboard },
@@ -197,6 +200,58 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
   // پنجره تایید عملیات حساس
   const [confirmState, setConfirmState] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // ابزارهای ممیزی سلامت مالی و خروجی اکسل (CSV)
+  const [auditOpen, setAuditOpen] = useState(false);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditData, setAuditData] = useState(null);
+  const [healthData, setHealthData] = useState(null);
+  const [exportingCsv, setExportingCsv] = useState(false);
+
+  const handleOpenLedgerAudit = async () => {
+    setAuditOpen(true);
+    setAuditLoading(true);
+    try {
+      const [auditRes, healthRes] = await Promise.all([
+        api.get('/admin/ledger-audit/'),
+        api.get('/health/'),
+      ]);
+      setAuditData(auditRes.data);
+      setHealthData(healthRes.data);
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در اجرای ممیزی سلامت مالی.').message);
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  const handleExportCsv = async (kind) => {
+    setExportingCsv(true);
+    try {
+      const endpoint =
+        kind === 'campaigns' ? '/admin/export/campaigns/' : '/admin/export/transactions/';
+      const res = await api.get(endpoint, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download =
+        kind === 'campaigns' ? 'dormmarket_campaigns.csv' : 'dormmarket_transactions.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success(
+        kind === 'campaigns'
+          ? 'فایل اکسل (CSV) گزارش باکس‌ها دانلود شد.'
+          : 'فایل اکسل (CSV) دفتر کل تراکنش‌ها دانلود شد.'
+      );
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در دریافت خروجی اکسل (CSV).').message);
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const fetchStats = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -515,15 +570,43 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleRefreshCurrent}
-          disabled={isCurrentRefreshing}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 shadow-xs cursor-pointer transition-colors disabled:opacity-60"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isCurrentRefreshing ? 'animate-spin' : ''}`} />
-          به‌روزرسانی اطلاعات
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenLedgerAudit}
+            className="btn-secondary h-10 px-3.5 rounded-xl text-xs whitespace-nowrap"
+          >
+            <Activity className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>ممیزی سلامت مالی</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleExportCsv(activeTab === 'campaigns' ? 'campaigns' : 'transactions')}
+            disabled={exportingCsv}
+            className="btn-secondary h-10 px-3.5 rounded-xl text-xs whitespace-nowrap disabled:opacity-60"
+            title={
+              activeTab === 'campaigns'
+                ? 'دانلود فایل اکسل فارسی (CSV) گزارش باکس‌ها'
+                : 'دانلود فایل اکسل فارسی (CSV) دفتر کل تراکنش‌ها'
+            }
+          >
+            <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>
+              {activeTab === 'campaigns' ? 'خروجی اکسل باکس‌ها' : 'خروجی اکسل تراکنش‌ها'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleRefreshCurrent}
+            disabled={isCurrentRefreshing}
+            className="btn-secondary h-10 px-3.5 rounded-xl text-xs whitespace-nowrap disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isCurrentRefreshing ? 'animate-spin' : ''}`} />
+            <span>به‌روزرسانی</span>
+          </button>
+        </div>
       </div>
 
       {/* نوار ۴ تب عملیاتی */}
@@ -1624,6 +1707,16 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
         confirmText={confirmState?.confirmText || 'تایید'}
         tone={confirmState?.tone || 'danger'}
         loading={actionLoading}
+      />
+
+      {/* مودال ممیزی سلامت مالی و ترازنامه امانی */}
+      <LedgerAuditModal
+        isOpen={auditOpen}
+        loading={auditLoading}
+        auditData={auditData}
+        healthData={healthData}
+        onRefresh={handleOpenLedgerAudit}
+        onClose={() => setAuditOpen(false)}
       />
     </div>
   );

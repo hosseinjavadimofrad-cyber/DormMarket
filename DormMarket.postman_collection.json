@@ -1,0 +1,381 @@
+{
+  "info": {
+    "_postman_id": "d8f2a9c4-7b1e-4c6f-9e3a-2026dormmarket",
+    "name": "DormMarket API v2.0 (Thesis Defense Collection)",
+    "description": "کالکشن رسمی و کامل REST API سامانه خرید گروهی و امانی خوابگاهی DormMarket. پس از اجرای درخواست Login، توکن JWT به‌صورت خودکار در متغیر access_token ذخیره می‌شود.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "access_token", "value": "" },
+    { "key": "refresh_token", "value": "" },
+    { "key": "campaign_id", "value": "1" },
+    { "key": "participation_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Health & Docs",
+      "item": [
+        {
+          "name": "Service Health Check (/api/health/)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/health/"
+          }
+        },
+        {
+          "name": "OpenAPI 3 Schema (/api/schema/)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/schema/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth & Profile",
+      "item": [
+        {
+          "name": "Login (Student - Ali) [Auto-Saves Token]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access) { pm.collectionVariables.set('access_token', data.access); }",
+                  "if (data.refresh) { pm.collectionVariables.set('refresh_token', data.refresh); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone_number\": \"09121111111\",\n  \"password\": \"Demo1234\"\n}"
+            },
+            "url": "{{base_url}}/api/token/"
+          }
+        },
+        {
+          "name": "Login (Admin) [Auto-Saves Token]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.access) { pm.collectionVariables.set('access_token', data.access); }",
+                  "if (data.refresh) { pm.collectionVariables.set('refresh_token', data.refresh); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone_number\": \"09120000000\",\n  \"password\": \"Admin1234\"\n}"
+            },
+            "url": "{{base_url}}/api/token/"
+          }
+        },
+        {
+          "name": "Register New Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone_number\": \"09128887766\",\n  \"first_name\": \"رضا\",\n  \"last_name\": \"نادری\",\n  \"dormitory_name\": \"فرهیختگان\",\n  \"room_number\": \"309\",\n  \"password\": \"StudentPass123\",\n  \"password_confirm\": \"StudentPass123\"\n}"
+            },
+            "url": "{{base_url}}/api/accounts/register/"
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/accounts/me/"
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": "{{base_url}}/api/token/refresh/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wallet & Ledger",
+      "item": [
+        {
+          "name": "Top-Up Wallet (Offline Local Simulator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 250000\n}"
+            },
+            "url": "{{base_url}}/api/accounts/wallet/simulate-local/"
+          }
+        },
+        {
+          "name": "Top-Up Wallet (Zarinpal Sandbox Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200000\n}"
+            },
+            "url": "{{base_url}}/api/accounts/wallet/request/"
+          }
+        },
+        {
+          "name": "List My Wallet Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/accounts/wallet/transactions/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Campaigns & Escrow",
+      "item": [
+        {
+          "name": "List Campaigns (Explore)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/?ordering=almost_full"
+          }
+        },
+        {
+          "name": "Create New Campaign",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('campaign_id', String(data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_name\": \"پک ۱۲ عددی چای گلستان معطر\",\n  \"category\": \"food\",\n  \"total_capacity\": 6,\n  \"gross_price\": 420000\n}"
+            },
+            "url": "{{base_url}}/api/campaigns/"
+          }
+        },
+        {
+          "name": "Reserve / Top-Up Shares (Escrow Lock)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.id) { pm.collectionVariables.set('participation_id', String(data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reserved_shares\": 1\n}"
+            },
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/participate/"
+          }
+        },
+        {
+          "name": "My Dashboard (Created & Participations)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/my-dashboard/"
+          }
+        },
+        {
+          "name": "Mark Campaign Ready for Pickup (Leader)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/mark-ready/"
+          }
+        },
+        {
+          "name": "Confirm Delivery & Trigger Escrow Settlement",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/confirm-delivery/"
+          }
+        },
+        {
+          "name": "Cancel Participation (Open Box Refund)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/participations/{{participation_id}}/"
+          }
+        },
+        {
+          "name": "Toggle Bookmark",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/bookmark/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat, Reviews & Notifications",
+      "item": [
+        {
+          "name": "List Box Chat Messages (Members Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/comments/"
+          }
+        },
+        {
+          "name": "Send Box Chat Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"سلام، ساعت تحویل کالا جلوی نگهبانی کی هست؟\"\n}"
+            },
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/comments/"
+          }
+        },
+        {
+          "name": "Rate Leader (Verified Buyer After Delivery)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 5,\n  \"comment\": \"تحویل سریع و بسیار منظم بود.\"\n}"
+            },
+            "url": "{{base_url}}/api/campaigns/{{campaign_id}}/rate/"
+          }
+        },
+        {
+          "name": "List My Notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/notifications/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin, CSV Exports & Ledger Audit",
+      "item": [
+        {
+          "name": "Admin Platform Stats & 7-Day Financial Trend",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/campaigns/admin-stats/"
+          }
+        },
+        {
+          "name": "Admin Ledger Reconciliation Audit",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/admin/ledger-audit/"
+          }
+        },
+        {
+          "name": "Export Transactions CSV (Persian Excel UTF-8 BOM)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/admin/export/transactions/"
+          }
+        },
+        {
+          "name": "Export Campaigns CSV (Persian Excel UTF-8 BOM)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/admin/export/campaigns/"
+          }
+        },
+        {
+          "name": "Admin List Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/accounts/admin/users/"
+          }
+        },
+        {
+          "name": "Admin List All Transactions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/api/accounts/admin/transactions/"
+          }
+        }
+      ]
+    }
+  ]
+}

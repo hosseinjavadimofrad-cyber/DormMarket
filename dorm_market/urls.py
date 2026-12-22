@@ -7,12 +7,28 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
+from dorm_market.admin_exports import (
+    AdminExportCampaignsCSVView,
+    AdminExportTransactionsCSVView,
+    AdminLedgerAuditView,
+)
+from dorm_market.health import HealthCheckView
+
+
+class ThrottledTokenObtainPairView(TokenObtainPairView):
+    throttle_scope = 'auth'
+
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/health/', HealthCheckView.as_view(), name='api-health'),
     path('api/accounts/', include('accounts.urls')),
     path('api/campaigns/', include('campaigns.urls')),
+    path('api/admin/export/transactions/', AdminExportTransactionsCSVView.as_view(), name='admin-export-transactions-csv'),
+    path('api/admin/export/campaigns/', AdminExportCampaignsCSVView.as_view(), name='admin-export-campaigns-csv'),
+    path('api/admin/ledger-audit/', AdminLedgerAuditView.as_view(), name='admin-ledger-audit'),
     path('api-auth/', include('rest_framework.urls')),
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
 
