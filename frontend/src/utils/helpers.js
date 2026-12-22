@@ -233,143 +233,322 @@ export const resolveMediaUrl = (rawUrl) => {
 
 const SMART_PRODUCT_RULES = [
   {
+    id: 'noodles',
     src: '/images/products/noodles.jpg',
     label: 'نودل و ماکارونی',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/canned-groceries.jpg', '/images/products/snacks.jpg'],
     keywords: [
-      'نودل', 'نودالیت', 'ماکارونی', 'پاستا', 'اسپاگتی', 'لازانیا', 'رشته', 'سوپ',
-      'noodle', 'ramen', 'pasta', 'spaghetti', 'macaroni',
+      'نودل', 'نودلیت', 'نودالیت', 'الیت', 'ماکارونی', 'ماکرونی', 'اسپاگتی', 'پاستا',
+      'لازانیا', 'رشته', 'آش', 'سوپ', 'پنه', 'فتوچینی', 'رامن', 'اندومی', 'زر ماکارون', 'تک ماکارون',
+      'noodle', 'noodles', 'nodelit', 'ramen', 'pasta', 'spaghetti', 'macaroni', 'lasagna', 'soup',
     ],
   },
   {
+    id: 'coffee-tea',
+    src: '/images/products/coffee-tea.jpg',
+    label: 'قهوه و نوشیدنی گرم',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/tea-herbal.jpg', '/images/products/dairy-breakfast.jpg'],
+    keywords: [
+      'قهوه', 'نسکافه', 'کافی میکس', 'کافی‌میکس', 'اسپرسو', 'کاپوچینو', 'لاته', 'موکا',
+      'هات چاکلت', 'شکلات داغ', 'کافی', 'کافئین', 'ترابی', 'علی کافه', 'پودر قهوه', 'دانه قهوه',
+      'coffee', 'nescafe', 'espresso', 'cappuccino', 'latte', 'mocha', 'hot chocolate', 'coffeemix',
+    ],
+  },
+  {
+    id: 'tea-herbal',
     src: '/images/products/tea-herbal.jpg',
     label: 'چای و دمنوش',
-    keywords: ['چای', 'دمنوش', 'تی بگ', 'تی‌بگ', 'زعفران', 'هل', 'آویشن', 'tea', 'herbal'],
-  },
-  {
-    src: '/images/products/coffee-tea.jpg',
-    label: 'قهوه و نسکافه',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/coffee-tea.jpg', '/images/products/drinks.jpg'],
     keywords: [
-      'قهوه', 'نسکافه', 'اسپرسو', 'کافی', 'کاپوچینو', 'لاته', 'موکا', 'هات چاکلت', 'شکلات داغ',
-      'coffee', 'nescafe', 'espresso', 'cappuccino', 'latte', 'mocha',
+      'چای', 'چایی', 'دمنوش', 'دم نوش', 'تی بگ', 'تی‌بگ', 'گلستان', 'شهرزاد', 'احمد',
+      'چای سبز', 'زعفران', 'هل', 'آویشن', 'نعنا', 'بابونه', 'به لیمو', 'گل گاوزبان',
+      'tea', 'herbal', 'green tea', 'teabag', 'saffron',
     ],
   },
   {
+    id: 'snacks',
     src: '/images/products/snacks.jpg',
     label: 'تنقلات و میان‌وعده',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/drinks.jpg', '/images/products/dairy-breakfast.jpg'],
     keywords: [
-      'چیپس', 'پفک', 'کرانچی', 'بیسکویت', 'بیسکوییت', 'شکلات', 'کیک', 'کلوچه', 'ویفر',
-      'پاستیل', 'تخمه', 'آجیل', 'پسته', 'بادام', 'لواشک', 'اسنک', 'کراکر', 'پاپ کورن', 'پاپ‌کورن',
-      'تنقلات', 'چوب شور', 'پرتزل', 'chip', 'snack', 'biscuit', 'cookie', 'chocolate', 'cake', 'wafer', 'nuts',
+      'چیپس', 'چیپت', 'پفک', 'کرانچی', 'بیسکویت', 'بیسکوییت', 'بیسکوئیت', 'ساقه طلایی',
+      'ویفر', 'کیک', 'کلوچه', 'شکلات', 'پفیلا', 'پاپ کورن', 'پاپ‌کورن', 'آجیل', 'تخمه',
+      'پسته', 'بادام', 'گردو', 'فندق', 'پاستیل', 'لواشک', 'اسنک', 'کراکر', 'چوب شور',
+      'پرتزل', 'مازماز', 'مزمز', 'چی توز', 'چیتوز', 'شیرینی', 'تنقلات', 'میانوعده', 'میان وعده',
+      'chip', 'chips', 'snack', 'snacks', 'biscuit', 'cookie', 'chocolate', 'cake', 'wafer', 'nuts', 'popcorn',
     ],
   },
   {
-    src: '/images/products/dairy-breakfast.jpg',
-    label: 'لبنیات و صبحانه',
-    keywords: [
-      'شیر', 'ماست', 'پنیر', 'کره', 'خامه', 'تخم مرغ', 'تخم‌مرغ', 'دوغ', 'کشک', 'عسل', 'مربا',
-      'حلوا', 'صبحانه', 'لبنیات', 'milk', 'yogurt', 'cheese', 'butter', 'egg', 'honey', 'dairy', 'breakfast',
-    ],
-  },
-  {
+    id: 'drinks',
     src: '/images/products/drinks.jpg',
     label: 'نوشیدنی و آبمیوه',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/dairy-breakfast.jpg', '/images/products/snacks.jpg'],
     keywords: [
-      'آبمیوه', 'آب‌میوه', 'نوشابه', 'دلستر', 'ماءالشعیر', 'آب معدنی', 'انرژی زا', 'انرژی‌زا',
-      'شربت', 'آیس تی', 'رانی', 'ساندیس', 'نوشیدنی', 'juice', 'soda', 'cola', 'water', 'drink', 'beverage',
+      'آبمیوه', 'آب میوه', 'ساندیس', 'رانی', 'دلستر', 'ماءالشعیر', 'نوشابه', 'پپسی',
+      'کوکا', 'فانتا', 'اسپرایت', 'دوغ', 'شیرکاکائو', 'شیر کاکائو', 'آب معدنی', 'آبمعدنی',
+      'انرژی زا', 'انرژی‌زا', 'شربت', 'آیس تی', 'آیستی', 'نوشیدنی', 'سن ایچ', 'تکدانه', 'رامک',
+      'juice', 'soda', 'cola', 'pepsi', 'water', 'drink', 'drinks', 'beverage', 'energy drink',
     ],
   },
   {
+    id: 'dairy-breakfast',
+    src: '/images/products/dairy-breakfast.jpg',
+    label: 'لبنیات و صبحانه',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/canned-groceries.jpg', '/images/products/coffee-tea.jpg'],
+    keywords: [
+      'شیر', 'ماست', 'پنیر', 'کره', 'خامه', 'تخم مرغ', 'تخم‌مرغ', 'کشک', 'عسل', 'مربا',
+      'حلوا', 'ارده', 'صبحانه', 'لبنیات', 'کره بادام زمینی', 'نوتلا', 'پگاه', 'کاله', 'میهن',
+      'milk', 'yogurt', 'cheese', 'butter', 'egg', 'eggs', 'honey', 'jam', 'dairy', 'breakfast',
+    ],
+  },
+  {
+    id: 'canned-groceries',
     src: '/images/products/canned-groceries.jpg',
     label: 'خواربار و کنسرو',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/noodles.jpg', '/images/products/dairy-breakfast.jpg'],
     keywords: [
-      'تن ماهی', 'ماهی', 'کنسرو', 'لوبیا', 'عدسی', 'خوراک', 'روغن', 'برنج', 'رب', 'گوجه',
-      'حبوبات', 'عدس', 'نخود', 'سویا', 'شکر', 'قند', 'نمک', 'ادویه', 'خرما', 'زیتون', 'سس',
-      'کچاپ', 'مایونز', 'خواربار', 'سوپرمارکت', 'tuna', 'canned', 'rice', 'oil', 'grocery', 'sugar', 'beans', 'sauce',
+      'تن ماهی', 'ماهی تن', 'کنسرو', 'لوبیا', 'عدسی', 'خوراک', 'برنج', 'روغن', 'رب',
+      'حبوبات', 'عدس', 'نخود', 'لپه', 'سویا', 'شکر', 'قند', 'نمک', 'ادویه', 'فلفل',
+      'خرما', 'زیتون', 'سس', 'کچاپ', 'مایونز', 'ترشی', 'آرد', 'غلات', 'خواربار', 'سوپرمارکت',
+      'tuna', 'canned', 'rice', 'oil', 'grocery', 'groceries', 'sugar', 'beans', 'sauce', 'salt',
     ],
   },
   {
+    id: 'fruit-fresh',
+    src: '/images/products/fruit-fresh.jpg',
+    label: 'میوه و صیفی‌جات تازه',
+    suggestedCategory: 'food',
+    alternatives: ['/images/products/canned-groceries.jpg', '/images/products/drinks.jpg'],
+    keywords: [
+      'سیب', 'موز', 'پرتقال', 'میوه', 'سبزی', 'سبزیجات', 'سیب زمینی', 'سیب‌زمینی',
+      'پیاز', 'گوجه', 'گوجه‌فرنگی', 'خیار', 'لیمو', 'هویج', 'کاهو', 'نارنگی', 'انگور', 'توت فرنگی',
+      'apple', 'banana', 'orange', 'fruit', 'fruits', 'vegetable', 'potato', 'onion', 'tomato', 'fresh',
+    ],
+  },
+  {
+    id: 'tissue',
     src: '/images/products/tissue.jpg',
     label: 'دستمال کاغذی و توالت',
+    suggestedCategory: 'cleaning',
+    alternatives: ['/images/products/detergent.jpg', '/images/products/personal-care.jpg'],
     keywords: [
-      'دستمال', 'توالت', 'حوله‌ای', 'حوله ای', 'کلینکس', 'کاغذی',
-      'tissue', 'napkin', 'toilet', 'paper towel',
+      'دستمال', 'کلینکس', 'دستمال کاغذی', 'دستمال توالت', 'حوله کاغذی', 'حوله‌ای', 'حوله ای',
+      'دستمال مرطوب', 'رول دستمال', 'تنو', 'پاپیا', 'سافت لن', 'چشمک',
+      'tissue', 'tissues', 'napkin', 'toilet paper', 'paper towel', 'kleenex', 'wet wipes',
     ],
   },
   {
+    id: 'personal-care',
     src: '/images/products/personal-care.jpg',
     label: 'مراقبت شخصی و بهداشتی',
+    suggestedCategory: 'cleaning',
+    alternatives: ['/images/products/tissue.jpg', '/images/products/detergent.jpg'],
     keywords: [
       'شامپو', 'صابون', 'خمیردندان', 'خمیر دندان', 'مسواک', 'نخ دندان', 'دهانشویه', 'دهان‌شویه',
-      'ژل شستشو', 'مام', 'دئودورانت', 'بادی اسپلش', 'کرم', 'لوسیون', 'ضدآفتاب', 'ضد آفتاب',
-      'تیغ', 'ژیلت', 'بهداشتی', 'shampoo', 'soap', 'toothpaste', 'toothbrush', 'deodorant', 'lotion', 'skincare',
+      'مام', 'دئودورانت', 'بادی اسپلش', 'ژل شستشو', 'کرم', 'لوسیون', 'ضدآفتاب', 'ضد آفتاب',
+      'لیف', 'پد بهداشتی', 'پد', 'نوار بهداشتی', 'تیغ', 'ژیلت', 'گوش پاک کن', 'بهداشتی', 'نرم کننده',
+      'شاورژل', 'داو', 'نیوآ', 'سیگنال', 'گلرنگ', 'اکتیو',
+      'shampoo', 'soap', 'toothpaste', 'toothbrush', 'deodorant', 'lotion', 'skincare', 'cream', 'razor',
     ],
   },
   {
+    id: 'detergent',
     src: '/images/products/detergent.jpg',
     label: 'شوینده و نظافت',
+    suggestedCategory: 'cleaning',
+    alternatives: ['/images/products/tissue.jpg', '/images/products/personal-care.jpg'],
     keywords: [
-      'ظرفشویی', 'لباسشویی', 'پودر', 'تاید', 'مشکین', 'وایتکس', 'سفیدکننده', 'جرم گیر', 'جرم‌گیر',
-      'شیشه پاک', 'شیشه‌پاک', 'اسپری', 'اسکاچ', 'کیسه زباله', 'شوینده', 'نظافت', 'مایع',
-      'detergent', 'bleach', 'cleaner', 'dishwash', 'laundry', 'spray',
+      'مایع ظرفشویی', 'ظرفشویی', 'ریکا', 'پریل', 'مایع لباسشویی', 'لباسشویی', 'پرسیل', 'تاید',
+      'پودر لباسشویی', 'پودر', 'وایتکس', 'سفیدکننده', 'سفید کننده', 'جرم گیر', 'جرم‌گیر',
+      'شیشه پاک', 'شیشه‌پاک', 'اسپری', 'اسکاچ', 'اسکاج', 'سیم ظرفشویی', 'کیسه زباله', 'کیسه فریزر',
+      'شوینده', 'نظافت', 'مشکین شوی', 'سافتلن', 'من', 'دامستوس',
+      'detergent', 'bleach', 'cleaner', 'dishwash', 'laundry', 'spray', 'pril', 'persil', 'sponge',
     ],
   },
   {
+    id: 'stationery',
     src: '/images/products/stationery.jpg',
     label: 'لوازم‌التحریر و مطالعه',
+    suggestedCategory: 'stationery',
+    alternatives: ['/images/products/electronics-dorm.jpg', '/images/products/dorm-essentials.jpg'],
     keywords: [
       'دفتر', 'دفترچه', 'خودکار', 'روان نویس', 'روان‌نویس', 'مداد', 'اتود', 'پاک کن', 'پاک‌کن',
-      'تراش', 'ماژیک', 'هایلایتر', 'کاغذ', 'آچهار', 'a4', 'زونکن', 'پوشه', 'کلاسور', 'منگنه',
-      'چسب', 'خط کش', 'خط‌کش', 'جزوه', 'کتاب', 'تحریر', 'notebook', 'pen', 'pencil', 'paper',
-      'marker', 'highlighter', 'folder', 'stationery',
+      'تراش', 'کاغذ a4', 'کاغذ آچهار', 'کاغذ', 'آچهار', 'a4', 'a5', 'جزوه', 'کتاب', 'ماژیک',
+      'هایلایتر', 'پوشه', 'کلاسور', 'زونکن', 'منگنه', 'چسب', 'خط کش', 'خط‌کش', 'تحریر', 'بیک',
+      'نوشت افزار', 'استدلر', 'کیان', 'کاغذ کپی',
+      'notebook', 'pen', 'pencil', 'paper', 'marker', 'highlighter', 'folder', 'binder', 'glue', 'stationery', 'book',
     ],
   },
   {
-    src: '/images/products/dorm-essentials.jpg',
-    label: 'لوازم کاربردی خوابگاه',
+    id: 'electronics-dorm',
+    src: '/images/products/electronics-dorm.jpg',
+    label: 'لوازم برقی و دیجیتال خوابگاه',
+    suggestedCategory: 'other',
+    alternatives: ['/images/products/dorm-essentials.jpg', '/images/products/stationery.jpg'],
     keywords: [
-      'سه راهی', 'سه‌راهی', 'محافظ', 'لامپ', 'چراغ', 'کتری', 'چای ساز', 'فلاسک', 'ماگ', 'لیوان',
-      'قاشق', 'چنگال', 'بشقاب', 'قابلمه', 'ماهیتابه', 'چوب لباسی', 'رخت آویز', 'قفل', 'حوله',
-      'ملحفه', 'روبالشی', 'پتو', 'سبد', 'نظم دهنده', 'کابل', 'شارژر', 'پاوربانک',
-      'lamp', 'kettle', 'mug', 'extension', 'power', 'cable', 'charger', 'dorm', 'pillow',
+      'سه راهی', 'سه‌راهی', 'محافظ برق', 'محافظ', 'لامپ', 'چراغ مطالعه', 'چراغ', 'کابل',
+      'شارژر', 'پاوربانک', 'پاور بانک', 'هدفون', 'هندزفری', 'ایرپاد', 'فلش', 'مموری', 'ماوس',
+      'موس', 'کیبورد', 'باتری', 'آداپتور', 'تبدیل', 'usb', 'type c', 'برق',
+      'power strip', 'extension', 'charger', 'cable', 'powerbank', 'bulb', 'lamp', 'headphone', 'earbuds', 'flash', 'mouse', 'keyboard', 'battery',
+    ],
+  },
+  {
+    id: 'kitchen-dorm',
+    src: '/images/products/kitchen-dorm.jpg',
+    label: 'ظروف و لوازم آشپزخانه خوابگاه',
+    suggestedCategory: 'other',
+    alternatives: ['/images/products/dorm-essentials.jpg', '/images/products/canned-groceries.jpg'],
+    keywords: [
+      'فلاسک', 'ماگ', 'لیوان', 'کتری', 'چای ساز', 'چای‌ساز', 'قهوه ساز', 'قهوه‌ساز',
+      'قاشق', 'چنگال', 'چاقو', 'بشقاب', 'کاسه', 'ظرف غذا', 'ظرف یکبار مصرف', 'قابلمه',
+      'ماهیتابه', 'تابه', 'بطری', 'قمقمه', 'سینی', 'آشپزخانه', 'استکان',
+      'thermos', 'flask', 'mug', 'cup', 'kettle', 'spoon', 'fork', 'plate', 'bowl', 'pot', 'pan', 'bottle', 'container',
+    ],
+  },
+  {
+    id: 'dorm-essentials',
+    src: '/images/products/dorm-essentials.jpg',
+    label: 'لوازم عمومی خوابگاه',
+    suggestedCategory: 'other',
+    alternatives: ['/images/products/electronics-dorm.jpg', '/images/products/kitchen-dorm.jpg'],
+    keywords: [
+      'پتو', 'بالشت', 'بالش', 'ملحفه', 'روبالشی', 'حوله', 'رخت آویز', 'رخت‌آویز',
+      'چوب لباسی', 'بند رخت', 'دمپایی', 'قفل', 'سبد', 'نظم دهنده', 'آینه', 'خوابگاه', 'متفرقه',
+      'blanket', 'pillow', 'towel', 'hanger', 'lock', 'basket', 'organizer', 'dorm', 'slipper',
     ],
   },
 ];
 
 const CATEGORY_SMART_DEFAULTS = {
-  food: { src: '/images/products/canned-groceries.jpg', label: 'خوراکی و خواربار' },
-  cleaning: { src: '/images/products/detergent.jpg', label: 'شوینده و بهداشتی' },
-  stationery: { src: '/images/products/stationery.jpg', label: 'لوازم‌التحریر' },
-  other: { src: '/images/products/dorm-essentials.jpg', label: 'لوازم خوابگاه' },
+  food: {
+    src: '/images/products/canned-groceries.jpg',
+    label: 'خوراکی و خواربار',
+    alternatives: ['/images/products/snacks.jpg', '/images/products/drinks.jpg', '/images/products/noodles.jpg'],
+  },
+  cleaning: {
+    src: '/images/products/detergent.jpg',
+    label: 'شوینده و بهداشتی',
+    alternatives: ['/images/products/tissue.jpg', '/images/products/personal-care.jpg'],
+  },
+  stationery: {
+    src: '/images/products/stationery.jpg',
+    label: 'لوازم‌التحریر',
+    alternatives: ['/images/products/electronics-dorm.jpg', '/images/products/dorm-essentials.jpg'],
+  },
+  other: {
+    src: '/images/products/dorm-essentials.jpg',
+    label: 'لوازم خوابگاه',
+    alternatives: ['/images/products/kitchen-dorm.jpg', '/images/products/electronics-dorm.jpg'],
+  },
+};
+
+const PERSIAN_ARABIC_DIGIT_MAP = {
+  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
+  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
+  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
+  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
 };
 
 const normalizePersianText = (text = '') =>
   String(text)
     .toLowerCase()
+    .replace(/[۰-۹٠-٩]/g, (ch) => PERSIAN_ARABIC_DIGIT_MAP[ch] ?? ch)
     .replace(/ي/g, 'ی')
     .replace(/ك/g, 'ک')
-    .replace(/\u200c/g, ' ')
+    .replace(/ؤ/g, 'و')
+    .replace(/إ|أ|آ/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/[\u200c\u200e\u200f]+/g, ' ')
+    .replace(/[.,،؛:;!?؟()[\]{}"'«»/\\|_+\-=*&^%$#@~`]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-export const matchSmartProductImage = (title = '', category = 'other') => {
+/**
+ * موتور هوشمند تحلیل کلیدواژه‌های نام محصول:
+ * - متن فارسی/انگلیسی را نرمال‌سازی می‌کند
+ * - بر اساس بیشترین امتیاز تطبیق کلیدواژه (شامل برندهای ایرانی و جمع‌ها)
+ *   بهترین تصویر، کلیدواژه‌های یافت‌شده، دسته‌بندی پیشنهادی و تصاویر جایگزین مرتبط را برمی‌گرداند.
+ */
+export const analyzeProductKeywords = (title = '', category = 'other') => {
   const normalized = normalizePersianText(title);
   if (normalized) {
+    let bestRule = null;
+    let bestScore = 0;
+    let bestMatches = [];
+
     for (const rule of SMART_PRODUCT_RULES) {
-      if (rule.keywords.some((kw) => normalized.includes(normalizePersianText(kw)))) {
-        return { src: rule.src, label: rule.label, matchedByKeyword: true };
+      const ruleMatches = [];
+      let score = 0;
+
+      for (const kw of rule.keywords) {
+        const normKw = normalizePersianText(kw);
+        if (!normKw) continue;
+        if (normalized.includes(normKw)) {
+          // امتیاز بالاتر به کلیدواژه‌های طولانی‌تر و دقیق‌تر (مثل «دستمال کاغذی» نسبت به «کاغذ»)
+          const weight = normKw.includes(' ') ? normKw.length + 5 : normKw.length;
+          score += weight;
+          if (!ruleMatches.includes(kw)) {
+            ruleMatches.push(kw);
+          }
+        }
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestRule = rule;
+        bestMatches = ruleMatches;
       }
     }
+
+    if (bestRule) {
+      const alternatives = Array.from(
+        new Set([bestRule.src, ...(bestRule.alternatives || [])])
+      ).slice(0, 3);
+      return {
+        id: bestRule.id,
+        src: bestRule.src,
+        image: bestRule.src,
+        label: bestRule.label,
+        suggestedCategory: bestRule.suggestedCategory,
+        matchedKeywords: bestMatches.slice(0, 4),
+        alternatives,
+        matchedByKeyword: true,
+      };
+    }
   }
+
   const catFallback = CATEGORY_SMART_DEFAULTS[category] || CATEGORY_SMART_DEFAULTS.other;
-  return { src: catFallback.src, label: catFallback.label, matchedByKeyword: false };
+  const alternatives = Array.from(
+    new Set([catFallback.src, ...(catFallback.alternatives || [])])
+  ).slice(0, 3);
+  return {
+    id: category || 'other',
+    src: catFallback.src,
+    image: catFallback.src,
+    label: catFallback.label,
+    suggestedCategory: category || 'other',
+    matchedKeywords: [],
+    alternatives,
+    matchedByKeyword: false,
+  };
 };
+
+export const matchSmartProductImage = (title = '', category = 'other') =>
+  analyzeProductKeywords(title, category);
 
 export const getSmartFallbackImage = (campaignOrTitle, category = 'other') => {
   if (campaignOrTitle && typeof campaignOrTitle === 'object') {
     const title = campaignOrTitle.product_name || campaignOrTitle.title || '';
-    return matchSmartProductImage(title, campaignOrTitle.category).src;
+    return analyzeProductKeywords(title, campaignOrTitle.category).src;
   }
-  return matchSmartProductImage(campaignOrTitle || '', category).src;
+  return analyzeProductKeywords(campaignOrTitle || '', category).src;
 };
 
 /**
