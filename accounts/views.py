@@ -176,10 +176,24 @@ class WalletTopUpRequestView(APIView):
                 return Response({'payment_url': ZP_API_STARTPAY.format(authority=authority)})
 
             payment_record.delete()
-            return Response({'detail': 'خطا در ارتباط با درگاه بانکی.'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {
+                    'detail': 'در حال حاضر دسترسی به سرور آنلاین زرین‌پال برقرار نیست؛ اینترنت یا فیلترشکن را بررسی کنید.',
+                    'code': 'gateway_unreachable',
+                    'can_simulate_local': bool(settings.DEBUG),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
         except (requests.RequestException, ValueError):
             payment_record.delete()
-            return Response({'detail': 'خطای شبکه در اتصال به درگاه پرداخت.'}, status=status.HTTP_502_BAD_GATEWAY)
+            return Response(
+                {
+                    'detail': 'در حال حاضر دسترسی به سرور آنلاین زرین‌پال برقرار نیست؛ اینترنت یا فیلترشکن را بررسی کنید.',
+                    'code': 'gateway_unreachable',
+                    'can_simulate_local': bool(settings.DEBUG),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
 
 class WalletTopUpVerifyView(APIView):
@@ -266,6 +280,65 @@ class WalletTopUpVerifyView(APIView):
             )
 
         return HttpResponseRedirect(f"{frontend_redirect_url}success&ref_id={locked_payment.ref_id or ref_id}")
+
+
+class WalletTopUpSimulateLocalView(APIView):
+    """شبیه‌ساز محلی آفلاین زرین‌پال فقط در محیط توسعه/دفاع (DEBUG=True)."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        if not settings.DEBUG:
+            return Response(
+                {'detail': 'شبیه‌ساز محلی در حالت عملیاتی غیرفعال است.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        raw_amount = request.data.get('amount', None)
+        if isinstance(raw_amount, bool) or raw_amount is None:
+            return Response({'detail': 'وارد کردن مبلغ شارژ الزامی است.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if isinstance(raw_amount, int):
+            amount = raw_amount
+        else:
+            cleaned_amount = normalize_digits(str(raw_amount).replace(',', '').replace('٬', ''))
+            if not cleaned_amount or not cleaned_amount.isdigit():
+                return Response({'detail': 'مبلغ شارژ فقط باید شامل عدد صحیح باشد.'}, status=status.HTTP_400_BAD_REQUEST)
+            amount = int(cleaned_amount)
+
+        if amount < MIN_TOPUP_AMOUNT:
+            return Response({'detail': 'حداقل مبلغ شارژ ۱۰,۰۰۰ تومان است.'}, status=status.HTTP_400_BAD_REQUEST)
+        if amount > MAX_TOPUP_AMOUNT:
+            return Response({'detail': 'حداکثر مبلغ شارژ در هر تراکنش ۵۰,۰۰۰,۰۰۰ تومان است.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = Student.objects.select_for_update().get(pk=request.user.pk)
+        payment_record = PaymentTransaction.objects.create(user=user, amount=amount, is_paid=True)
+        ref_id = f"LOCAL-{payment_record.id:06d}"
+        payment_record.authority = f"OFFLINE-SIM-{payment_record.id}"
+        payment_record.ref_id = ref_id
+        payment_record.save(update_fields=['authority', 'ref_id'])
+
+        user.wallet_balance += amount
+        user.save(update_fields=['wallet_balance'])
+
+        WalletTransaction.objects.create(
+            user=user,
+            transaction_type='topup',
+            direction='credit',
+            amount=amount,
+            balance_after=user.wallet_balance,
+            description='شارژ کیف پول (شبیه‌ساز محلی آفلاین زرین‌پال)',
+            reference_code=ref_id,
+        )
+
+        return Response(
+            {
+                'detail': 'شارژ آزمایشی با شبیه‌ساز محلی با موفقیت انجام شد.',
+                'ref_id': ref_id,
+                'wallet_balance': user.wallet_balance,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class WalletTransactionListView(generics.ListAPIView):

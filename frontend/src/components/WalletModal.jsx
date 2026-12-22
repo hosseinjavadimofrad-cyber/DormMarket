@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   X,
@@ -11,8 +11,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   Loader2,
+  AlertTriangle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import confetti from 'canvas-confetti';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -74,11 +76,14 @@ const formatPhoneDisplay = (phone = '') => {
 };
 
 export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenTransactions }) {
-  const { user } = useAuth();
+  const { user, fetchProfile } = useAuth();
   const initialAmount = suggestedAmount >= MIN_TOPUP ? String(suggestedAmount) : '200000';
   const [amount, setAmount] = useState(initialAmount);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [simLoading, setSimLoading] = useState(false);
+  const [canSimulateLocal, setCanSimulateLocal] = useState(false);
+  const submittingRef = useRef(false);
 
   const handleAmountChange = (e) => {
     const check = normalizeStrictDigits(e.target.value, { allowCommas: true, maxDigits: 9 });
@@ -98,17 +103,19 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
 
   const handleTopUpRequest = async (e) => {
     e.preventDefault();
+    if (submittingRef.current || loading || simLoading) return;
+
     if (!amount || !String(amount).trim()) {
       const msg = 'وارد کردن مبلغ شارژ کیف پول الزامی است.';
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { id: 'wallet-validation' });
       return;
     }
 
     if (!isPureDigitsInput(amount, { allowCommas: true })) {
       const msg = 'مبلغ شارژ فقط باید شامل عدد باشد (حروف و کاراکترهای غیرعددی مجاز نیستند).';
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { id: 'wallet-validation' });
       return;
     }
 
@@ -117,19 +124,21 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
     if (Number.isNaN(numericAmount) || numericAmount < MIN_TOPUP) {
       const msg = 'حداقل مبلغ شارژ کیف پول ۱۰,۰۰۰ تومان است.';
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { id: 'wallet-validation' });
       return;
     }
 
     if (numericAmount > MAX_TOPUP) {
       const msg = 'حداکثر مبلغ شارژ در هر تراکنش ۵۰,۰۰۰,۰۰۰ تومان است.';
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { id: 'wallet-validation' });
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     setError('');
+    setCanSimulateLocal(false);
     try {
       const { data } = await api.post('/accounts/wallet/request/', {
         amount: numericAmount,
@@ -137,10 +146,44 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
       });
       window.location.href = data.payment_url;
     } catch (err) {
-      const { message } = extractDrfErrors(err, 'خطا در ارتباط با درگاه پرداخت.');
+      const respData = err?.response?.data;
+      const { message } = extractDrfErrors(
+        err,
+        'در حال حاضر دسترسی به سرور آنلاین زرین‌پال برقرار نیست؛ اینترنت یا فیلترشکن را بررسی کنید.'
+      );
       setError(message);
-      toast.error(message);
+      setCanSimulateLocal(Boolean(respData?.can_simulate_local));
+      toast.error(message, { id: 'wallet-gateway-error', duration: 5000 });
+      submittingRef.current = false;
       setLoading(false);
+    }
+  };
+
+  const handleLocalSimulate = async () => {
+    if (submittingRef.current || simLoading || loading) return;
+    const numericAmount = isPureDigitsInput(amount, { allowCommas: true }) ? Number(amount) : 0;
+    if (numericAmount < MIN_TOPUP || numericAmount > MAX_TOPUP) return;
+
+    submittingRef.current = true;
+    setSimLoading(true);
+    try {
+      const { data } = await api.post('/accounts/wallet/simulate-local/', {
+        amount: numericAmount,
+      });
+      await fetchProfile();
+      confetti({ particleCount: 100, spread: 70, origin: { y: 0.65 } });
+      toast.success(`کیف پول با شبیه‌ساز محلی شارژ شد. کد پیگیری: ${data.ref_id}`, {
+        id: 'wallet-sim-success',
+        duration: 4500,
+      });
+      onClose?.();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در اجرای شبیه‌ساز محلی.').message, {
+        id: 'wallet-sim-error',
+      });
+    } finally {
+      submittingRef.current = false;
+      setSimLoading(false);
     }
   };
 
@@ -349,7 +392,27 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                 <span className="absolute left-4 top-3 text-xs font-bold text-slate-400">تومان</span>
               </div>
               {error ? (
-                <p className="text-[11px] text-rose-500 font-semibold mt-1.5">{error}</p>
+                <div className="mt-2 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 space-y-2">
+                  <p className="text-xs text-rose-700 dark:text-rose-300 font-bold flex items-start gap-1.5 leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
+                    <span>{error}</span>
+                  </p>
+                  {canSimulateLocal && numericAmount >= MIN_TOPUP && (
+                    <button
+                      type="button"
+                      disabled={simLoading}
+                      onClick={handleLocalSimulate}
+                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      {simLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                      <span>
+                        {simLoading
+                          ? 'در حال شبیه‌سازی پرداخت...'
+                          : `تست شارژ آفلاین (${formatPrice(numericAmount)} تومان)`}
+                      </span>
+                    </button>
+                  )}
+                </div>
               ) : (
                 <p className="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
                   <Lock className="w-3 h-3 text-emerald-500 shrink-0" />
@@ -361,10 +424,10 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
             {/* دکمه اصلی طلایی زرین‌پال */}
             <motion.button
               type="submit"
-              disabled={loading}
-              whileHover={!loading ? { scale: 1.015 } : undefined}
-              whileTap={!loading ? { scale: 0.98 } : undefined}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-400 hover:from-amber-400 hover:to-yellow-300 disabled:opacity-60 text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/25 transition-all cursor-pointer tabular-nums"
+              disabled={loading || simLoading}
+              whileHover={!loading && !simLoading ? { scale: 1.015 } : undefined}
+              whileTap={!loading && !simLoading ? { scale: 0.98 } : undefined}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-400 hover:from-amber-400 hover:to-yellow-300 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/25 transition-all cursor-pointer tabular-nums"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

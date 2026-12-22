@@ -28,7 +28,6 @@ import {
   ArrowUp,
   GraduationCap,
   AlertCircle,
-  Search,
   Compass,
 } from 'lucide-react';
 import {
@@ -137,13 +136,8 @@ export default function Footer({
   openRemainingShares = 0,
   onNavigateExplore,
   onNavigateDashboard,
-  onOpenWallet,
-  onOpenCreate,
-  onOpenTour,
   onOpenSupport,
-  onOpenCommandPalette,
   onOpenMobileQr,
-  onJumpHowItWorks,
   onJumpRedLines,
   onJumpHotDeals,
   onJumpCalculator,
@@ -384,25 +378,6 @@ export default function Footer({
                 />
               )}
             </div>
-
-            <div className="mt-auto pt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={onJumpHowItWorks}
-                className="btn-secondary px-2.5 py-2.5 rounded-xl text-xs font-bold"
-              >
-                چجوری کار می‌کنه؟
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                title="جستجوی سریع (Ctrl + K)"
-                className="btn-secondary px-2.5 py-2.5 rounded-xl text-xs font-bold"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span dir="ltr">Ctrl K</span>
-              </button>
-            </div>
           </section>
 
           {/* باکس ۳: خبرنامه باکس‌های داغ + راه‌های ارتباطی */}
@@ -534,38 +509,15 @@ export default function Footer({
               </div>
             </div>
 
-            <div className="mt-auto flex flex-col sm:flex-row gap-2">
+            <div className="mt-auto">
               <button
                 type="button"
                 onClick={onOpenSupport}
-                className="btn-brand flex-1 px-4 py-2.5 rounded-xl text-sm font-bold"
+                className="btn-brand w-full px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap"
               >
-                <Headphones className="w-4 h-4" />
+                <Headphones className="w-4 h-4 shrink-0" />
                 <span>مرکز پشتیبانی و گزارش تخلف</span>
               </button>
-              <div className="grid grid-cols-3 sm:flex gap-2">
-                <button
-                  type="button"
-                  onClick={onOpenCreate}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
-                >
-                  ساخت باکس
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenWallet}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
-                >
-                  کیف پول
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenTour}
-                  className="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold"
-                >
-                  راهنما
-                </button>
-              </div>
             </div>
           </section>
 

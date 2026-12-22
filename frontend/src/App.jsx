@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import toast, { Toaster } from 'react-hot-toast';
+import toast, { Toaster, useToasterStore } from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -23,24 +23,21 @@ import {
   BookOpen,
   X,
   Users,
-  Star,
-  Quote,
-  PiggyBank,
-  BadgeCheck,
   Compass,
   Building2,
   ChevronDown,
   Filter,
+  ArrowRight,
+  History,
+  Trophy,
 } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import api from './services/api';
 import {
   formatPrice,
-  formatPersianDateTime,
   formatNumericDisplay,
   normalizeStrictDigits,
   isAdminUser,
-  STORE_BRAND_LIST,
 } from './utils/helpers';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
@@ -59,8 +56,7 @@ import CommandPalette from './components/CommandPalette';
 import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
 import FloatingActionHub from './components/FloatingActionHub';
-import WelcomeBar from './components/WelcomeBar';
-import LiveHighlightsTicker from './components/LiveHighlightsTicker';
+import DormAssistantWidget from './components/DormAssistantWidget';
 import FeaturedDealBanner from './components/FeaturedDealBanner';
 import HotDealsCarousel from './components/HotDealsCarousel';
 import TrustAndHowItWorks from './components/TrustAndHowItWorks';
@@ -76,7 +72,6 @@ import ImageLightbox from './components/ImageLightbox';
 import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
 import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
-import { StoreLogo, ZarinpalLogo } from './components/BrandLogos';
 import { CampaignCardSkeleton } from './components/Skeletons';
 
 const CATEGORIES = [
@@ -152,48 +147,6 @@ const SORT_OPTIONS = [
   { id: 'almost_full', label: 'نزدیک به تکمیل', icon: Flame },
 ];
 
-const STUDENT_TESTIMONIALS = [
-  {
-    id: 1,
-    name: 'امیرحسین مرادی',
-    initials: 'ام',
-    avatarImg: '/images/avatar-student-1.jpg',
-    dorm: 'خوابگاه کوی دانشگاه • بلوک ۴',
-    monthlySaving: 480000,
-    rating: 5,
-    avatarClass: 'from-indigo-500 to-violet-600',
-    accentClass: 'border-indigo-200/80 dark:border-indigo-900/60',
-    quote:
-      'با بچه‌های طبقه کارتن ۳۰ عددی نودل و شوینده رو عمده بستیم؛ هر کدوممون نزدیک ۳۵٪ ارزان‌تر از سوپرمارکت خریدیم و تسویه امانی باعث شد همه با خیال راحت سهم بردارند.',
-  },
-  {
-    id: 2,
-    name: 'زهرا کریمی',
-    initials: 'زک',
-    avatarImg: '/images/avatar-student-2.jpg',
-    dorm: 'خوابگاه خواهران بهار • اتاق ۲۱۲',
-    monthlySaving: 390000,
-    rating: 5,
-    avatarClass: 'from-rose-500 to-orange-500',
-    accentClass: 'border-rose-200/80 dark:border-rose-900/60',
-    quote:
-      'لینک دیجی‌کالا رو که می‌گذارند، قیمت سهم با قیمت تک‌فروشی مقایسه می‌شه و واقعاً تفاوتش چشم‌گیره! چت داخل باکس هم هماهنگی تحویل رو خیلی ساده کرده.',
-  },
-  {
-    id: 3,
-    name: 'محمدرضا حسینی',
-    initials: 'مح',
-    avatarImg: '/images/avatar-student-3.jpg',
-    dorm: 'خوابگاه شهید بهشتی • بلوک ۲',
-    monthlySaving: 540000,
-    rating: 5,
-    avatarClass: 'from-emerald-500 to-teal-600',
-    accentClass: 'border-emerald-200/80 dark:border-emerald-900/60',
-    quote:
-      'اول ترم بسته کاغذ A4 و لوازم‌التحریر رو سرگروه شدم؛ دو روزه ظرفیت پر شد و بعد از اینکه همه دریافت رو تایید کردند، پولش مستقیم و بی‌دردسر به کیف پولم نشست.',
-  },
-];
-
 const COMPARE_STORAGE_KEY = 'dm_compare_ids';
 const getRecentStorageKey = (userId) => `dormmarket_recent_views_${userId || 'guest'}`;
 
@@ -208,12 +161,14 @@ function getTabFromPathname(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
   if (clean === '/dashboard') return 'dashboard';
   if (clean === '/admin') return 'admin';
+  if (clean === '/guide') return 'guide';
   return 'explore';
 }
 
 function getPathnameForState(tab, currentUser) {
   if (!currentUser) return '/login';
   if (tab === 'dashboard') return '/dashboard';
+  if (tab === 'guide') return '/guide';
   if (tab === 'admin' && isAdminUser(currentUser)) return '/admin';
   return '/market';
 }
@@ -221,6 +176,7 @@ function getPathnameForState(tab, currentUser) {
 function getTitleForState(tab, currentUser) {
   if (!currentUser) return 'ورود و ثبت‌نام | DormMarket';
   if (tab === 'dashboard') return 'داشبورد من | DormMarket';
+  if (tab === 'guide') return 'راهنما و امنیت | DormMarket';
   if (tab === 'admin' && isAdminUser(currentUser)) return 'پنل مدیریت | DormMarket';
   return 'ویترین باکس‌ها | DormMarket';
 }
@@ -238,6 +194,27 @@ function loadStoredJson(key, fallback) {
 
 export default function App() {
   const { user, loading: authLoading, fetchProfile } = useAuth();
+  const { toasts } = useToasterStore();
+
+  // سقف حداکثر ۲ Toast هم‌زمان و حذف خودکار Toastهای تکراری
+  useEffect(() => {
+    const visible = toasts.filter((t) => t.visible);
+    if (visible.length > 2) {
+      visible
+        .slice(2)
+        .forEach((t) => toast.dismiss(t.id));
+    }
+    const seenMessages = new Set();
+    visible.forEach((t) => {
+      const key = typeof t.message === 'string' ? t.message.trim() : '';
+      if (key && seenMessages.has(key)) {
+        toast.dismiss(t.id);
+      } else if (key) {
+        seenMessages.add(key);
+      }
+    });
+  }, [toasts]);
+
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
   const [accentTheme, setAccentTheme] = useState(() => localStorage.getItem('accent_theme') || 'indigo');
   const [fontSizeMode, setFontSizeMode] = useState(() =>
@@ -249,11 +226,11 @@ export default function App() {
   const [customCursorEnabled, setCustomCursorEnabled] = useState(
     () => localStorage.getItem('custom_cursor') !== 'off'
   );
-  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [activeTab, setActiveTab] = useState(() =>
     typeof window !== 'undefined' ? getTabFromPathname(window.location.pathname) : 'explore'
   );
   const [dashboardInitialTab, setDashboardInitialTab] = useState('created');
+  const [storefrontTab, setStorefrontTab] = useState('all'); // all | hot | leaders | recent
   const [trustTab, setTrustTab] = useState('how');
   const [campaigns, setCampaigns] = useState([]);
   const [allCampaigns, setAllCampaigns] = useState([]);
@@ -292,9 +269,6 @@ export default function App() {
   const [paymentResult, setPaymentResult] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [failedAvatars, setFailedAvatars] = useState({});
-  const [failedCatImgs, setFailedCatImgs] = useState({});
-  const [verifiedReviews, setVerifiedReviews] = useState([]);
 
   const isPopStateNavRef = useRef(false);
   const hasInitializedRouteRef = useRef(false);
@@ -467,13 +441,11 @@ export default function App() {
     }, 90);
   }, []);
 
-  const jumpToTrustSection = useCallback(
-    (targetTab = 'how') => {
-      setTrustTab(targetTab);
-      scrollToExploreSection('trust-charter');
-    },
-    [scrollToExploreSection]
-  );
+  const jumpToTrustSection = useCallback((targetTab = 'how') => {
+    setTrustTab(targetTab);
+    setActiveTab('guide');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   // همگام‌سازی آدرس تمیز مرورگر (/market، /dashboard، /admin، /login) و عنوان تب
   useEffect(() => {
@@ -642,15 +614,7 @@ export default function App() {
     }
   }, [user, categoryFilter, statusFilter, bookmarkedOnly, ordering, search]);
 
-  const fetchVerifiedReviews = useCallback(async () => {
-    if (!user) return;
-    try {
-      const { data } = await api.get('/campaigns/verified-reviews/');
-      if (Array.isArray(data)) {
-        setVerifiedReviews(data);
-      }
-    } catch {}
-  }, [user]);
+  const fetchVerifiedReviews = useCallback(async () => {}, []);
 
   useEffect(() => {
     const timer = setTimeout(fetchCampaigns, 250);
@@ -1033,6 +997,47 @@ export default function App() {
                   onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
                 />
               </motion.div>
+            ) : activeTab === 'guide' ? (
+              <motion.main
+                key="tab-guide"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-10 space-y-8"
+              >
+                <div className="rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-700 p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-xl sm:text-2xl font-black">
+                      راهنمای خرید گروهی و منشور امنیت DormMarket
+                    </h1>
+                    <p className="text-sm text-indigo-100 mt-1.5 font-medium">
+                      هر آنچه درباره چرخه امانی (Escrow)، حریم خصوصی و سوالات متداول باید بدانید
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('explore');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold backdrop-blur-sm transition-colors cursor-pointer"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                    <span>بازگشت به ویترین</span>
+                  </button>
+                </div>
+
+                <TrustAndHowItWorks
+                  activeTab={trustTab}
+                  onTabChange={setTrustTab}
+                  onOpenTour={() => setShowTourModal(true)}
+                  onOpenCreate={() => setShowCreateModal(true)}
+                  onOpenSupport={() => setShowSupportModal(true)}
+                />
+
+                <FaqSection />
+              </motion.main>
             ) : (
               <motion.main
                 key="tab-explore"
@@ -1040,294 +1045,159 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-8 space-y-7"
+                className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-5"
               >
-                {/* کارت خوش‌آمدگویی هوشمند شخصی‌سازی‌شده */}
-                <WelcomeBar
-                  user={user}
-                  activeCount={activeCount}
-                  hotCount={hotDealsCount}
-                  onOpenCreate={() => setShowCreateModal(true)}
-                  onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
-                  onOpenWallet={() => {
-                    setSuggestedTopUp(200000);
-                    setShowWalletModal(true);
-                  }}
-                  onOpenTour={() => setShowTourModal(true)}
-                />
-
-                {/* نوار زنده آمار، تخفیف‌ها و وضعیت سامانه امانی */}
-                <LiveHighlightsTicker
-                  campaigns={catalogSource}
-                  activeCount={activeCount}
-                  openRemainingShares={openRemainingShares}
-                  onSelectCampaign={handleOpenQuickView}
-                />
-
-                {/* بخش Hero مدرن، زنده و انیمیشنی (با فاصله ایمن از بالا) */}
-                <motion.section
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0d1538] via-[#1b1c54] to-[#2e1a66] px-6 pt-8 pb-7 sm:px-9 sm:pt-10 sm:pb-9 lg:px-11 lg:pt-11 lg:pb-10 text-white border border-indigo-400/20 shadow-xl shadow-indigo-950/20"
-                >
-                  {!heroImgFailed && (
-                    <img
-                      src="/images/hero-market.jpg"
-                      alt="خرید عمده و گروهی خوابگاه"
-                      loading="lazy"
-                      onError={() => setHeroImgFailed(true)}
-                      className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
-                    />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-l from-[#0b122f]/90 via-[#15194a]/80 to-[#2d1a68]/75 pointer-events-none" />
-
-                  {/* المان‌های نورپردازی شناور انیمیشنی */}
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ y: [0, -10, 0], opacity: [0.35, 0.55, 0.35] }}
-                    transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-                    className="pointer-events-none absolute -top-16 -left-16 w-60 h-60 rounded-full bg-amber-400/25 blur-3xl"
-                  />
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ y: [0, 12, 0], opacity: [0.25, 0.45, 0.25] }}
-                    transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-                    className="pointer-events-none absolute -bottom-20 right-1/3 w-72 h-72 rounded-full bg-cyan-400/20 blur-3xl"
-                  />
-
-                  <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
-                    <div className="max-w-2xl space-y-4">
-                      <motion.div
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.35, delay: 0.05 }}
-                        className="pt-0.5"
-                      >
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/12 border border-white/20 text-amber-200 text-xs font-extrabold leading-normal backdrop-blur-md shadow-xs">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                          خرید گروهی و هوشمند خوابگاه
+                {/* بخش ورودی یکپارچه، خلوت و متمرکز */}
+                <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
+                      <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+                        سلام {user?.first_name || 'دوست'} عزیز، به ویترین خرید گروهی خوش آمدی
+                      </h1>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+                          <Package className="w-4 h-4 shrink-0" />
+                          {formatPrice(activeCount)} باکس فعال
                         </span>
-                      </motion.div>
-
-                      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-snug tracking-normal">
-                        خرید عمده خوابگاهی،{' '}
-                        <span className="bg-gradient-to-l from-amber-300 via-yellow-200 to-cyan-200 bg-clip-text text-transparent">
-                          ساده و تا ۴۰٪ ارزان‌تر
+                        <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+                          <Users className="w-4 h-4 shrink-0" />
+                          {formatPrice(openRemainingShares)} سهم آماده
                         </span>
-                      </h2>
-
-                      <p className="text-slate-200/90 text-sm sm:text-[15px] leading-relaxed max-w-xl font-medium">
-                        قیمت کالاها را با دیجی‌کالا، باسلام، ترب و اسنپ‌مارکت مقایسه کن، با پرداخت امن امانی سهم بردار و پس از تحویل در خوابگاه تسویه شود.
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setShowCreateModal(true)}
-                          className="btn-brand px-5 py-2.5 rounded-xl text-sm"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>ساخت باکس جدید</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => jumpToTrustSection('redlines')}
-                          className="px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 backdrop-blur-sm transition-all active:scale-[0.98] cursor-pointer"
-                        >
-                          <Compass className="w-4 h-4 text-amber-300" />
-                          <span>منشور و خط قرمزهای امنیت</span>
-                        </button>
-
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-100 tabular-nums">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
-                            <Package className="w-3.5 h-3.5 text-cyan-300" />
-                            {formatPrice(activeCount)} باکس فعال
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 border border-white/15 backdrop-blur-sm">
-                            <Users className="w-3.5 h-3.5 text-emerald-300" />
-                            {formatPrice(openRemainingShares)} سهم آماده
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* نشان لوگوهای واقعی فروشگاه‌های متصل */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-slate-200">
-                        <span className="font-bold ml-0.5 text-slate-300">مقایسه مرجع قیمت با:</span>
-                        {STORE_BRAND_LIST.map((store) => (
-                          <span
-                            key={store.id}
-                            className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full bg-white/14 border border-white/20 text-white font-bold backdrop-blur-sm"
-                          >
-                            <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
-                            {store.name}
-                          </span>
-                        ))}
+                        <span className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
+                          <Flame className="w-4 h-4 shrink-0" />
+                          {formatPrice(hotDealsCount)} پیشنهاد داغ
+                        </span>
                       </div>
                     </div>
 
-                    {/* کارت گرافیکی شناور کیف پول در Hero */}
-                    <motion.div
-                      animate={{ y: [0, -5, 0] }}
-                      transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                      className="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-5 lg:min-w-[265px] flex flex-col justify-between gap-3.5 shadow-xl shadow-slate-950/30"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-indigo-100 font-bold">موجودی کیف پول امانی</span>
-                        <ZarinpalLogo className="w-7 h-7 rounded-lg ring-1 ring-amber-300/60 shrink-0" />
-                      </div>
-                      <p className="text-2xl font-black text-white tabular-nums tracking-normal">
-                        {formatPrice(user?.wallet_balance)}{' '}
-                        <span className="text-xs font-medium text-amber-200">تومان</span>
-                      </p>
-                      <motion.button
-                        type="button"
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => {
-                          setSuggestedTopUp(200000);
-                          setShowWalletModal(true);
-                        }}
-                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-400 via-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/25 transition-all cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> شارژ سریع با زرین‌پال
-                      </motion.button>
-                    </motion.div>
-                  </div>
-                </motion.section>
-
-                {/* ویجت جمله انگیزشی همگانی هر ۱۲ ساعت */}
-                <DailyQuoteBanner />
-
-                {/* باکس رنگی و ویژه «پیشنهاد اقتصادی امروز» */}
-                {!loadingCampaigns && (
-                  <FeaturedDealBanner
-                    campaigns={catalogSource}
-                    onParticipate={handleOpenParticipate}
-                    onQuickView={handleOpenQuickView}
-                    onOpenCreate={() => setShowCreateModal(true)}
-                    onOpenLightbox={setLightboxImage}
-                  />
-                )}
-
-                {/* بازدیدهای اخیر اختصاصی کاربر */}
-                <RecentlyViewedStrip
-                  items={hydratedRecentItems}
-                  onOpenDetail={openCampaignDetail}
-                  onClearHistory={() => {
-                    clearRecentlyViewed();
-                    toast.success('تاریخچه بازدیدهای اخیر پاک شد.');
-                  }}
-                />
-
-                {/* نوار شگفت‌انگیز «باکس‌های داغ و نزدیک به تکمیل» با اسکرول افقی */}
-                {!loadingCampaigns && (
-                  <HotDealsCarousel
-                    campaigns={catalogSource}
-                    compareIds={compareIds}
-                    onParticipate={handleOpenParticipate}
-                    onOpenDetail={openCampaignDetail}
-                    onToggleCompare={handleToggleCompare}
-                  />
-                )}
-
-                {/* گالری تصویری جذاب دسته‌بندی‌ها با زوم نرم و آیکون‌های شکیل */}
-                <motion.section
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.28 }}
-                  className="space-y-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-2xs">
-                        <Compass className="w-4.5 h-4.5" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                          دسته‌بندی‌های خرید گروهی
-                        </h3>
-                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
-                          انتخاب سریع بر اساس نوع کالای مورد نیاز خوابگاه
-                        </p>
-                      </div>
-                    </div>
-                    {categoryFilter && (
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setCategoryFilter('')}
-                        className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                        onClick={() => setShowCreateModal(true)}
+                        className="btn-brand whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-extrabold"
                       >
-                        نمایش همه دسته‌ها
+                        <Plus className="w-4 h-4 shrink-0" />
+                        <span>ساخت باکس جدید</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => jumpToTrustSection('how')}
+                        className="btn-secondary whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold"
+                      >
+                        <Compass className="w-4 h-4 text-indigo-500 shrink-0" />
+                        <span>راهنما و امنیت</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* جمله انگیزشی مینیمال روز (یکدست و کم‌ارتفاع) */}
+                  <DailyQuoteBanner />
+                </section>
+
+                {/* نوار تب‌بندی شیک و کپسولی برای جداسازی ویترین‌ها */}
+                <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar">
+                  {[
+                    { id: 'all', label: 'همه باکس‌ها', icon: LayoutGrid },
+                    { id: 'hot', label: 'پیشنهادهای داغ و ویژه', icon: Flame },
+                    { id: 'leaders', label: 'سرگروه‌های برتر', icon: Trophy },
+                    { id: 'recent', label: `بازدیدهای اخیر (${formatPrice(hydratedRecentItems.length)})`, icon: History },
+                  ].map((t) => {
+                    const Icon = t.icon;
+                    const active = storefrontTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setStorefrontTab(t.id)}
+                        className={`relative whitespace-nowrap shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer z-10 ${
+                          active
+                            ? 'text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="storefrontTabPill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 shadow-sm -z-10"
+                          />
+                        )}
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* تب ۲: پیشنهادهای داغ و ویژه */}
+                {storefrontTab === 'hot' && (
+                  <div className="space-y-5">
+                    {!loadingCampaigns && (
+                      <FeaturedDealBanner
+                        campaigns={catalogSource}
+                        onParticipate={handleOpenParticipate}
+                        onQuickView={handleOpenQuickView}
+                        onOpenCreate={() => setShowCreateModal(true)}
+                        onOpenLightbox={setLightboxImage}
+                      />
+                    )}
+                    {!loadingCampaigns && (
+                      <HotDealsCarousel
+                        campaigns={catalogSource}
+                        compareIds={compareIds}
+                        onParticipate={handleOpenParticipate}
+                        onOpenDetail={openCampaignDetail}
+                        onToggleCompare={handleToggleCompare}
+                      />
                     )}
                   </div>
+                )}
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                    {CATEGORIES.map((cat) => {
-                      const Icon = cat.icon;
-                      const isSelected = categoryFilter === cat.id;
-                      const imgBroken = Boolean(failedCatImgs[cat.id || 'all']);
-                      const catCount =
-                        cat.id === ''
-                          ? catalogSource.length
-                          : catalogSource.filter((c) => c.category === cat.id).length;
+                {/* تب ۳: سرگروه‌های برتر */}
+                {storefrontTab === 'leaders' && (
+                  <TopLeadersSection
+                    campaigns={catalogSource}
+                    selectedLeaderId={leaderFilter?.id || null}
+                    onSelectLeader={(leaderObj) => {
+                      setLeaderFilter(leaderObj ? { id: leaderObj.id, name: leaderObj.name } : null);
+                      if (leaderObj) {
+                        setStorefrontTab('all');
+                        scrollToExploreSection('storefront-grid');
+                      }
+                    }}
+                  />
+                )}
 
-                      return (
-                        <motion.button
-                          key={`showcase-${cat.id || 'all'}`}
-                          type="button"
-                          whileHover={{ y: -3 }}
-                          whileTap={{ scale: 0.97 }}
-                          onClick={() => setCategoryFilter(cat.id)}
-                          className={`group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-right p-3.5 flex flex-col justify-between transition-all cursor-pointer border ${
-                            isSelected
-                              ? `ring-2 ${cat.ringClass} ring-offset-2 dark:ring-offset-slate-950 border-white/40 shadow-lg`
-                              : 'border-slate-200/80 dark:border-slate-800 shadow-xs hover:shadow-md'
-                          }`}
-                        >
-                          {!imgBroken ? (
-                            <img
-                              src={cat.image}
-                              alt={cat.label}
-                              loading="lazy"
-                              onError={() =>
-                                setFailedCatImgs((prev) => ({ ...prev, [cat.id || 'all']: true }))
-                              }
-                              className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                            />
-                          ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-indigo-700 to-slate-900" />
-                          )}
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-900/25 group-hover:from-slate-950/80 transition-colors" />
+                {/* تب ۴: بازدیدهای اخیر */}
+                {storefrontTab === 'recent' && (
+                  hydratedRecentItems.length > 0 ? (
+                    <RecentlyViewedStrip
+                      items={hydratedRecentItems}
+                      onOpenDetail={openCampaignDetail}
+                      onClearHistory={() => {
+                        clearRecentlyViewed();
+                        toast.success('تاریخچه بازدیدهای اخیر پاک شد.');
+                      }}
+                    />
+                  ) : (
+                    <div className="rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 py-14 px-5 text-center space-y-3">
+                      <EmptyStateIllustration variant="search" className="w-40 h-32 mx-auto" />
+                      <p className="text-base font-black text-slate-900 dark:text-white">
+                        هنوز باکسی را مشاهده نکرده‌اید
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setStorefrontTab('all')}
+                        className="btn-brand px-5 py-2.5 rounded-xl text-sm font-bold"
+                      >
+                        مشاهده همه باکس‌ها
+                      </button>
+                    </div>
+                  )
+                )}
 
-                          <div className="relative z-10 flex items-center justify-between w-full">
-                            <div
-                              className={`w-9 h-9 rounded-xl border backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform ${cat.iconBadgeClass}`}
-                            >
-                              <Icon className="w-4.5 h-4.5" />
-                            </div>
-                            <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/25 text-xs font-extrabold text-white tabular-nums">
-                              {formatPrice(catCount)} باکس
-                            </span>
-                          </div>
-
-                          <div className="relative z-10">
-                            <p className="text-sm sm:text-base font-extrabold text-white leading-tight">
-                              {cat.label}
-                            </p>
-                            <p className="text-xs text-slate-100/90 truncate mt-0.5 font-medium">
-                              {cat.subtitle}
-                            </p>
-                          </div>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </motion.section>
-
+                {/* تب ۱ (پیش‌فرض): پنل جستجو و فیلتر + گرید تمیز محصولات */}
+                <div className={storefrontTab === 'all' ? 'space-y-5' : 'hidden'}>
                 {/* پنل یکپارچه و تراز ۲-ردیفه جستجو و فیلترها */}
                 <section
                   id="storefront-grid"
@@ -1782,190 +1652,19 @@ export default function App() {
                     )}
                   </AnimatePresence>
                 </section>
-
-                {/* بخش سرگروه‌های برتر و مورد اعتماد خوابگاه */}
-                <TopLeadersSection
-                  campaigns={catalogSource}
-                  selectedLeaderId={leaderFilter?.id || null}
-                  onSelectLeader={(leaderObj) => {
-                    setLeaderFilter(leaderObj ? { id: leaderObj.id, name: leaderObj.name } : null);
-                    if (leaderObj) {
-                      scrollToExploreSection('storefront-grid');
-                    }
-                  }}
-                />
-
-                {/* بخش دوتبه «چجوری کار می‌کنه؟ (خریدار/سرگروه)» + «خط قرمزها و منشور امنیت» */}
-                <TrustAndHowItWorks
-                  activeTab={trustTab}
-                  onTabChange={setTrustTab}
-                  onOpenTour={() => setShowTourModal(true)}
-                  onOpenCreate={() => setShowCreateModal(true)}
-                  onOpenSupport={() => setShowSupportModal(true)}
-                />
-
-                {/* بخش نظرات واقعی خریداران تاییدشده و تجربه دانشجویان */}
-                <motion.section
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.28 }}
-                  className="pt-6 border-t border-slate-200/80 dark:border-slate-800/80"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold mb-2">
-                        <BadgeCheck className="w-3.5 h-3.5" />
-                        فقط خریداران تاییدشده پس از تحویل کالا
-                      </span>
-                      <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                        نظرات واقعی دانشجویان و خریداران تاییدشده
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        دیدگاه دانشجویانی که سهم خود را تحویل گرفته‌اند و تجربه خریدشان را ثبت کرده‌اند
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-                    {[
-                      ...verifiedReviews
-                        .filter((r) => r.comment && r.comment.trim())
-                        .slice(0, 6)
-                        .map((r, i) => ({
-                          id: `db-${r.id}`,
-                          isLiveDb: true,
-                          name: r.rater_name,
-                          initials: (r.rater_name || 'خ')[0],
-                          avatarImg: null,
-                          dorm: r.rater_dorm || 'خوابگاه دانشجویی',
-                          campaignName: r.campaign_name,
-                          createdAt: r.created_at,
-                          rating: r.score,
-                          avatarClass:
-                            i % 3 === 0
-                              ? 'from-emerald-500 to-teal-600'
-                              : i % 3 === 1
-                              ? 'from-indigo-500 to-violet-600'
-                              : 'from-amber-500 to-orange-500',
-                          accentClass: 'border-emerald-300/80 dark:border-emerald-800/70',
-                          quote: r.comment,
-                        })),
-                      ...STUDENT_TESTIMONIALS.slice(
-                        0,
-                        Math.max(
-                          0,
-                          3 -
-                            verifiedReviews.filter((r) => r.comment && r.comment.trim()).length
-                        )
-                      ),
-                    ].map((review, idx) => {
-                      const avatarBroken = Boolean(failedAvatars[review.id]);
-                      return (
-                        <motion.article
-                          key={review.id}
-                          initial={{ opacity: 0, y: 20 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          whileHover={{ y: -4 }}
-                          viewport={{ once: true, amount: 0.2 }}
-                          transition={{ duration: 0.3, delay: idx * 0.08 }}
-                          className={`h-full rounded-2xl bg-white dark:bg-slate-900 border ${review.accentClass} p-5 shadow-xs hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30 transition-shadow flex flex-col justify-between gap-4`}
-                        >
-                          <div className="space-y-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-3 min-w-0">
-                                {!avatarBroken && review.avatarImg ? (
-                                  <img
-                                    src={review.avatarImg}
-                                    alt={review.name}
-                                    loading="lazy"
-                                    onError={() =>
-                                      setFailedAvatars((prev) => ({ ...prev, [review.id]: true }))
-                                    }
-                                    className="w-11 h-11 rounded-full object-cover shrink-0 ring-2 ring-indigo-500/20 shadow-sm"
-                                  />
-                                ) : (
-                                  <div
-                                    className={`w-11 h-11 rounded-full bg-gradient-to-br ${review.avatarClass} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm`}
-                                  >
-                                    {review.initials}
-                                  </div>
-                                )}
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
-                                      {review.name}
-                                    </h4>
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0">
-                                      <BadgeCheck className="w-2.5 h-2.5" />
-                                      خریدار تاییدشده
-                                    </span>
-                                  </div>
-                                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                    {review.dorm}
-                                  </p>
-                                </div>
-                              </div>
-                              <Quote className="w-5 h-5 text-slate-200 dark:text-slate-700 shrink-0" />
-                            </div>
-
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-0.5" dir="ltr">
-                                {[1, 2, 3, 4, 5].map((sIdx) => (
-                                  <Star
-                                    key={sIdx}
-                                    className={`w-3.5 h-3.5 ${
-                                      sIdx <= review.rating
-                                        ? 'fill-amber-400 text-amber-400'
-                                        : 'text-slate-300 dark:text-slate-600'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              {review.createdAt && (
-                                <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
-                                  {formatPersianDateTime(review.createdAt)}
-                                </span>
-                              )}
-                            </div>
-
-                            <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                              «{review.quote}»
-                            </p>
-                          </div>
-
-                          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                            {review.campaignName ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold truncate max-w-full">
-                                <Package className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">باکس: {review.campaignName}</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
-                                <PiggyBank className="w-3.5 h-3.5 shrink-0" />
-                                صرفه‌جویی ماهانه: {formatPrice(review.monthlySaving)} تومان
-                              </span>
-                            )}
-                          </div>
-                        </motion.article>
-                      );
-                    })}
-                  </div>
-                </motion.section>
-
-                {/* سوالات متداول آکاردئونی */}
-                <FaqSection />
+                </div>
               </motion.main>
             )}
             </AnimatePresence>
           </div>
 
-          {/* فوتر تجاری ۴ ستونه با نمادهای اعتماد و لینک‌های سریع */}
+          {/* فوتر تجاری متعادل و خلوت */}
           <Footer
             campaigns={catalogSource}
             activeCount={activeCount}
             openRemainingShares={openRemainingShares}
             onNavigateExplore={() => {
+              setStorefrontTab('all');
               setActiveTab('explore');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -1973,20 +1672,16 @@ export default function App() {
               setDashboardInitialTab('created');
               setActiveTab('dashboard');
             }}
-            onOpenWallet={() => {
-              setSuggestedTopUp(200000);
-              setShowWalletModal(true);
-            }}
-            onOpenCreate={() => setShowCreateModal(true)}
-            onOpenTour={() => setShowTourModal(true)}
             onOpenSupport={() => setShowSupportModal(true)}
-            onOpenCommandPalette={() => setShowCommandPalette(true)}
             onOpenMobileQr={() => setShowMobileQrModal(true)}
-            onJumpHowItWorks={() => jumpToTrustSection('how')}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
-            onJumpHotDeals={() => scrollToExploreSection('hot-deals')}
+            onJumpHotDeals={() => {
+              setStorefrontTab('hot');
+              setActiveTab('explore');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onJumpCalculator={() => openDashboardTab('calculator')}
-            onJumpFaq={() => scrollToExploreSection('faq-section')}
+            onJumpFaq={() => jumpToTrustSection('how')}
           />
 
           {/* نوار شناور و مودال مقایسه کنارهم باکس‌ها */}
@@ -2004,7 +1699,7 @@ export default function App() {
             onOpenDetail={openCampaignDetail}
           />
 
-          {/* نوار پیشرفت اسکرول + دکمه شناور هوشمند دسترسی سریع */}
+          {/* نوار پیشرفت اسکرول + دکمه شناور هوشمند دسترسی سریع (چپ) */}
           <FloatingActionHub
             onOpenCreate={() => setShowCreateModal(true)}
             onOpenWallet={() => {
@@ -2016,6 +1711,22 @@ export default function App() {
             onOpenCommandPalette={() => setShowCommandPalette(true)}
             customCursorEnabled={customCursorEnabled}
             onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
+          />
+
+          {/* چت‌بات دستیار هوشمند و عیب‌یاب DormMarket (راست — بدون تداخل) */}
+          <DormAssistantWidget
+            user={user}
+            campaigns={catalogSource}
+            onSelectCampaign={openCampaignDetail}
+            onOpenWallet={() => {
+              setSuggestedTopUp(200000);
+              setShowWalletModal(true);
+            }}
+            onOpenCreate={() => setShowCreateModal(true)}
+            onOpenDashboard={() => openDashboardTab('created')}
+            onOpenTransactions={() => openDashboardTab('transactions')}
+            onOpenGuide={() => jumpToTrustSection('how')}
+            onOpenSupport={() => setShowSupportModal(true)}
           />
 
           {/* مودال‌ها با انیمیشن ورود و خروج روان */}

@@ -224,46 +224,46 @@ export default function Dashboard({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 overflow-x-hidden">
       {/* کارت پروفایل و کیف پول */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-7 text-white shadow-lg mb-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-        <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-xl sm:text-2xl font-black">
+      <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 text-white shadow-lg mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+        <div className="relative z-10 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-lg sm:text-2xl font-black truncate">
               سلام {user?.first_name || 'دانشجو'} {user?.last_name}
             </h2>
             <button
               type="button"
               onClick={onOpenProfile}
-              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold transition-colors cursor-pointer"
+              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               ویرایش پروفایل
             </button>
             {user?.rating_count > 0 && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold tabular-nums">
+              <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold tabular-nums">
                 <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
                 امتیاز سرگروهی: {Number(user.rating_avg).toLocaleString('fa-IR')} ({formatPrice(user.rating_count)} نظر)
               </span>
             )}
           </div>
-          <p className="text-slate-300 text-xs sm:text-sm mt-2">
+          <p className="text-slate-300 text-xs sm:text-sm mt-2 break-words">
             {user?.dormitory_name
               ? `${user.dormitory_name} — اتاق ${user.room_number} • ${user.phone_number}`
               : user?.phone_number}
           </p>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/8 border border-white/15 px-4 py-3 rounded-xl">
-          <Wallet className="w-6 h-6 text-emerald-400" />
-          <div>
+        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/8 border border-white/15 px-4 py-3 rounded-xl shrink-0">
+          <Wallet className="w-6 h-6 text-emerald-400 shrink-0" />
+          <div className="min-w-0">
             <p className="text-[11px] text-slate-300">موجودی کیف پول</p>
-            <p className="text-lg font-black tabular-nums">{formatPrice(user?.wallet_balance)} تومان</p>
+            <p className="text-lg font-black tabular-nums whitespace-nowrap">{formatPrice(user?.wallet_balance)} تومان</p>
           </div>
           <button
             type="button"
             onClick={onOpenWallet}
-            className="mr-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
+            className="whitespace-nowrap shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
           >
             + شارژ کیف پول
           </button>

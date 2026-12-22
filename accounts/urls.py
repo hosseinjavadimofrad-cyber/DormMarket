@@ -8,6 +8,7 @@ urlpatterns = [
     # اندپوینت‌های کیف پول و زرین‌پال
     path('wallet/request/', views.WalletTopUpRequestView.as_view(), name='wallet-request'),
     path('wallet/verify/', views.WalletTopUpVerifyView.as_view(), name='wallet-verify'),
+    path('wallet/simulate-local/', views.WalletTopUpSimulateLocalView.as_view(), name='wallet-simulate-local'),
     path('wallet/transactions/', views.WalletTransactionListView.as_view(), name='wallet-transactions'),
 
     # اندپوینت‌های مدیریت کلان (فقط ادمین)
