@@ -321,180 +321,160 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
-          {/* دکمه همبرگری انیمیشنی + لوگو */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/70 dark:border-slate-800/70 transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          {/* دکمه همبرگری ظریف + لوگو */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen((prev) => !prev)}
               aria-label={drawerOpen ? 'بستن منوی دسترسی سریع' : 'باز کردن منوی دسترسی سریع'}
               aria-expanded={drawerOpen}
               title="منوی دسترسی سریع"
-              className="min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 flex flex-col items-center justify-center gap-[5px] transition-colors cursor-pointer touch-manipulation select-none shrink-0 group"
+              className="min-w-[38px] min-h-[38px] w-9 h-9 rounded-xl bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800 flex flex-col items-center justify-center gap-[4px] transition-colors cursor-pointer touch-manipulation select-none shrink-0 group"
             >
               <motion.span
-                animate={drawerOpen ? { rotate: 45, y: 6.5 } : { rotate: 0, y: 0 }}
-                transition={{ duration: 0.22, ease: 'easeInOut' }}
-                className="w-4.5 h-[2px] rounded-full bg-slate-700 dark:bg-slate-200 group-hover:bg-indigo-600 dark:group-hover:bg-indigo-400 origin-center block"
+                animate={drawerOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                className="w-4 h-[1.8px] rounded-full bg-slate-700 dark:bg-slate-200 origin-center block"
               />
               <motion.span
                 animate={drawerOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
-                transition={{ duration: 0.18 }}
-                className="w-4.5 h-[2px] rounded-full bg-slate-700 dark:bg-slate-200 group-hover:bg-indigo-600 dark:group-hover:bg-indigo-400 block"
+                transition={{ duration: 0.16 }}
+                className="w-4 h-[1.8px] rounded-full bg-slate-700 dark:bg-slate-200 block"
               />
               <motion.span
-                animate={drawerOpen ? { rotate: -45, y: -6.5 } : { rotate: 0, y: 0 }}
-                transition={{ duration: 0.22, ease: 'easeInOut' }}
-                className="w-4.5 h-[2px] rounded-full bg-slate-700 dark:bg-slate-200 group-hover:bg-indigo-600 dark:group-hover:bg-indigo-400 origin-center block"
+                animate={drawerOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
+                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                className="w-4 h-[1.8px] rounded-full bg-slate-700 dark:bg-slate-200 origin-center block"
               />
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('explore')}
-              className="flex items-center gap-2 cursor-pointer shrink-0 text-right group"
+              className="flex items-center gap-2 cursor-pointer shrink-0 text-right group whitespace-nowrap"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/25 group-hover:scale-105 transition-transform">
-                <ShoppingBag className="w-4.5 h-4.5" />
+              <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform shrink-0">
+                <ShoppingBag className="w-4 h-4" />
               </div>
-              <div className="leading-tight hidden xs:block sm:block">
-                <span className="block font-black text-lg text-slate-900 dark:text-white tracking-normal">
-                  DormMarket
-                </span>
-                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hidden lg:block">
-                  خرید گروهی خوابگاه
-                </span>
-              </div>
+              <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-normal hidden sm:block">
+                DormMarket
+              </span>
             </button>
           </div>
 
-          {/* ناوبری اصلی + دکمه جستجوی سریع Ctrl+K */}
-          <div className="hidden md:flex items-center gap-2 shrink-0">
-            <nav className="flex items-center bg-slate-100/90 dark:bg-slate-800/80 p-1 rounded-2xl gap-1 border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+          {/* ناوبری مرکزی: Segmented Control آرام و مینیمال */}
+          <nav className="hidden md:flex items-center ui-tab-rail p-1 rounded-xl gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('explore')}
+              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'explore'
+                  ? 'ui-tab-active'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+              }`}
+            >
+              <Store className="w-4 h-4 shrink-0" />
+              <span>ویترین</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('dashboard')}
+              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'dashboard'
+                  ? 'ui-tab-active'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4 shrink-0" />
+              <span>داشبورد من</span>
+            </button>
+
+            {admin && (
               <button
                 type="button"
-                onClick={() => setActiveTab('explore')}
-                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === 'explore'
-                    ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/60'
+                onClick={() => setActiveTab('admin')}
+                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                  activeTab === 'admin'
+                    ? 'ui-tab-active'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
                 }`}
               >
-                <Store className="w-4 h-4 shrink-0" />
-                <span>ویترین</span>
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>مدیریت</span>
               </button>
+            )}
+          </nav>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('dashboard')}
-                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold transition-all cursor-pointer ${
-                  activeTab === 'dashboard'
-                    ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/60'
-                }`}
-              >
-                <LayoutDashboard className="w-4 h-4 shrink-0" />
-                <span>داشبورد من</span>
-              </button>
-
-              {admin && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('admin')}
-                  className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs lg:text-sm font-bold transition-all cursor-pointer ${
-                    activeTab === 'admin'
-                      ? 'bg-gradient-to-l from-rose-600 to-pink-600 text-white shadow-md shadow-rose-500/25'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white/70 dark:hover:bg-slate-700/60'
-                  }`}
-                >
-                  <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>مدیریت</span>
-                </button>
-              )}
-            </nav>
-
+          {/* ابزارهای کاربر (فقط ۱ دکمه توپر: + ساخت باکس) */}
+          <div className="flex items-center gap-1.5 relative shrink-0">
             {onOpenCommandPalette && (
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
                 title="جستجو و دستور سریع (Ctrl + K)"
-                className="whitespace-nowrap shrink-0 flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 text-slate-700 dark:text-slate-200 text-sm font-bold transition-all cursor-pointer"
+                aria-label="جستجوی سریع"
+                className="whitespace-nowrap shrink-0 h-9 px-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation select-none"
               >
-                <Search className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <span className="hidden 2xl:inline">جستجوی سریع</span>
+                <Search className="w-4 h-4 shrink-0" />
                 <kbd
                   dir="ltr"
-                  className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0"
+                  className="hidden md:inline-block px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400"
                 >
                   Ctrl K
                 </kbd>
               </button>
             )}
-          </div>
 
-          {/* ابزارهای کاربر */}
-          <div className="flex items-center gap-1 sm:gap-1.5 relative shrink-0">
-            {/* دکمه جستجوی سریع موبایل */}
-            {onOpenCommandPalette && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                title="جستجوی سریع (Ctrl+K)"
-                aria-label="جستجوی سریع"
-                className="md:hidden min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition-colors cursor-pointer touch-manipulation select-none shrink-0"
-              >
-                <Search className="w-4 h-4 shrink-0" />
-              </button>
-            )}
-
-            {/* کیف پول پررنگ و خوانا */}
+            {/* نشانگر جمع‌وجور و شیک کیف پول */}
             <button
               type="button"
               onClick={onOpenWallet}
               title="شارژ و مدیریت کیف پول"
-              className="whitespace-nowrap shrink-0 min-h-[40px] flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-950/80 border border-emerald-300/80 dark:border-emerald-700/80 text-emerald-800 dark:text-emerald-200 font-extrabold text-xs sm:text-sm shadow-xs transition-all active:scale-95 cursor-pointer touch-manipulation select-none tabular-nums"
+              className="whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition-colors cursor-pointer touch-manipulation select-none tabular-nums"
             >
-              <Wallet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{formatPrice(user?.wallet_balance)}</span>
-              <span className="hidden xl:inline text-xs font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="hidden xl:inline text-[11px] font-semibold text-slate-400">
                 تومان
               </span>
             </button>
 
-            {/* دکمه ساخت کمپین (دسکتاپ) */}
+            {/* تنها دکمه توپر رنگی هدر */}
             <button
               type="button"
               onClick={onOpenCreate}
-              className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl text-sm font-bold touch-manipulation select-none"
+              className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl text-xs lg:text-sm font-bold touch-manipulation select-none"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span>ساخت باکس</span>
             </button>
 
-            {/* نوتیفیکیشن (باز کردن پنل کشویی هوشمند اعلان‌ها) */}
+            {/* اعلان‌ها (Ghost Icon) */}
             <button
               type="button"
               onClick={handleToggleNotifs}
               title="مرکز اعلان‌ها"
               aria-label="مرکز اعلان‌ها"
-              className="btn-icon-soft min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 hover:text-indigo-600 dark:hover:text-indigo-400 relative touch-manipulation select-none shrink-0"
+              className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 relative touch-manipulation select-none shrink-0"
             >
               <Bell className="w-4 h-4 shrink-0" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center rounded-full tabular-nums shadow-xs">
+                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full tabular-nums">
                   {unreadCount.toLocaleString('fa-IR')}
                 </span>
               )}
             </button>
 
-            {/* تغییر سریع تم تاریک/روشن */}
+            {/* تغییر تم (Ghost Icon) */}
             <button
               type="button"
               onClick={() => setDarkMode(!darkMode)}
               title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
               aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              className="btn-icon-soft min-w-[40px] min-h-[40px] w-10 h-10 rounded-xl bg-slate-100/85 dark:bg-slate-800/85 text-slate-600 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-slate-800 hover:text-amber-600 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
+              className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
             >
               {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
             </button>

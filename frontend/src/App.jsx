@@ -55,7 +55,6 @@ import CustomCursor from './components/CustomCursor';
 import CommandPalette from './components/CommandPalette';
 import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
-import FloatingActionHub from './components/FloatingActionHub';
 import DormAssistantWidget from './components/DormAssistantWidget';
 import FeaturedDealBanner from './components/FeaturedDealBanner';
 import HotDealsCarousel from './components/HotDealsCarousel';
@@ -224,7 +223,7 @@ export default function App() {
     localStorage.getItem('explore_view_mode') === 'list' ? 'list' : 'grid'
   );
   const [customCursorEnabled, setCustomCursorEnabled] = useState(
-    () => localStorage.getItem('custom_cursor') !== 'off'
+    () => localStorage.getItem('custom_cursor') === 'on'
   );
   const [activeTab, setActiveTab] = useState(() =>
     typeof window !== 'undefined' ? getTabFromPathname(window.location.pathname) : 'explore'
@@ -1004,14 +1003,14 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-10 space-y-8"
+                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-6"
               >
-                <div className="rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-700 p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="ui-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-xl sm:text-2xl font-black">
+                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
                       راهنمای خرید گروهی و منشور امنیت DormMarket
                     </h1>
-                    <p className="text-sm text-indigo-100 mt-1.5 font-medium">
+                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
                       هر آنچه درباره چرخه امانی (Escrow)، حریم خصوصی و سوالات متداول باید بدانید
                     </p>
                   </div>
@@ -1021,7 +1020,7 @@ export default function App() {
                       setActiveTab('explore');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold backdrop-blur-sm transition-colors cursor-pointer"
+                    className="btn-secondary shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-sm"
                   >
                     <ArrowRight className="w-4 h-4" />
                     <span>بازگشت به ویترین</span>
@@ -1045,10 +1044,10 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-5"
+                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6"
               >
                 {/* بخش ورودی یکپارچه، خلوت و متمرکز */}
-                <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/85 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+                <section className="ui-card rounded-2xl p-5 sm:p-6 space-y-4">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
                       <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
@@ -1094,8 +1093,8 @@ export default function App() {
                   <DailyQuoteBanner />
                 </section>
 
-                {/* نوار تب‌بندی شیک و کپسولی برای جداسازی ویترین‌ها */}
-                <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar">
+                {/* نوار تب‌بندی آرام و یکدست برای جداسازی ویترین‌ها */}
+                <div className="ui-tab-rail flex items-center gap-1 overflow-x-auto no-scrollbar">
                   {[
                     { id: 'all', label: 'همه باکس‌ها', icon: LayoutGrid },
                     { id: 'hot', label: 'پیشنهادهای داغ و ویژه', icon: Flame },
@@ -1109,17 +1108,17 @@ export default function App() {
                         key={t.id}
                         type="button"
                         onClick={() => setStorefrontTab(t.id)}
-                        className={`relative whitespace-nowrap shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer z-10 ${
+                        className={`relative whitespace-nowrap shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer z-10 ${
                           active
-                            ? 'text-white'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                            ? 'text-slate-900 dark:text-white'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="storefrontTabPill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-l from-indigo-600 to-violet-600 shadow-sm -z-10"
+                            className="pointer-events-none absolute inset-0 ui-tab-active -z-10"
                           />
                         )}
                         <Icon className="w-4 h-4 shrink-0" />
@@ -1699,21 +1698,7 @@ export default function App() {
             onOpenDetail={openCampaignDetail}
           />
 
-          {/* نوار پیشرفت اسکرول + دکمه شناور هوشمند دسترسی سریع (چپ) */}
-          <FloatingActionHub
-            onOpenCreate={() => setShowCreateModal(true)}
-            onOpenWallet={() => {
-              setSuggestedTopUp(200000);
-              setShowWalletModal(true);
-            }}
-            onOpenTour={() => setShowTourModal(true)}
-            onOpenSupport={() => setShowSupportModal(true)}
-            onOpenCommandPalette={() => setShowCommandPalette(true)}
-            customCursorEnabled={customCursorEnabled}
-            onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
-          />
-
-          {/* چت‌بات دستیار هوشمند و عیب‌یاب DormMarket (راست — بدون تداخل) */}
+          {/* تنها دستیار هوشمند شناور پایین راست (حذف FloatingActionHub تکراری) */}
           <DormAssistantWidget
             user={user}
             campaigns={catalogSource}

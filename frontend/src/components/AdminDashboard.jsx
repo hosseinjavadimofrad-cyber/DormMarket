@@ -499,7 +499,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
     (activeTab === 'transactions' && txLoading);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 tracking-normal">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 tracking-normal">
       {/* هدر پنل مدیریت */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -527,8 +527,8 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
       </div>
 
       {/* نوار ۴ تب عملیاتی */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-1.5 shadow-xs">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+      <div className="ui-tab-rail">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -539,8 +539,8 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                    ? 'ui-tab-active'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />

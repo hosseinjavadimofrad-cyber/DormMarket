@@ -12,6 +12,7 @@ import {
   Plus,
   LayoutDashboard,
   ReceiptText,
+  ArrowUp,
 } from 'lucide-react';
 import { formatPrice, getSmartFallbackImage } from '../utils/helpers';
 import { QUICK_ASSISTANT_CHIPS, getAssistantReply } from '../utils/chatbotEngine';
@@ -57,8 +58,16 @@ export default function DormAssistantWidget({
   const [messages, setMessages] = useState(() => loadHistory(user?.id, user));
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const scrollRef = useRef(null);
   const storageKey = getStorageKey(user?.id);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 280);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // بارگذاری تاریخچه مجزا هنگام تغییر کاربر
   useEffect(() => {
@@ -316,23 +325,43 @@ export default function DormAssistantWidget({
         )}
       </AnimatePresence>
 
-      {/* دکمه شناور تمیز در گوشه راست پایین (بدون تداخل با FloatingActionHub در چپ) */}
-      <motion.button
-        type="button"
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.94 }}
-        onClick={() => setOpen((prev) => !prev)}
-        aria-label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند و رفع اشکال'}
-        title="دستیار هوشمند و رفع اشکال"
-        className="h-12 px-4 rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-xl shadow-indigo-600/30 flex items-center gap-2 font-extrabold text-xs sm:text-sm cursor-pointer"
-      >
-        {open ? (
-          <X className="w-5 h-5 shrink-0" />
-        ) : (
-          <Sparkles className="w-5 h-5 shrink-0 text-amber-300" />
-        )}
-        <span className="hidden sm:inline">{open ? 'بستن دستیار' : 'دستیار هوشمند'}</span>
-      </motion.button>
+      {/* تنها دکمه شناور پایین راست (همراه با دکمه آرام بازگشت به بالا پس از اسکرول) */}
+      <div className="flex flex-col items-end gap-2">
+        <AnimatePresence>
+          {showScrollTop && !open && (
+            <motion.button
+              type="button"
+              initial={{ opacity: 0, y: 8, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.9 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="بازگشت به بالای صفحه"
+              title="بازگشت به بالا"
+              className="w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-md flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.96 }}
+          onClick={() => setOpen((prev) => !prev)}
+          aria-label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند و رفع اشکال'}
+          title="دستیار هوشمند و رفع اشکال"
+          className="h-11 px-4 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border border-slate-800/80 dark:border-slate-200 shadow-lg flex items-center gap-2 font-bold text-xs sm:text-sm cursor-pointer transition-colors hover:bg-slate-800 dark:hover:bg-white"
+        >
+          {open ? (
+            <X className="w-4 h-4 shrink-0" />
+          ) : (
+            <Sparkles className="w-4 h-4 shrink-0 text-amber-400 dark:text-amber-600" />
+          )}
+          <span className="hidden sm:inline">{open ? 'بستن دستیار' : 'دستیار هوشمند'}</span>
+        </motion.button>
+      </div>
     </div>
   );
 }

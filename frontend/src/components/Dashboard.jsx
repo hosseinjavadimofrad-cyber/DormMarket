@@ -28,6 +28,7 @@ import {
   Check,
   TrendingDown,
   PiggyBank,
+  Trophy,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -219,130 +220,156 @@ export default function Dashboard({
     };
   }, [data.my_participations, data.created_campaigns]);
 
+  const badgeSummary = useMemo(() => {
+    const createdCount = (data.created_campaigns || []).length;
+    const activeParts = (data.my_participations || []).filter((p) => !p.is_refunded);
+    const partCount = activeParts.length;
+    const deliveredParts = activeParts.filter(
+      (p) => p.is_received || p.campaign_status === 'delivered'
+    ).length;
+    const totalVolume = activeParts.reduce((sum, p) => sum + Number(p.total_cost || 0), 0);
+    const ratingAvg = Number(user?.rating_avg || 0);
+    const ratingCount = Number(user?.rating_count || 0);
+
+    const unlocked = [
+      createdCount >= 1,
+      partCount >= 3,
+      ratingCount >= 1 && ratingAvg >= 4,
+      totalVolume >= 500000,
+      deliveredParts >= 1,
+    ].filter(Boolean).length;
+
+    const ranks = [
+      'دانشجوی تازه‌وارد',
+      'هم‌باکس آینده‌دار',
+      'خریدار هوشمند',
+      'سرگروه حرفه‌ای',
+      'ستاره اقتصادی',
+      'قهرمان طلایی',
+    ];
+    return {
+      unlocked,
+      total: 5,
+      rankTitle: ranks[unlocked] || ranks[0],
+    };
+  }, [user, data.created_campaigns, data.my_participations]);
+
+  const userInitials = useMemo(() => {
+    const first = (user?.first_name || '').trim().charAt(0);
+    const last = (user?.last_name || '').trim().charAt(0);
+    return `${first}${last}`.trim() || 'د';
+  }, [user]);
+
   if (loading) {
     return <DashboardSkeleton />;
   }
 
+  const DASHBOARD_TABS = [
+    { id: 'created', label: `باکس‌های من (${data.created_campaigns.length.toLocaleString('fa-IR')})`, icon: Users },
+    { id: 'participations', label: `سهام رزروشده من (${data.my_participations.length.toLocaleString('fa-IR')})`, icon: ShoppingBag },
+    { id: 'transactions', label: 'تاریخچه تراکنش‌ها', icon: ReceiptText },
+    { id: 'calculator', label: 'ماشین‌حساب صرفه‌جویی', icon: Calculator },
+    { id: 'badges', label: `نشان‌ها و دستاوردها (${badgeSummary.unlocked.toLocaleString('fa-IR')}/${badgeSummary.total.toLocaleString('fa-IR')})`, icon: Trophy },
+    { id: 'settings', label: 'تنظیمات و ظاهر', icon: SlidersHorizontal },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 overflow-x-hidden">
-      {/* کارت پروفایل و کیف پول */}
-      <div className="relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 text-white shadow-lg mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
-        <div className="relative z-10 min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-lg sm:text-2xl font-black truncate">
-              سلام {user?.first_name || 'دانشجو'} {user?.last_name}
-            </h2>
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold transition-colors cursor-pointer"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              ویرایش پروفایل
-            </button>
-            {user?.rating_count > 0 && (
-              <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs font-bold tabular-nums">
-                <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-                امتیاز سرگروهی: {Number(user.rating_avg).toLocaleString('fa-IR')} ({formatPrice(user.rating_count)} نظر)
-              </span>
-            )}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 overflow-x-hidden">
+      {/* کارت پروفایل و کیف پول آرام و یک‌ردیفه */}
+      <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0">
+        <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
+            {userInitials}
           </div>
-          <p className="text-slate-300 text-xs sm:text-sm mt-2 break-words">
-            {user?.dormitory_name
-              ? `${user.dormitory_name} — اتاق ${user.room_number} • ${user.phone_number}`
-              : user?.phone_number}
-          </p>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white truncate">
+                {user?.first_name || 'دانشجو'} {user?.last_name}
+              </h2>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="btn-secondary whitespace-nowrap shrink-0 h-8 px-3 rounded-lg text-xs"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>ویرایش پروفایل</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubTab('badges')}
+                className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-100/80 dark:hover:bg-amber-950/80 transition-colors cursor-pointer tabular-nums"
+              >
+                <Trophy className="w-3.5 h-3.5 shrink-0" />
+                <span>{badgeSummary.rankTitle} • {badgeSummary.unlocked.toLocaleString('fa-IR')}/{badgeSummary.total.toLocaleString('fa-IR')} نشان</span>
+              </button>
+              {user?.rating_count > 0 && (
+                <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  {Number(user.rating_avg).toLocaleString('fa-IR')} ({formatPrice(user.rating_count)})
+                </span>
+              )}
+            </div>
+            <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium break-words">
+              {user?.dormitory_name
+                ? `${user.dormitory_name} — اتاق ${user.room_number} • ${user.phone_number}`
+                : user?.phone_number}
+            </p>
+          </div>
         </div>
 
-        <div className="relative z-10 flex flex-wrap items-center gap-3 bg-white/8 border border-white/15 px-4 py-3 rounded-xl shrink-0">
-          <Wallet className="w-6 h-6 text-emerald-400 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-[11px] text-slate-300">موجودی کیف پول</p>
-            <p className="text-lg font-black tabular-nums whitespace-nowrap">{formatPrice(user?.wallet_balance)} تومان</p>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 tabular-nums">
+            <div className="text-center">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">باکس‌های من</p>
+              <p className="text-base font-black text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.createdCount)}</p>
+            </div>
+            <span className="w-px h-7 bg-slate-200 dark:bg-slate-700" />
+            <div className="text-center">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">مشارکت‌ها</p>
+              <p className="text-base font-black text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.participationsCount)}</p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onOpenWallet}
-            className="whitespace-nowrap shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
-          >
-            + شارژ کیف پول
-          </button>
+
+          <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 px-4 py-2.5 rounded-xl">
+            <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">موجودی کیف پول</p>
+              <p className="text-base font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+                {formatPrice(user?.wallet_balance)} تومان
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              className="whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
+            >
+              + شارژ کیف پول
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* نوار نشان‌های افتخار و گیمیفیکیشن دانشجو */}
-      <StudentBadges
-        user={user}
-        createdCampaigns={data.created_campaigns}
-        participations={data.my_participations}
-      />
-
-      {/* تب‌های داشبورد */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        <button
-          type="button"
-          onClick={() => setSubTab('created')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
-            subTab === 'created'
-              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span className="tabular-nums">باکس‌های من ({data.created_campaigns.length.toLocaleString('fa-IR')})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('participations')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
-            subTab === 'participations'
-              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span className="tabular-nums">سهام رزروشده من ({data.my_participations.length.toLocaleString('fa-IR')})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('transactions')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
-            subTab === 'transactions'
-              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-          }`}
-        >
-          <ReceiptText className="w-4 h-4" />
-          <span>تاریخچه تراکنش‌ها</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('calculator')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
-            subTab === 'calculator'
-              ? 'bg-gradient-to-l from-emerald-600 to-teal-500 text-white border-transparent shadow-md shadow-emerald-500/20'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-300'
-          }`}
-        >
-          <Calculator className="w-4 h-4" />
-          <span>ماشین‌حساب صرفه‌جویی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSubTab('settings')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer border ${
-            subTab === 'settings'
-              ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-          }`}
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          <span>تنظیمات و ظاهر</span>
-        </button>
+      {/* تب‌های آرام و یکدست داشبورد (Segmented Control) */}
+      <div className="ui-tab-rail flex items-center gap-1 overflow-x-auto no-scrollbar">
+        {DASHBOARD_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = subTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSubTab(tab.id)}
+              className={`whitespace-nowrap shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer tabular-nums ${
+                active
+                  ? 'ui-tab-active'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* محتوای تب‌ها */}
@@ -360,7 +387,7 @@ export default function Dashboard({
               <button
                 type="button"
                 onClick={onOpenCreate}
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 hover:from-indigo-500 hover:to-fuchsia-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-500/25 transition-all cursor-pointer"
+                className="btn-brand mt-5 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"
               >
                 <Plus className="w-4 h-4" />
                 ساخت اولین باکس
@@ -792,6 +819,12 @@ export default function Dashboard({
 
           <SavingsCalculator onOpenCreate={onOpenCreate} />
         </div>
+      ) : subTab === 'badges' ? (
+        <StudentBadges
+          user={user}
+          createdCampaigns={data.created_campaigns}
+          participations={data.my_participations}
+        />
       ) : (
         <div className="space-y-6">
           {/* هدر تب تنظیمات و ظاهر */}
@@ -955,10 +988,10 @@ export default function Dashboard({
                 <button
                   type="button"
                   onClick={() => setFontSizeMode?.('normal')}
-                  className={`py-3.5 px-4 rounded-2xl border text-sm font-extrabold transition-all cursor-pointer ${
+                  className={`py-3.5 px-4 rounded-2xl border text-sm font-bold transition-all cursor-pointer ${
                     fontSizeMode === 'normal'
-                      ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                      ? 'bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border-[var(--brand-soft-border)] ring-1 ring-[var(--brand-primary-hex)]/20'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                   }`}
                 >
                   استاندارد (پیشنهادی)
@@ -967,10 +1000,10 @@ export default function Dashboard({
                 <button
                   type="button"
                   onClick={() => setFontSizeMode?.('large')}
-                  className={`py-3.5 px-4 rounded-2xl border text-base font-extrabold transition-all cursor-pointer ${
+                  className={`py-3.5 px-4 rounded-2xl border text-base font-bold transition-all cursor-pointer ${
                     fontSizeMode === 'large'
-                      ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white border-transparent shadow-md shadow-indigo-500/20'
-                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                      ? 'bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border-[var(--brand-soft-border)] ring-1 ring-[var(--brand-primary-hex)]/20'
+                      : 'bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                   }`}
                 >
                   درشت‌تر (+A)
