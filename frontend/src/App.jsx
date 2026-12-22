@@ -1755,13 +1755,14 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          {/* فوتر ساده ۳-ستونه */}
+          {/* فوتر مینیمال ۳-ستونه */}
           <Footer
             onNavigateExplore={() => {
               setStorefrontTab('all');
               setActiveTab('explore');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onNavigateDashboard={() => openDashboardTab('created')}
             onOpenSupport={() => setShowSupportModal(true)}
             onJumpGuide={() => jumpToTrustSection('how')}
           />
