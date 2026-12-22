@@ -157,3 +157,10 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
 
         redoc_res = self.client.get('/api/redoc/')
         self.assertEqual(redoc_res.status_code, status.HTTP_200_OK)
+
+    @override_settings(DEBUG=False, ZARINPAL_ALLOW_LOCAL_FALLBACK=True)
+    def test_09_local_wallet_fallback_works_in_production_demo_mode(self):
+        self.client.force_authenticate(user=self.student)
+        res = self.client.post('/api/accounts/wallet/simulate-local/', {'amount': 100_000}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['wallet_balance'], 300_000)

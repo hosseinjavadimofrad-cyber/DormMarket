@@ -8,7 +8,7 @@ import {
   BadgeCheck,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Compass,
   Plus,
 } from 'lucide-react';
 import { STORE_BRAND_LIST } from '../utils/helpers';
@@ -139,7 +139,7 @@ export default function InteractiveTourModal({ onClose, onOpenCreate }) {
 
               <div className="absolute top-3.5 right-3.5">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-amber-200 text-[11px] font-extrabold">
-                  <Sparkles className="w-3 h-3 text-amber-300" />
+                  <Compass className="w-3 h-3 text-amber-300" />
                   {current.badge}
                 </span>
               </div>

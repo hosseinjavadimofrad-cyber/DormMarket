@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, X, CheckCheck, Wallet, Package, Sparkles } from 'lucide-react';
+import { Bell, X, CheckCheck, Wallet, Package } from 'lucide-react';
 import { formatPersianDateTime } from '../utils/helpers';
 
 const FINANCIAL_KEYWORDS = [
@@ -153,7 +153,7 @@ export default function NotificationDrawer({
               {filtered.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12 px-4 space-y-2.5">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6" />
+                    <Bell className="w-6 h-6" />
                   </div>
                   <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200">
                     {activeTab === 'financial'

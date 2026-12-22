@@ -24,11 +24,9 @@ import {
   Sun,
   Moon,
   Type,
-  MousePointer2,
   Check,
   TrendingDown,
   PiggyBank,
-  Trophy,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -45,7 +43,6 @@ import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
-import StudentBadges from './StudentBadges';
 import TransactionReceiptModal from './TransactionReceiptModal';
 import SavingsCalculator from './SavingsCalculator';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
@@ -71,8 +68,6 @@ export default function Dashboard({
   setAccentTheme,
   fontSizeMode = 'normal',
   setFontSizeMode,
-  customCursorEnabled = true,
-  onToggleCustomCursor,
 }) {
   const { user, fetchProfile } = useAuth();
   const [data, setData] = useState({ created_campaigns: [], my_participations: [] });
@@ -220,40 +215,6 @@ export default function Dashboard({
     };
   }, [data.my_participations, data.created_campaigns]);
 
-  const badgeSummary = useMemo(() => {
-    const createdCount = (data.created_campaigns || []).length;
-    const activeParts = (data.my_participations || []).filter((p) => !p.is_refunded);
-    const partCount = activeParts.length;
-    const deliveredParts = activeParts.filter(
-      (p) => p.is_received || p.campaign_status === 'delivered'
-    ).length;
-    const totalVolume = activeParts.reduce((sum, p) => sum + Number(p.total_cost || 0), 0);
-    const ratingAvg = Number(user?.rating_avg || 0);
-    const ratingCount = Number(user?.rating_count || 0);
-
-    const unlocked = [
-      createdCount >= 1,
-      partCount >= 3,
-      ratingCount >= 1 && ratingAvg >= 4,
-      totalVolume >= 500000,
-      deliveredParts >= 1,
-    ].filter(Boolean).length;
-
-    const ranks = [
-      'دانشجوی تازه‌وارد',
-      'هم‌باکس آینده‌دار',
-      'خریدار هوشمند',
-      'سرگروه حرفه‌ای',
-      'ستاره اقتصادی',
-      'قهرمان طلایی',
-    ];
-    return {
-      unlocked,
-      total: 5,
-      rankTitle: ranks[unlocked] || ranks[0],
-    };
-  }, [user, data.created_campaigns, data.my_participations]);
-
   const userInitials = useMemo(() => {
     const first = (user?.first_name || '').trim().charAt(0);
     const last = (user?.last_name || '').trim().charAt(0);
@@ -266,16 +227,15 @@ export default function Dashboard({
 
   const DASHBOARD_TABS = [
     { id: 'created', label: `باکس‌های من (${data.created_campaigns.length.toLocaleString('fa-IR')})`, icon: Users },
-    { id: 'participations', label: `سهام رزروشده من (${data.my_participations.length.toLocaleString('fa-IR')})`, icon: ShoppingBag },
-    { id: 'transactions', label: 'تاریخچه تراکنش‌ها', icon: ReceiptText },
-    { id: 'calculator', label: 'ماشین‌حساب صرفه‌جویی', icon: Calculator },
-    { id: 'badges', label: `نشان‌ها و دستاوردها (${badgeSummary.unlocked.toLocaleString('fa-IR')}/${badgeSummary.total.toLocaleString('fa-IR')})`, icon: Trophy },
-    { id: 'settings', label: 'تنظیمات و ظاهر', icon: SlidersHorizontal },
+    { id: 'participations', label: `مشارکت‌های من (${data.my_participations.length.toLocaleString('fa-IR')})`, icon: ShoppingBag },
+    { id: 'transactions', label: 'تراکنش‌ها', icon: ReceiptText },
+    { id: 'calculator', label: 'ماشین‌حساب', icon: Calculator },
+    { id: 'settings', label: 'تنظیمات', icon: SlidersHorizontal },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 overflow-x-hidden">
-      {/* کارت پروفایل و کیف پول آرام و یک‌ردیفه */}
+      {/* کارت پروفایل و کیف پول */}
       <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0">
         <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
@@ -293,14 +253,6 @@ export default function Dashboard({
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>ویرایش پروفایل</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSubTab('badges')}
-                className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 text-xs font-bold hover:bg-amber-100/80 dark:hover:bg-amber-950/80 transition-colors cursor-pointer tabular-nums"
-              >
-                <Trophy className="w-3.5 h-3.5 shrink-0" />
-                <span>{badgeSummary.rankTitle} • {badgeSummary.unlocked.toLocaleString('fa-IR')}/{badgeSummary.total.toLocaleString('fa-IR')} نشان</span>
               </button>
               {user?.rating_count > 0 && (
                 <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold tabular-nums">
@@ -524,7 +476,7 @@ export default function Dashboard({
               <button
                 type="button"
                 onClick={onGoToExplore}
-                className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-500/25 transition-all cursor-pointer"
+                className="btn-brand mt-5 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"
               >
                 <Store className="w-4 h-4" />
                 مشاهده ویترین باکس‌ها
@@ -603,10 +555,10 @@ export default function Dashboard({
                               leaderName: item.campaign_leader_name,
                             })
                           }
-                          className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                          className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <Star className="w-4 h-4 fill-white" />
-                          <span>ثبت امتیاز و نظر خریدار تاییدشده</span>
+                          <span>ثبت امتیاز و نظر خریدار</span>
                         </button>
                       ) : (
                         <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5">
@@ -618,10 +570,10 @@ export default function Dashboard({
                       <button
                         type="button"
                         onClick={() => handleConfirmDelivery(item)}
-                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>سهمم را تحویل گرفتم ✅</span>
+                        <span>تایید دریافت سهم</span>
                       </button>
                     )
                   )}
@@ -637,7 +589,7 @@ export default function Dashboard({
                             leaderName: item.campaign_leader_name,
                           })
                         }
-                        className="w-full py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all"
+                        className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Star className="w-4 h-4 fill-white" />
                         <span>ثبت امتیاز اعتماد برای سرگروه</span>
@@ -694,10 +646,10 @@ export default function Dashboard({
                 <button
                   type="button"
                   onClick={onOpenWallet}
-                  className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-l from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs sm:text-sm font-black shadow-md shadow-amber-500/25 transition-all cursor-pointer"
+                  className="btn-brand mt-5 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold"
                 >
                   <Wallet className="w-4 h-4" />
-                  شارژ سریع با زرین‌پال
+                  شارژ کیف پول
                 </button>
               )}
             </div>
@@ -801,8 +753,8 @@ export default function Dashboard({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/70 dark:from-emerald-950/45 dark:to-teal-950/35 border border-emerald-200/80 dark:border-emerald-800/70 p-5 shadow-xs flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
+            <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/70 p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <PiggyBank className="w-6 h-6" />
               </div>
               <div>
@@ -819,26 +771,20 @@ export default function Dashboard({
 
           <SavingsCalculator onOpenCreate={onOpenCreate} />
         </div>
-      ) : subTab === 'badges' ? (
-        <StudentBadges
-          user={user}
-          createdCampaigns={data.created_campaigns}
-          participations={data.my_participations}
-        />
       ) : (
         <div className="space-y-6">
-          {/* هدر تب تنظیمات و ظاهر */}
-          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* هدر تب تنظیمات */}
+          <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
-                <SlidersHorizontal className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center shrink-0">
+                <SlidersHorizontal className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  تنظیمات و شخصی‌سازی ظاهر DormMarket
+                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                  تنظیمات ظاهر و نمایش
                 </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  رنگ برند، تم روز و شب، اندازه نوشته‌ها و کرسر دسکتاپ را مطابق سلیقه خودت تنظیم کن.
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                  انتخاب رنگ اصلی، حالت روز/شب و اندازه متن‌ها
                 </p>
               </div>
             </div>
@@ -1017,46 +963,6 @@ export default function Dashboard({
                 <span className="font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                   ۲۸,۵۰۰ تومان
                 </span>
-              </div>
-            </div>
-
-            {/* کارت ۴: کرسر اختصاصی دسکتاپ */}
-            <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <MousePointer2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
-                    کرسر تعاملی اختصاصی (دسکتاپ)
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    هاله نرم هماهنگ با رنگ تم روی دکمه‌ها و کارت‌ها (در موبایل خودکار غیرفعال است)
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                    وضعیت کرسر اختصاصی
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {customCursorEnabled ? 'فعال و در حال نمایش روی موس' : 'غیرفعال (کرسر پیش‌فرض سیستم)'}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onToggleCustomCursor?.()}
-                  className={`px-4 py-2 rounded-xl text-sm font-extrabold border transition-all cursor-pointer ${
-                    customCursorEnabled
-                      ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-emerald-600 shadow-sm'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-indigo-400'
-                  }`}
-                >
-                  {customCursorEnabled ? 'روشن ✓' : 'خاموش'}
-                </button>
               </div>
             </div>
           </div>

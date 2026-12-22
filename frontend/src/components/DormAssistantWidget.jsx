@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Bot,
+  MessageCircle,
   X,
   Send,
   RotateCcw,
-  Sparkles,
   Wallet,
   ShieldCheck,
   Headphones,
@@ -13,26 +12,26 @@ import {
   LayoutDashboard,
   ReceiptText,
   ArrowUp,
+  LogIn,
 } from 'lucide-react';
 import { formatPrice, getSmartFallbackImage } from '../utils/helpers';
 import { QUICK_ASSISTANT_CHIPS, getAssistantReply } from '../utils/chatbotEngine';
 
 function getStorageKey(userId) {
-  return `dormmarket_assistant_${userId || 'guest'}`;
+  return `dormmarket_support_chat_${userId || 'guest'}`;
 }
 
-function createWelcomeMessage(user) {
-  const name = user?.first_name ? `${user.first_name} عزیز` : 'دوست عزیز';
+function createWelcomeMessage() {
   return {
     id: `welcome-${Date.now()}`,
     role: 'bot',
-    text: `سلام ${name}! من دستیار هوشمند و عیب‌یاب DormMarket هستم. هر مشکلی در درگاه پرداخت، رزرو، امانی یا پیدا کردن کالا دارید بپرسید.`,
+    text: 'برای جستجوی سریع باکس‌ها یا پرسش درباره پرداخت امانی، رزرو سهم و رفع خطاها پیام خود را بنویسید.',
     actions: [],
     cards: [],
   };
 }
 
-function loadHistory(userId, user) {
+function loadHistory(userId) {
   try {
     const raw = sessionStorage.getItem(getStorageKey(userId));
     if (raw) {
@@ -40,7 +39,7 @@ function loadHistory(userId, user) {
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
   } catch {}
-  return [createWelcomeMessage(user)];
+  return [createWelcomeMessage()];
 }
 
 export default function DormAssistantWidget({
@@ -53,9 +52,10 @@ export default function DormAssistantWidget({
   onOpenTransactions,
   onOpenGuide,
   onOpenSupport,
+  onOpenLogin,
 }) {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState(() => loadHistory(user?.id, user));
+  const [messages, setMessages] = useState(() => loadHistory(user?.id));
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -69,9 +69,8 @@ export default function DormAssistantWidget({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // بارگذاری تاریخچه مجزا هنگام تغییر کاربر
   useEffect(() => {
-    const next = loadHistory(user?.id, user);
+    const next = loadHistory(user?.id);
     Promise.resolve().then(() => setMessages(next));
   }, [storageKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -122,11 +121,11 @@ export default function DormAssistantWidget({
         },
       ]);
       setTyping(false);
-    }, 340);
+    }, 220);
   };
 
   const handleReset = () => {
-    const fresh = [createWelcomeMessage(user)];
+    const fresh = [createWelcomeMessage()];
     setMessages(fresh);
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(fresh));
@@ -141,6 +140,7 @@ export default function DormAssistantWidget({
     else if (actionId === 'open_transactions') onOpenTransactions?.();
     else if (actionId === 'open_guide') onOpenGuide?.();
     else if (actionId === 'open_support') onOpenSupport?.();
+    else if (actionId === 'open_login') onOpenLogin?.();
   };
 
   const getActionIcon = (actionId) => {
@@ -149,30 +149,30 @@ export default function DormAssistantWidget({
     if (actionId === 'open_dashboard') return LayoutDashboard;
     if (actionId === 'open_transactions') return ReceiptText;
     if (actionId === 'open_guide') return ShieldCheck;
+    if (actionId === 'open_login') return LogIn;
     return Headphones;
   };
 
   return (
     <div className="fixed right-4 bottom-20 md:bottom-6 z-40 tracking-normal">
-      {/* پنجره بازشو چت‌بات هوشمند */}
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 16, scale: 0.95 }}
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[375px] h-[500px] max-h-[72vh] rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="mb-3 w-[calc(100vw-2rem)] sm:w-[365px] h-[480px] max-h-[72vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col overflow-hidden"
           >
-            {/* هدر تمیز */}
-            <div className="px-4 py-3.5 bg-gradient-to-l from-indigo-600 via-violet-600 to-indigo-700 text-white flex items-center justify-between gap-2 shrink-0">
+            {/* هدر ساده و جدی */}
+            <div className="px-4 py-3 bg-slate-900 dark:bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                  <Bot className="w-5 h-5" />
+                <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                  <MessageCircle className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-black truncate">دستیار هوشمند DormMarket</p>
-                  <p className="text-[11px] text-indigo-100 truncate">پشتیبانی آنی و عیب‌یابی آفلاین</p>
+                  <p className="text-sm font-bold truncate">پشتیبانی و راهنما</p>
+                  <p className="text-[11px] text-slate-300 truncate">جستجوی باکس‌ها و پاسخ سوالات</p>
                 </div>
               </div>
 
@@ -182,15 +182,15 @@ export default function DormAssistantWidget({
                   onClick={handleReset}
                   title="شروع گفت‌وگوی جدید"
                   aria-label="شروع گفت‌وگوی جدید"
-                  className="w-8 h-8 rounded-xl bg-white/12 hover:bg-white/22 flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="بستن دستیار هوشمند"
-                  className="w-8 h-8 rounded-xl bg-white/12 hover:bg-white/22 flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="بستن پنجره پشتیبانی"
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -205,16 +205,15 @@ export default function DormAssistantWidget({
                   className={`flex flex-col gap-2 ${msg.role === 'user' ? 'items-start' : 'items-end'}`}
                 >
                   <div
-                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
+                    className={`max-w-[90%] rounded-xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
                       msg.role === 'user'
-                        ? 'bg-indigo-600 text-white rounded-br-sm font-semibold'
-                        : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-sm shadow-2xs'
+                        ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-br-sm font-semibold'
+                        : 'bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-sm'
                     }`}
                   >
                     {msg.text}
                   </div>
 
-                  {/* کارت‌های مینیاتوری قابل کلیک باکس‌ها */}
                   {msg.cards?.length > 0 && (
                     <div className="w-[92%] space-y-1.5">
                       {msg.cards.map((card) => (
@@ -225,7 +224,7 @@ export default function DormAssistantWidget({
                             setOpen(false);
                             onSelectCampaign?.(card.campaign);
                           }}
-                          className="w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 flex items-center gap-2.5 text-right transition-colors cursor-pointer"
+                          className="w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 flex items-center gap-2.5 text-right transition-colors cursor-pointer"
                         >
                           <img
                             src={card.image}
@@ -236,10 +235,10 @@ export default function DormAssistantWidget({
                             className="w-12 h-10 rounded-lg object-cover shrink-0"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                               {card.product_name}
                             </p>
-                            <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                               {formatPrice(card.unit_price)} تومان • {formatPrice(card.remaining_capacity)} سهم مانده
                             </p>
                           </div>
@@ -248,7 +247,6 @@ export default function DormAssistantWidget({
                     </div>
                   )}
 
-                  {/* دکمه‌های اقدام مستقیم */}
                   {msg.actions?.length > 0 && (
                     <div className="w-[92%] flex flex-wrap gap-1.5">
                       {msg.actions.map((act) => {
@@ -258,10 +256,10 @@ export default function DormAssistantWidget({
                             key={`${msg.id}-${act.id}`}
                             type="button"
                             onClick={() => handleAction(act.id)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
                               act.tone === 'primary'
-                                ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                                ? 'btn-brand'
+                                : 'btn-secondary'
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -276,28 +274,28 @@ export default function DormAssistantWidget({
 
               {typing && (
                 <div className="flex justify-end">
-                  <div className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400 animate-pulse">
+                  <div className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     در حال بررسی...
                   </div>
                 </div>
               )}
             </div>
 
-            {/* چیپ‌های سریع عیب‌یابی و جستجو */}
+            {/* گزینه‌های سریع */}
             <div className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">
               {QUICK_ASSISTANT_CHIPS.map((chip) => (
                 <button
                   key={chip.id}
                   type="button"
                   onClick={() => sendQuery(chip.label)}
-                  className="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-indigo-300 text-[11px] font-bold transition-colors cursor-pointer"
+                  className="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold transition-colors cursor-pointer"
                 >
                   {chip.label}
                 </button>
               ))}
             </div>
 
-            {/* فیلد پیام (16px برای جلوگیری از زوم در موبایل) */}
+            {/* فیلد پیام */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -309,8 +307,8 @@ export default function DormAssistantWidget({
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="سوالت یا خطا را بنویس..."
-                className="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 text-base sm:text-sm outline-none text-slate-900 dark:text-white"
+                placeholder="سوال یا نام کالا را بنویسید..."
+                className="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-slate-400 dark:focus:border-slate-600 text-base sm:text-sm outline-none text-slate-900 dark:text-white"
               />
               <button
                 type="submit"
@@ -325,42 +323,40 @@ export default function DormAssistantWidget({
         )}
       </AnimatePresence>
 
-      {/* تنها دکمه شناور پایین راست (همراه با دکمه آرام بازگشت به بالا پس از اسکرول) */}
+      {/* دکمه شناور خنثی و مرتب پشتیبانی و راهنما */}
       <div className="flex flex-col items-end gap-2">
         <AnimatePresence>
           {showScrollTop && !open && (
             <motion.button
               type="button"
-              initial={{ opacity: 0, y: 8, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.9 }}
-              transition={{ duration: 0.18 }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.16 }}
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
               aria-label="بازگشت به بالای صفحه"
               title="بازگشت به بالا"
-              className="w-10 h-10 rounded-full bg-white/95 dark:bg-slate-900/95 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-md flex items-center justify-center transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shadow-sm flex items-center justify-center transition-colors cursor-pointer"
             >
               <ArrowUp className="w-4 h-4" />
             </motion.button>
           )}
         </AnimatePresence>
 
-        <motion.button
+        <button
           type="button"
-          whileHover={{ scale: 1.03 }}
-          whileTap={{ scale: 0.96 }}
           onClick={() => setOpen((prev) => !prev)}
-          aria-label={open ? 'بستن دستیار هوشمند' : 'باز کردن دستیار هوشمند و رفع اشکال'}
-          title="دستیار هوشمند و رفع اشکال"
-          className="h-11 px-4 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border border-slate-800/80 dark:border-slate-200 shadow-lg flex items-center gap-2 font-bold text-xs sm:text-sm cursor-pointer transition-colors hover:bg-slate-800 dark:hover:bg-white"
+          aria-label={open ? 'بستن پشتیبانی و راهنما' : 'باز کردن پشتیبانی و راهنما'}
+          title="پشتیبانی و راهنما"
+          className="h-11 px-4 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-md flex items-center gap-2 font-bold text-xs sm:text-sm cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {open ? (
             <X className="w-4 h-4 shrink-0" />
           ) : (
-            <Sparkles className="w-4 h-4 shrink-0 text-amber-400 dark:text-amber-600" />
+            <MessageCircle className="w-4 h-4 shrink-0 text-slate-600 dark:text-slate-300" />
           )}
-          <span className="hidden sm:inline">{open ? 'بستن دستیار' : 'دستیار هوشمند'}</span>
-        </motion.button>
+          <span className="hidden sm:inline">{open ? 'بستن' : 'پشتیبانی و راهنما'}</span>
+        </button>
       </div>
     </div>
   );

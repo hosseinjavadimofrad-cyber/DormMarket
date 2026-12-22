@@ -9,7 +9,6 @@ import {
   Upload,
   Trash2,
   Clock,
-  Sparkles,
   Store,
   Loader2,
   Wand2,
@@ -745,7 +744,7 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
               </span>
               {smartMatch.matchedByKeyword && !hasCustomImage && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                  <Sparkles className="w-3 h-3" />
+                  <Wand2 className="w-3 h-3" />
                   تطبیق هوشمند
                 </span>
               )}

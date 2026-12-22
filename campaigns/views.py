@@ -77,12 +77,17 @@ def build_campaign_serializer_context(request, campaigns):
     else:
         leader_ratings_map = {}
 
-    bookmarked_ids = set(
-        Bookmark.objects.filter(user=request.user).values_list('campaign_id', flat=True)
-    )
-    rated_campaign_ids = set(
-        LeaderRating.objects.filter(rater=request.user).values_list('campaign_id', flat=True)
-    )
+    user = getattr(request, 'user', None)
+    if user and user.is_authenticated:
+        bookmarked_ids = set(
+            Bookmark.objects.filter(user=user).values_list('campaign_id', flat=True)
+        )
+        rated_campaign_ids = set(
+            LeaderRating.objects.filter(rater=user).values_list('campaign_id', flat=True)
+        )
+    else:
+        bookmarked_ids = set()
+        rated_campaign_ids = set()
     return {
         'request': request,
         'leader_ratings_map': leader_ratings_map,
@@ -93,7 +98,7 @@ def build_campaign_serializer_context(request, campaigns):
 
 class CampaignListCreateView(generics.ListCreateAPIView):
     serializer_class = CampaignSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
@@ -114,9 +119,12 @@ class CampaignListCreateView(generics.ListCreateAPIView):
         if search_param:
             queryset = queryset.filter(product_name__icontains=search_param)
         if bookmarked_param in ('true', '1', 'yes'):
-            queryset = queryset.filter(
-                id__in=Bookmark.objects.filter(user=self.request.user).values('campaign_id')
-            )
+            if self.request.user and self.request.user.is_authenticated:
+                queryset = queryset.filter(
+                    id__in=Bookmark.objects.filter(user=self.request.user).values('campaign_id')
+                )
+            else:
+                queryset = queryset.none()
         return queryset
 
     def list(self, request, *args, **kwargs):
@@ -145,7 +153,7 @@ class CampaignListCreateView(generics.ListCreateAPIView):
 
 class CampaignDetailView(generics.RetrieveDestroyAPIView):
     serializer_class = CampaignSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
         return get_annotated_campaigns_queryset()
@@ -797,7 +805,7 @@ class RateLeaderView(APIView):
 
 class VerifiedReviewsListView(generics.ListAPIView):
     serializer_class = LeaderRatingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
         with_comments = list(

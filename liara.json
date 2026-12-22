@@ -1,0 +1,14 @@
+{
+  "platform": "python",
+  "app": "dormmarket",
+  "port": 8000,
+  "python": {
+    "version": "3.12"
+  },
+  "disks": [
+    {
+      "name": "dormmarket-media",
+      "mountTo": "media"
+    }
+  ]
+}

@@ -79,7 +79,14 @@ def _sanitize_frontend_origin(raw_origin):
         if parsed.scheme not in ('http', 'https') or not parsed.hostname:
             return default_origin
         host = parsed.hostname.lower()
-        is_allowed = host in ALLOWED_FRONTEND_HOSTS
+        configured_hosts = {
+            h.strip().lstrip('.').lower()
+            for h in getattr(settings, 'ALLOWED_HOSTS', [])
+            if h and h.strip() != '*'
+        }
+        is_allowed = host in ALLOWED_FRONTEND_HOSTS or host in configured_hosts or any(
+            host.endswith(f'.{allowed}') for allowed in configured_hosts if allowed
+        )
         if not is_allowed:
             try:
                 ip_obj = ipaddress.ip_address(host)
@@ -201,7 +208,9 @@ class WalletTopUpRequestView(APIView):
                 {
                     'detail': 'در حال حاضر دسترسی به سرور آنلاین زرین‌پال برقرار نیست؛ اینترنت یا فیلترشکن را بررسی کنید.',
                     'code': 'gateway_unreachable',
-                    'can_simulate_local': bool(settings.DEBUG),
+                    'can_simulate_local': bool(
+                        settings.DEBUG or getattr(settings, 'ZARINPAL_ALLOW_LOCAL_FALLBACK', True)
+                    ),
                 },
                 status=status.HTTP_502_BAD_GATEWAY,
             )
@@ -211,7 +220,9 @@ class WalletTopUpRequestView(APIView):
                 {
                     'detail': 'در حال حاضر دسترسی به سرور آنلاین زرین‌پال برقرار نیست؛ اینترنت یا فیلترشکن را بررسی کنید.',
                     'code': 'gateway_unreachable',
-                    'can_simulate_local': bool(settings.DEBUG),
+                    'can_simulate_local': bool(
+                        settings.DEBUG or getattr(settings, 'ZARINPAL_ALLOW_LOCAL_FALLBACK', True)
+                    ),
                 },
                 status=status.HTTP_502_BAD_GATEWAY,
             )
@@ -346,9 +357,9 @@ class WalletTopUpSimulateLocalView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        if not settings.DEBUG:
+        if not (settings.DEBUG or getattr(settings, 'ZARINPAL_ALLOW_LOCAL_FALLBACK', True)):
             return Response(
-                {'detail': 'شبیه‌ساز محلی در حالت عملیاتی غیرفعال است.'},
+                {'detail': 'شبیه‌ساز محلی در این محیط غیرفعال است.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 

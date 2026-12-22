@@ -58,6 +58,7 @@ def _env_list(name: str, default: list[str]) -> list[str]:
 _load_dotenv_file(BASE_DIR / '.env')
 
 HAS_DRF_SPECTACULAR = importlib.util.find_spec('drf_spectacular') is not None
+HAS_WHITENOISE = importlib.util.find_spec('whitenoise') is not None
 
 
 # Quick-start development settings - unsuitable for production
@@ -100,6 +101,11 @@ if HAS_DRF_SPECTACULAR:
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    *(
+        ['whitenoise.middleware.WhiteNoiseMiddleware']
+        if HAS_WHITENOISE
+        else []
+    ),
     'dorm_market.middleware.ResponseTimingAndSecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -174,10 +180,16 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Static files (CSS, JavaScript, Images)
+# Static files (CSS, JavaScript, Images) & Single-Server SPA Assets
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+FRONTEND_DIST_DIR = BASE_DIR / 'frontend' / 'dist'
+STATICFILES_DIRS = [FRONTEND_DIST_DIR] if FRONTEND_DIST_DIR.is_dir() else []
+
+if HAS_WHITENOISE and FRONTEND_DIST_DIR.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIST_DIR
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -286,6 +298,7 @@ ZARINPAL_MERCHANT_ID = os.environ.get(
     'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
 )
 ZARINPAL_SANDBOX = _env_bool('ZARINPAL_SANDBOX', True)
+ZARINPAL_ALLOW_LOCAL_FALLBACK = _env_bool('ZARINPAL_ALLOW_LOCAL_FALLBACK', True)
 
 _default_cors_origins = [
     'http://dormmarket.local',
@@ -298,7 +311,7 @@ _default_cors_origins = [
 CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS', _default_cors_origins)
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
-CSRF_TRUSTED_ORIGINS = [
+_default_csrf_origins = [
     'http://dormmarket.local',
     'http://www.dormmarket.local',
     'http://dormmarket.local:5173',
@@ -316,3 +329,4 @@ CSRF_TRUSTED_ORIGINS = [
     if DEBUG
     else []
 )
+CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS', _default_csrf_origins)

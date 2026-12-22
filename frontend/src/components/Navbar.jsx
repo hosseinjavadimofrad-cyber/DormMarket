@@ -6,6 +6,7 @@ import {
   Sun,
   Moon,
   LogOut,
+  LogIn,
   LayoutDashboard,
   Store,
   Wallet,
@@ -27,7 +28,6 @@ import {
   Type,
   Calculator,
   SlidersHorizontal,
-  MousePointer2,
   Smartphone,
 } from 'lucide-react';
 import api from '../services/api';
@@ -38,6 +38,7 @@ import NotificationDrawer from './NotificationDrawer';
 export default function Navbar({
   activeTab,
   setActiveTab,
+  onOpenLogin,
   onOpenCreate,
   onOpenWallet,
   onOpenProfile,
@@ -45,7 +46,6 @@ export default function Navbar({
   onOpenCalculator,
   onOpenAppearanceSettings,
   onOpenCommandPalette,
-  onOpenTour,
   onJumpRedLines,
   onOpenSupport,
   onOpenShortcuts,
@@ -56,10 +56,9 @@ export default function Navbar({
   setAccentTheme,
   fontSizeMode = 'normal',
   setFontSizeMode,
-  customCursorEnabled = true,
-  onToggleCustomCursor,
 }) {
   const { user, logout } = useAuth();
+  const isGuest = !user;
   const [notifs, setNotifs] = useState([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -158,110 +157,100 @@ export default function Navbar({
       icon: Store,
       isActive: activeTab === 'explore',
       iconBg:
-        'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
+        'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
       onClick: () => runDrawerAction(() => setActiveTab('explore')),
     },
-    {
-      id: 'dashboard',
-      label: 'داشبورد من و نشان‌های افتخار',
-      sub: 'باکس‌های ساخته‌شده، سهام و دستاوردها',
-      icon: LayoutDashboard,
-      isActive: activeTab === 'dashboard',
-      iconBg:
-        'bg-violet-50 dark:bg-violet-950/70 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/70',
-      onClick: () => runDrawerAction(() => setActiveTab('dashboard')),
-    },
-    {
-      id: 'create',
-      label: 'ساخت باکس جدید',
-      sub: 'راه‌اندازی خرید عمده به‌عنوان سرگروه',
-      icon: Plus,
-      isActive: false,
-      iconBg:
-        'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
-      onClick: () => runDrawerAction(onOpenCreate),
-    },
-    {
-      id: 'transactions',
-      label: 'تاریخچه تراکنش‌های مالی',
-      sub: 'دفتر کل واریز، رزرو و تسویه‌های امانی',
-      icon: ReceiptText,
-      isActive: false,
-      iconBg:
-        'bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
-      onClick: () =>
-        runDrawerAction(() => {
-          if (onOpenTransactions) onOpenTransactions();
-          else setActiveTab('dashboard');
-        }),
-    },
-    ...(onOpenCalculator
+    ...(user
       ? [
           {
-            id: 'calculator',
-            label: 'ماشین‌حساب صرفه‌جویی گروهی',
-            sub: 'محاسبه دقیق سود خرید گروهی و گزارش صرفه‌جویی شما',
-            icon: Calculator,
-            isActive: false,
+            id: 'dashboard',
+            label: 'داشبورد من',
+            sub: 'باکس‌های ساخته‌شده، مشارکت‌ها و تراکنش‌ها',
+            icon: LayoutDashboard,
+            isActive: activeTab === 'dashboard',
             iconBg:
-              'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
-            onClick: () => runDrawerAction(onOpenCalculator),
+              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+            onClick: () => runDrawerAction(() => setActiveTab('dashboard')),
           },
-        ]
-      : []),
-    ...(onOpenAppearanceSettings
-      ? [
           {
-            id: 'appearance-settings',
-            label: 'تنظیمات و شخصی‌سازی ظاهر',
-            sub: 'رنگ برند، اندازه فونت، حالت شب و کرسر',
-            icon: SlidersHorizontal,
+            id: 'create',
+            label: 'ساخت باکس جدید',
+            sub: 'راه‌اندازی خرید عمده به‌عنوان سرگروه',
+            icon: Plus,
             isActive: false,
             iconBg:
-              'bg-fuchsia-50 dark:bg-fuchsia-950/70 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-200/70 dark:border-fuchsia-800/70',
-            onClick: () => runDrawerAction(onOpenAppearanceSettings),
+              'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+            onClick: () => runDrawerAction(onOpenCreate),
           },
+          {
+            id: 'transactions',
+            label: 'تراکنش‌های مالی',
+            sub: 'دفتر کل واریز، رزرو و تسویه امانی',
+            icon: ReceiptText,
+            isActive: false,
+            iconBg:
+              'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
+            onClick: () =>
+              runDrawerAction(() => {
+                if (onOpenTransactions) onOpenTransactions();
+                else setActiveTab('dashboard');
+              }),
+          },
+          ...(onOpenCalculator
+            ? [
+                {
+                  id: 'calculator',
+                  label: 'ماشین‌حساب صرفه‌جویی',
+                  sub: 'برآورد سود خرید گروهی نسبت به تک‌فروشی',
+                  icon: Calculator,
+                  isActive: false,
+                  iconBg:
+                    'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+                  onClick: () => runDrawerAction(onOpenCalculator),
+                },
+              ]
+            : []),
+          ...(onOpenAppearanceSettings
+            ? [
+                {
+                  id: 'appearance-settings',
+                  label: 'تنظیمات ظاهر',
+                  sub: 'رنگ اصلی، اندازه فونت و حالت روز/شب',
+                  icon: SlidersHorizontal,
+                  isActive: false,
+                  iconBg:
+                    'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+                  onClick: () => runDrawerAction(onOpenAppearanceSettings),
+                },
+              ]
+            : []),
         ]
       : []),
     ...(admin
       ? [
           {
             id: 'admin',
-            label: 'پنل مدیریت کلان',
-            sub: 'نمودارها، مدیریت کاربران و باکس‌ها',
+            label: 'پنل مدیریت',
+            sub: 'آمار، ممیزی مالی، مدیریت کاربران و باکس‌ها',
             icon: ShieldCheck,
             isActive: activeTab === 'admin',
             iconBg:
-              'bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/70',
+              'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/70',
             onClick: () => runDrawerAction(() => setActiveTab('admin')),
-          },
-        ]
-      : []),
-    ...(onOpenTour
-      ? [
-          {
-            id: 'tour',
-            label: 'تور راهنمای تعاملی سایت',
-            sub: 'آشنایی ۴ مرحله‌ای با خرید امانی DormMarket',
-            icon: Compass,
-            isActive: false,
-            iconBg:
-              'bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
-            onClick: () => runDrawerAction(onOpenTour),
           },
         ]
       : []),
     ...(onJumpRedLines
       ? [
           {
-            id: 'redlines',
-            label: 'خط قرمزها و منشور امنیت',
-            sub: 'تضمین امانی Escrow، حریم خصوصی و داوری',
-            icon: ShieldCheck,
-            isActive: false,
+            id: 'guide',
+            label: 'راهنمای سامانه و چرخه امانی',
+            sub: 'نحوه خرید گروهی، حریم خصوصی و سوالات متداول',
+            icon: Compass,
+            isActive: activeTab === 'guide',
             iconBg:
-              'bg-rose-50 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/70',
-            onClick: () => runDrawerAction(onJumpRedLines),
+              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+            onClick: () => runDrawerAction(() => setActiveTab('guide')),
           },
         ]
       : []),
@@ -269,12 +258,12 @@ export default function Navbar({
       ? [
           {
             id: 'support',
-            label: 'مرکز پشتیبانی و گزارش تخلف',
-            sub: 'ثبت تیکت سریع با کد پیگیری اختصاصی',
+            label: 'پشتیبانی و ثبت گزارش',
+            sub: 'ثبت تیکت پیگیری با کد رهگیری',
             icon: Headphones,
             isActive: false,
             iconBg:
-              'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
+              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
             onClick: () => runDrawerAction(onOpenSupport),
           },
         ]
@@ -284,7 +273,7 @@ export default function Navbar({
           {
             id: 'shortcuts',
             label: 'میانبرهای کیبورد (?)',
-            sub: 'راهنمای کلیدهای سریع برای کاربری حرفه‌ای',
+            sub: 'کلیدهای دسترسی سریع در صفحه',
             icon: Keyboard,
             isActive: false,
             iconBg:
@@ -297,26 +286,30 @@ export default function Navbar({
       ? [
           {
             id: 'mobile-qr',
-            label: 'باز کردن در گوشی (QR اتصال)',
-            sub: 'اسکن QR و راهنمای اتصال وای‌فای یا 4G/5G',
+            label: 'اتصال با موبایل (QR)',
+            sub: 'اسکن کد برای باز کردن روی گوشی',
             icon: Smartphone,
             isActive: false,
             iconBg:
-              'bg-cyan-50 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400 border-cyan-200/70 dark:border-cyan-800/70',
+              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
             onClick: () => runDrawerAction(onOpenMobileQr),
           },
         ]
       : []),
-    {
-      id: 'profile',
-      label: 'ویرایش پروفایل دانشجو',
-      sub: 'خوابگاه، شماره اتاق و مشخصات فردی',
-      icon: User,
-      isActive: false,
-      iconBg:
-        'bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
-      onClick: () => runDrawerAction(onOpenProfile),
-    },
+    ...(user
+      ? [
+          {
+            id: 'profile',
+            label: 'ویرایش پروفایل',
+            sub: 'خوابگاه، شماره اتاق و مشخصات فردی',
+            icon: User,
+            isActive: false,
+            iconBg:
+              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+            onClick: () => runDrawerAction(onOpenProfile),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -379,18 +372,33 @@ export default function Navbar({
               <span>ویترین</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('dashboard')}
-              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
-                activeTab === 'dashboard'
-                  ? 'ui-tab-active'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4 shrink-0" />
-              <span>داشبورد من</span>
-            </button>
+            {isGuest ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab('guide')}
+                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                  activeTab === 'guide'
+                    ? 'ui-tab-active'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                }`}
+              >
+                <Compass className="w-4 h-4 shrink-0" />
+                <span>راهنما</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                  activeTab === 'dashboard'
+                    ? 'ui-tab-active'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4 shrink-0" />
+                <span>داشبورد من</span>
+              </button>
+            )}
 
             {admin && (
               <button
@@ -399,16 +407,16 @@ export default function Navbar({
                 className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
                   activeTab === 'admin'
                     ? 'ui-tab-active'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-transparent'
                 }`}
               >
-                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                 <span>مدیریت</span>
               </button>
             )}
           </nav>
 
-          {/* ابزارهای کاربر (فقط ۱ دکمه توپر: + ساخت باکس) */}
+          {/* ابزارهای کاربر یا دکمه ورود مهمان */}
           <div className="flex items-center gap-1.5 relative shrink-0">
             {onOpenCommandPalette && (
               <button
@@ -428,186 +436,223 @@ export default function Navbar({
               </button>
             )}
 
-            {/* نشانگر جمع‌وجور و شیک کیف پول */}
-            <button
-              type="button"
-              onClick={onOpenWallet}
-              title="شارژ و مدیریت کیف پول"
-              className="whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition-colors cursor-pointer touch-manipulation select-none tabular-nums"
-            >
-              <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>{formatPrice(user?.wallet_balance)}</span>
-              <span className="hidden xl:inline text-[11px] font-semibold text-slate-400">
-                تومان
-              </span>
-            </button>
+            {isGuest ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDarkMode(!darkMode)}
+                  title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+                  aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+                  className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
+                >
+                  {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+                </button>
 
-            {/* تنها دکمه توپر رنگی هدر */}
-            <button
-              type="button"
-              onClick={onOpenCreate}
-              className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl text-xs lg:text-sm font-bold touch-manipulation select-none"
-            >
-              <Plus className="w-4 h-4 shrink-0" />
-              <span>ساخت باکس</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold"
+                >
+                  <LogIn className="w-4 h-4 shrink-0" />
+                  <span>ورود / ثبت‌نام</span>
+                </button>
+              </>
+            ) : (
+              <>
+                {/* نشانگر جمع‌وجور کیف پول */}
+                <button
+                  type="button"
+                  onClick={onOpenWallet}
+                  title="شارژ و مدیریت کیف پول"
+                  className="whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition-colors cursor-pointer touch-manipulation select-none tabular-nums"
+                >
+                  <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{formatPrice(user?.wallet_balance)}</span>
+                  <span className="hidden xl:inline text-[11px] font-semibold text-slate-400">
+                    تومان
+                  </span>
+                </button>
 
-            {/* اعلان‌ها (Ghost Icon) */}
-            <button
-              type="button"
-              onClick={handleToggleNotifs}
-              title="مرکز اعلان‌ها"
-              aria-label="مرکز اعلان‌ها"
-              className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 relative touch-manipulation select-none shrink-0"
-            >
-              <Bell className="w-4 h-4 shrink-0" />
-              {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full tabular-nums">
-                  {unreadCount.toLocaleString('fa-IR')}
-                </span>
-              )}
-            </button>
+                {/* تنها دکمه توپر رنگی هدر */}
+                <button
+                  type="button"
+                  onClick={onOpenCreate}
+                  className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl text-xs lg:text-sm font-bold touch-manipulation select-none"
+                >
+                  <Plus className="w-4 h-4 shrink-0" />
+                  <span>ساخت باکس</span>
+                </button>
 
-            {/* تغییر تم (Ghost Icon) */}
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
-              className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
-            >
-              {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-            </button>
+                {/* اعلان‌ها */}
+                <button
+                  type="button"
+                  onClick={handleToggleNotifs}
+                  title="مرکز اعلان‌ها"
+                  aria-label="مرکز اعلان‌ها"
+                  className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 relative touch-manipulation select-none shrink-0"
+                >
+                  <Bell className="w-4 h-4 shrink-0" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full tabular-nums">
+                      {unreadCount.toLocaleString('fa-IR')}
+                    </span>
+                  )}
+                </button>
 
-            {/* منوی کشویی پروفایل کاربری (جایگزین دکمه‌های شلوغ هدر) */}
-            <div className="relative shrink-0" ref={profileMenuRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileMenuOpen((prev) => !prev);
-                  setShowNotifs(false);
-                }}
-                aria-expanded={profileMenuOpen}
-                aria-label="منوی حساب کاربری"
-                title="حساب کاربری و تنظیمات"
-                className={`min-w-[40px] min-h-[40px] flex items-center justify-center gap-1.5 sm:gap-2 px-1.5 sm:pl-2.5 sm:pr-1.5 py-1.5 rounded-xl border transition-all cursor-pointer touch-manipulation select-none ${
-                  profileMenuOpen
-                    ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 shadow-xs'
-                    : 'bg-slate-100/85 dark:bg-slate-800/85 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
-                }`}
-              >
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
-                  {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
-                </div>
-                <span className="hidden xl:inline text-sm font-extrabold max-w-[92px] truncate">
-                  {user?.first_name || 'پروفایل'}
-                </span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform hidden sm:block shrink-0 ${
-                    profileMenuOpen ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''
-                  }`}
-                />
-              </button>
+                {/* تغییر تم */}
+                <button
+                  type="button"
+                  onClick={() => setDarkMode(!darkMode)}
+                  title={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+                  aria-label={darkMode ? 'تغییر به حالت روشن' : 'تغییر به حالت تاریک'}
+                  className="btn-icon-soft w-9 h-9 rounded-xl text-slate-600 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors cursor-pointer touch-manipulation select-none shrink-0"
+                >
+                  {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+                </button>
 
-              <AnimatePresence>
-                {profileMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    transition={{ duration: 0.15 }}
-                    className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2.5 sm:w-64 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden z-50"
+                {/* منوی کشویی پروفایل کاربری */}
+                <div className="relative shrink-0" ref={profileMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen((prev) => !prev);
+                      setShowNotifs(false);
+                    }}
+                    aria-expanded={profileMenuOpen}
+                    aria-label="منوی حساب کاربری"
+                    title="حساب کاربری و تنظیمات"
+                    className={`min-w-[40px] min-h-[40px] flex items-center justify-center gap-1.5 sm:gap-2 px-1.5 sm:pl-2.5 sm:pr-1.5 py-1.5 rounded-xl border transition-all cursor-pointer touch-manipulation select-none ${
+                      profileMenuOpen
+                        ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white'
+                        : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
+                    }`}
                   >
-                    {/* خلاصه اطلاعات کاربر */}
-                    <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-sm">
-                          {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-black text-slate-900 dark:text-white truncate">
-                            {user?.first_name} {user?.last_name}
-                          </p>
-                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                            {user?.dormitory_name || 'خوابگاه دانشجویی'}
-                            {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
-                          </p>
-                        </div>
-                      </div>
+                    <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black text-xs flex items-center justify-center shrink-0">
+                      {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
                     </div>
+                    <span className="hidden xl:inline text-sm font-bold max-w-[92px] truncate">
+                      {user?.first_name || 'پروفایل'}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-400 transition-transform hidden sm:block shrink-0 ${
+                        profileMenuOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
 
-                    {/* گزینه‌های منوی پروفایل */}
-                    <div className="p-2 space-y-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          onOpenProfile?.();
-                        }}
-                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  <AnimatePresence>
+                    {profileMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                        transition={{ duration: 0.14 }}
+                        className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden z-50"
                       >
-                        <User className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-                        <span>مشاهده و ویرایش پروفایل</span>
-                      </button>
+                        <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black text-sm flex items-center justify-center shrink-0">
+                              {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                {user?.first_name} {user?.last_name}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                {user?.dormitory_name || 'خوابگاه دانشجویی'}
+                                {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          setActiveTab('dashboard');
-                        }}
-                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      >
-                        <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                        <span>داشبورد من</span>
-                      </button>
+                        <div className="p-2 space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              onOpenProfile?.();
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            <User className="w-4 h-4 text-slate-500 shrink-0" />
+                            <span>ویرایش پروفایل</span>
+                          </button>
 
-                      {onOpenCalculator && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileMenuOpen(false);
-                            onOpenCalculator();
-                          }}
-                          className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        >
-                          <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span>ماشین‌حساب صرفه‌جویی</span>
-                        </button>
-                      )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              setActiveTab('dashboard');
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-slate-500 shrink-0" />
+                            <span>داشبورد من</span>
+                          </button>
 
-                      {onOpenAppearanceSettings && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProfileMenuOpen(false);
-                            onOpenAppearanceSettings();
-                          }}
-                          className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        >
-                          <Palette className="w-4 h-4 text-fuchsia-600 dark:text-fuchsia-400 shrink-0" />
-                          <span>شخصی‌سازی ظاهر</span>
-                        </button>
-                      )}
+                          {admin && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileMenuOpen(false);
+                                setActiveTab('admin');
+                              }}
+                              className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <ShieldCheck className="w-4 h-4 text-rose-500 shrink-0" />
+                              <span>پنل مدیریت</span>
+                            </button>
+                          )}
 
-                      <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+                          {onOpenCalculator && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileMenuOpen(false);
+                                onOpenCalculator();
+                              }}
+                              className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Calculator className="w-4 h-4 text-slate-500 shrink-0" />
+                              <span>ماشین‌حساب صرفه‌جویی</span>
+                            </button>
+                          )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProfileMenuOpen(false);
-                          logout();
-                        }}
-                        className="w-full px-3 py-2.5 rounded-xl text-right flex items-center gap-2.5 text-sm font-extrabold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4 shrink-0" />
-                        <span>خروج امن از حساب</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                          {onOpenAppearanceSettings && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProfileMenuOpen(false);
+                                onOpenAppearanceSettings();
+                              }}
+                              className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Palette className="w-4 h-4 text-slate-500 shrink-0" />
+                              <span>تنظیمات ظاهر</span>
+                            </button>
+                          )}
+
+                          <div className="my-1.5 border-t border-slate-100 dark:border-slate-800" />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              logout();
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-right flex items-center gap-2.5 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
+                          >
+                            <LogOut className="w-4 h-4 shrink-0" />
+                            <span>خروج از حساب</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -660,57 +705,72 @@ export default function Navbar({
               </div>
 
               <div className="p-4 space-y-4 flex-1">
-                {/* کارت خلاصه کاربر و کیف پول */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0e173a] via-[#1e2563] to-[#341f70] p-4 text-white shadow-lg border border-indigo-400/20 space-y-3.5">
-                  <div className="pointer-events-none absolute -top-10 -left-10 w-28 h-28 rounded-full bg-amber-400/20 blur-2xl" />
-
-                  <div className="relative z-10 flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center font-black text-sm shrink-0">
-                      {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <p className="font-extrabold text-sm truncate">
-                          {user?.first_name} {user?.last_name}
-                        </p>
-                        {user?.rating_count > 0 && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-bold tabular-nums shrink-0">
-                            <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
-                            {Number(user.rating_avg).toLocaleString('fa-IR')}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-indigo-200/90 flex items-center gap-1 truncate mt-0.5">
-                        <Building2 className="w-3 h-3 shrink-0" />
-                        <span className="truncate">
-                          {user?.dormitory_name || 'خوابگاه دانشجویی'}
-                          {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
-                        </span>
-                      </p>
-                      <p className="text-[10px] text-indigo-200/75 tabular-nums mt-0.5" dir="ltr">
-                        {user?.phone_number}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="relative z-10 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] text-indigo-200 block">موجودی کیف پول</span>
-                      <span className="text-base font-black text-white tabular-nums">
-                        {formatPrice(user?.wallet_balance)}{' '}
-                        <span className="text-[11px] font-semibold text-amber-300">تومان</span>
-                      </span>
-                    </div>
+                {/* کارت خلاصه کاربر یا دعوت ورود مهمان */}
+                {isGuest ? (
+                  <div className="rounded-2xl bg-slate-900 p-4 text-white border border-slate-800 space-y-3">
+                    <p className="text-sm font-bold">ورود به حساب DormMarket</p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      برای رزرو سهم، ساخت باکس جدید و دسترسی به کیف پول وارد شوید یا از حساب آزمایشی استفاده کنید.
+                    </p>
                     <button
                       type="button"
-                      onClick={() => runDrawerAction(onOpenWallet)}
-                      className="px-3 py-2 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 text-xs font-black flex items-center gap-1 shadow-sm cursor-pointer transition-all"
+                      onClick={() => runDrawerAction(onOpenLogin)}
+                      className="btn-brand w-full h-10 rounded-xl text-xs font-bold"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      شارژ کیف پول
+                      <LogIn className="w-4 h-4" />
+                      <span>ورود / ثبت‌نام</span>
                     </button>
                   </div>
-                </div>
+                ) : (
+                  <div className="rounded-2xl bg-slate-900 p-4 text-white border border-slate-800 space-y-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-black text-sm shrink-0">
+                        {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-sm truncate">
+                            {user?.first_name} {user?.last_name}
+                          </p>
+                          {user?.rating_count > 0 && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-bold tabular-nums shrink-0">
+                              <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
+                              {Number(user.rating_avg).toLocaleString('fa-IR')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-300 flex items-center gap-1 truncate mt-0.5">
+                          <Building2 className="w-3 h-3 shrink-0" />
+                          <span className="truncate">
+                            {user?.dormitory_name || 'خوابگاه دانشجویی'}
+                            {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
+                          </span>
+                        </p>
+                        <p className="text-[10px] text-slate-400 tabular-nums mt-0.5" dir="ltr">
+                          {user?.phone_number}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] text-slate-300 block">موجودی کیف پول</span>
+                        <span className="text-base font-black text-white tabular-nums">
+                          {formatPrice(user?.wallet_balance)}{' '}
+                          <span className="text-[11px] font-medium text-emerald-300">تومان</span>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => runDrawerAction(onOpenWallet)}
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        شارژ کیف پول
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* لینک‌های ناوبری با آیکون‌های رنگی لطیف */}
                 <div className="space-y-1.5">
@@ -828,38 +888,6 @@ export default function Navbar({
                     </div>
                   )}
 
-                  {/* سوییچ کرسر اختصاصی دسکتاپ داخل منوی همبرگری */}
-                  {typeof onToggleCustomCursor === 'function' && (
-                    <button
-                      type="button"
-                      onClick={onToggleCustomCursor}
-                      className="w-full p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer group mt-2"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl border border-indigo-200/70 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                          <MousePointer2 className="w-4.5 h-4.5" />
-                        </div>
-                        <div>
-                          <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                            کرسر اختصاصی دسکتاپ
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                            وضعیت فعلی: {customCursorEnabled ? 'فعال' : 'غیرفعال'}
-                          </p>
-                        </div>
-                      </div>
-                      <span
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${
-                          customCursorEnabled
-                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                            : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                        }`}
-                      >
-                        {customCursorEnabled ? 'روشن' : 'خاموش'}
-                      </span>
-                    </button>
-                  )}
-
                   {/* سوییچ تم روشن و تاریک داخل منو */}
                   <button
                     type="button"
@@ -867,7 +895,7 @@ export default function Navbar({
                     className="w-full p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer group mt-2"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl border border-amber-200/70 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0 group-hover:rotate-12 transition-transform">
+                      <div className="w-9 h-9 rounded-xl border border-amber-200/70 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                         {darkMode ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
                       </div>
                       <div>
@@ -875,51 +903,55 @@ export default function Navbar({
                           تم نمایش سایت
                         </p>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          فعلی: {darkMode ? 'حالت تاریک (شب)' : 'حالت روشن (روز)'}
+                          فعلی: {darkMode ? 'حالت تاریک' : 'حالت روشن'}
                         </p>
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300">
+                    <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200">
                       تغییر تم
                     </span>
                   </button>
                 </div>
               </div>
 
-              {/* فوتر خروج از حساب */}
-              <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => runDrawerAction(logout)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200/70 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>خروج از حساب کاربری</span>
-                </button>
-              </div>
+              {/* فوتر خروج از حساب (فقط کاربران واردشده) */}
+              {!isGuest && (
+                <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => runDrawerAction(logout)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200/70 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>خروج از حساب کاربری</span>
+                  </button>
+                </div>
+              )}
             </motion.aside>
           </>
         )}
       </AnimatePresence>
 
-      {/* پنل کشویی هوشمند اعلان‌ها (از سمت چپ، مناسب RTL) */}
-      <NotificationDrawer
-        isOpen={showNotifs}
-        notifications={notifs}
-        unreadCount={unreadCount}
-        onClose={() => setShowNotifs(false)}
-        onMarkAllRead={handleMarkAllRead}
-      />
+      {/* پنل کشویی اعلان‌ها */}
+      {!isGuest && (
+        <NotificationDrawer
+          isOpen={showNotifs}
+          notifications={notifs}
+          unreadCount={unreadCount}
+          onClose={() => setShowNotifs(false)}
+          onMarkAllRead={handleMarkAllRead}
+        />
+      )}
 
       {/* نوار ناوبری پایین صفحه اختصاصی موبایل */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md bg-white/95 dark:bg-slate-900/95 border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5">
         <div className="max-w-md mx-auto flex items-center justify-around gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('explore')}
             className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
               activeTab === 'explore'
-                ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/50'
+                ? 'text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800'
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -927,50 +959,77 @@ export default function Navbar({
             <span>ویترین</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('dashboard')}
-            className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
-              activeTab === 'dashboard'
-                ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/50'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>داشبورد</span>
-          </button>
+          {isGuest ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('guide')}
+                className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                  activeTab === 'guide'
+                    ? 'text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <Compass className="w-4 h-4" />
+                <span>راهنما</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold text-indigo-600 dark:text-indigo-400 cursor-pointer"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>ورود / ثبت‌نام</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                  activeTab === 'dashboard'
+                    ? 'text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800'
+                    : 'text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>داشبورد</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={onOpenCreate}
-            className="flex flex-col items-center justify-center px-3.5 py-2.5 -mt-4 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-md shadow-indigo-600/30 active:scale-95 transition-transform cursor-pointer"
-            aria-label="ساخت باکس جدید"
-          >
-            <Plus className="w-5 h-5" />
-          </button>
+              <button
+                type="button"
+                onClick={onOpenCreate}
+                className="btn-brand px-3.5 py-2.5 -mt-3 rounded-xl"
+                aria-label="ساخت باکس جدید"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
 
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-          >
-            <User className="w-4 h-4" />
-            <span>پروفایل</span>
-          </button>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                <User className="w-4 h-4" />
+                <span>پروفایل</span>
+              </button>
 
-          {admin && (
-            <button
-              type="button"
-              onClick={() => setActiveTab('admin')}
-              className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
-                activeTab === 'admin'
-                  ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50'
-                  : 'text-slate-500 dark:text-slate-400'
-              }`}
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>مدیریت</span>
-            </button>
+              {admin && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('admin')}
+                  className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+                    activeTab === 'admin'
+                      ? 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>مدیریت</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </nav>

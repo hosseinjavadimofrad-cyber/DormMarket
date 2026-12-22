@@ -12,7 +12,7 @@ import {
   Moon,
   ShieldCheck,
   UtensilsCrossed,
-  Sparkles,
+  Droplets,
   BookOpen,
   Package,
   Heart,
@@ -335,7 +335,7 @@ export default function CommandPalette({
         title: 'فیلتر دسته: شوینده و بهداشتی',
         subtitle: 'مایع ظرفشویی، دستمال و مواد نظافت',
         keywords: 'شوینده بهداشتی تمیزکننده cleaning',
-        icon: Sparkles,
+        icon: Droplets,
         iconClass: 'bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400',
         onSelect: () => {
           onClose();

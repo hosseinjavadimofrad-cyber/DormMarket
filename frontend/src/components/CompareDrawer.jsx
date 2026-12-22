@@ -8,7 +8,7 @@ import {
   Building2,
   ExternalLink,
   Award,
-  Sparkles,
+  Info,
   Eye,
   Zap,
   CheckCircle2,
@@ -224,7 +224,7 @@ export default function CompareDrawer({
               <div className="overflow-auto p-4 sm:p-5 flex-1">
                 {items.length === 1 && (
                   <div className="mb-4 px-4 py-2.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <Info className="w-4 h-4 shrink-0" />
                     <span>برای مقایسه دقیق‌تر و هایلایت بهترین گزینه، ۱ یا ۲ باکس دیگر را نیز از ویترین انتخاب کنید.</span>
                   </div>
                 )}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Plus, Minus, Sparkles, CheckCircle2, Wallet, AlertTriangle, Layers } from 'lucide-react';
+import { X, Plus, Minus, TrendingDown, CheckCircle2, Wallet, AlertTriangle, Layers } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -88,8 +88,8 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
       await fetchProfile();
 
       if (parsedShares === maxShares) {
-        confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
-        toast.success('ایول! آخرین سهم را برداشتی و این باکس کامل شد 🎉');
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+        toast.success('آخرین سهم رزرو شد و ظرفیت این باکس تکمیل گردید.');
       } else if (isTopUp) {
         toast.success(
           `${formatPrice(parsedShares)} سهم جدید اضافه شد! مجموع سهم شما در این باکس: ${formatPrice(existingShares + parsedShares)} عدد`
@@ -236,7 +236,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
               <span className="text-indigo-600 dark:text-indigo-400">{formatPrice(totalCost)} تومان</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold pt-1">
-              <Sparkles className="w-3.5 h-3.5" />
+              <TrendingDown className="w-3.5 h-3.5" />
               <span>صرفه‌جویی تقریبی شما: {formatPrice(estimatedSaving)} تومان</span>
             </div>
           </div>

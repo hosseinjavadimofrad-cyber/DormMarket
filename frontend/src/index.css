@@ -244,11 +244,6 @@
   .btn-icon-soft:active:not(:disabled) {
     transform: scale(0.94);
   }
-
-  .btn-shimmer {
-    position: relative;
-    overflow: hidden;
-  }
 }
 
 /* انیمیشن نوار زنده خبرنامه و صرفه‌جویی (متوقف هنگام Hover) */

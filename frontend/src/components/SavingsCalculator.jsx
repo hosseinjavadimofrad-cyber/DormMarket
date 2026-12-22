@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Calculator, Users, Sparkles, Plus, TrendingDown, PiggyBank } from 'lucide-react';
+import { Calculator, Users, Plus, TrendingDown, PiggyBank } from 'lucide-react';
 import { formatPrice } from '../utils/helpers';
 
 const PRESET_SCENARIOS = [
@@ -189,10 +189,8 @@ export default function SavingsCalculator({ onOpenCreate }) {
 
         {/* خروجی‌های لحظه‌ای و دکمه اقدام */}
         <div className="lg:col-span-6">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0e173a] via-[#1c2360] to-[#311d6e] p-6 text-white shadow-xl border border-indigo-400/20 space-y-5 tabular-nums">
-            <div className="pointer-events-none absolute -top-14 -left-14 w-44 h-44 rounded-full bg-emerald-400/15 blur-3xl" />
-
-            <div className="relative z-10 flex items-start justify-between gap-3">
+          <div className="rounded-2xl bg-slate-900 p-6 text-white border border-slate-800 space-y-5 tabular-nums">
+            <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
                   <PiggyBank className="w-4 h-4" />
@@ -238,18 +236,15 @@ export default function SavingsCalculator({ onOpenCreate }) {
               </div>
             </div>
 
-            <div className="relative z-10 pt-1">
-              <motion.button
+            <div className="pt-1">
+              <button
                 type="button"
-                whileHover={{ scale: 1.015 }}
-                whileTap={{ scale: 0.97 }}
                 onClick={onOpenCreate}
-                className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-l from-amber-400 via-yellow-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 cursor-pointer transition-all"
+                className="btn-brand w-full py-3 px-5 rounded-xl font-bold text-sm"
               >
                 <Plus className="w-4 h-4" />
-                <span>همین الان اولین باکس گروهی را بساز</span>
-                <Sparkles className="w-4 h-4" />
-              </motion.button>
+                <span>ساخت باکس گروهی جدید</span>
+              </button>
             </div>
           </div>
         </div>

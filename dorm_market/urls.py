@@ -1,7 +1,7 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -13,6 +13,7 @@ from dorm_market.admin_exports import (
     AdminLedgerAuditView,
 )
 from dorm_market.health import HealthCheckView
+from dorm_market.spa import serve_spa_or_dist_asset
 
 
 class ThrottledTokenObtainPairView(TokenObtainPairView):
@@ -20,7 +21,7 @@ class ThrottledTokenObtainPairView(TokenObtainPairView):
 
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('django-admin/', admin.site.urls),
     path('api/health/', HealthCheckView.as_view(), name='api-health'),
     path('api/accounts/', include('accounts.urls')),
     path('api/campaigns/', include('campaigns.urls')),
@@ -45,5 +46,16 @@ if getattr(settings, 'HAS_DRF_SPECTACULAR', False):
         path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# سرو فایل‌های مدیای آپلودشده (پشتیبانی از حالت توسعه و استقرار تک‌سروره)
+urlpatterns += [
+    re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT}),
+]
+
+# مسیر Fallback فرانت‌اند React SPA (بدون تداخل با api/، media/، static/ و django-admin/)
+urlpatterns += [
+    re_path(
+        r'^(?!api/|media/|static/|django-admin/|api-auth/)(?P<path>.*)$',
+        serve_spa_or_dist_asset,
+        name='spa-frontend',
+    ),
+]

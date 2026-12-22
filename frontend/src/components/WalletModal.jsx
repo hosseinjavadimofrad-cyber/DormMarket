@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   ReceiptText,
   Wifi,
-  Sparkles,
   Lock,
   ArrowLeft,
   CheckCircle2,
@@ -235,17 +234,9 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
         </div>
 
         <div className="p-5 space-y-5">
-          {/* کارت گرافیکی مدرن دانشجویی (شبیه کارت بانکی هوشمند) */}
-          <motion.div
-            whileHover={{ y: -2 }}
-            transition={{ duration: 0.2 }}
-            className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1739] via-[#1c2b68] to-[#312272] p-5 text-white shadow-xl shadow-indigo-950/25 border border-indigo-400/20"
-          >
-            {/* نورپردازی و هاله گرافیکی کارت */}
-            <div className="pointer-events-none absolute -top-12 -left-12 w-36 h-36 rounded-full bg-amber-400/20 blur-2xl" />
-            <div className="pointer-events-none absolute -bottom-14 -right-10 w-44 h-44 rounded-full bg-cyan-400/15 blur-2xl" />
-
-            <div className="relative z-10">
+          {/* کارت کیف پول دانشجویی */}
+          <div className="rounded-2xl bg-slate-900 p-5 text-white border border-slate-800">
+            <div>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   {/* چیپ طلایی شبیه کارت بانکی */}
@@ -289,12 +280,12 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                     <p className="text-[10px] text-indigo-200/75 truncate">{user.dormitory_name}</p>
                   )}
                 </div>
-                <span dir="ltr" className="font-bold text-indigo-100 text-xs tabular-nums shrink-0">
+                <span dir="ltr" className="font-bold text-slate-200 text-xs tabular-nums shrink-0">
                   {formatPhoneDisplay(user?.phone_number)}
                 </span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* بنر هویت بصری زرین‌پال (سرمه‌ای و طلایی) + مراحل پرداخت امن */}
           <div className="rounded-2xl bg-gradient-to-l from-[#0b1f52] via-[#132966] to-[#0f235a] p-3.5 text-white border border-amber-400/35 shadow-sm">
@@ -354,14 +345,13 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                     >
                       {preset.popular && (
                         <span
-                          className={`absolute -top-2 left-2.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-black ${
+                          className={`absolute -top-2 left-2.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-black ${
                             isActive
                               ? 'bg-amber-300 text-slate-950'
-                              : 'bg-indigo-600 text-white'
+                              : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
                           }`}
                         >
-                          <Sparkles className="w-2.5 h-2.5" />
-                          محبوب
+                          پیشنهادی
                         </span>
                       )}
                       + {formatPrice(preset.value)} تومان

@@ -5,7 +5,7 @@ import {
   X,
   Send,
   ShieldAlert,
-  Sparkles,
+  Lightbulb,
   Wallet,
   Wrench,
   CheckCircle2,
@@ -47,7 +47,7 @@ const SUPPORT_TOPICS = [
   {
     id: 'suggestion',
     label: 'پیشنهاد بهبود',
-    icon: Sparkles,
+    icon: Lightbulb,
     badgeClass: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70',
   },
 ];

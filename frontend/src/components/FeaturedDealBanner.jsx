@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Sparkles,
+  Tag,
   Flame,
   Zap,
   Eye,
@@ -58,41 +58,29 @@ export default function FeaturedDealBanner({
   // حالت دعوت رنگی شیک وقتی هنوز باکس فعالی ثبت نشده است
   if (!featured) {
     return (
-      <motion.section
-        initial={{ opacity: 0, y: 14 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.28 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 p-6 sm:p-8 text-white shadow-xl shadow-indigo-500/25 border border-white/20"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -left-16 w-60 h-60 rounded-full bg-amber-300/25 blur-3xl"
-        />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-amber-200 text-xs sm:text-sm font-extrabold backdrop-blur-sm">
-              <Sparkles className="w-4 h-4 shrink-0" />
-              پیشنهاد ویژه و اقتصادی امروز
-            </span>
-            <h2 className="text-xl sm:text-3xl font-extrabold leading-snug">
-              اولین باکس اقتصادی خوابگاه را بسازید و تا ۴۰٪ ارزان‌تر بخرید!
-            </h2>
-            <p className="text-sm sm:text-base text-indigo-100 leading-relaxed font-medium">
-              کافی است لینک کالا از دیجی‌کالا، باسلام، ترب یا اسنپ‌مارکت را وارد کنید؛ قیمت سهم‌ها خودکار محاسبه می‌شود و پرداخت تمام اعضا تحت تضمین امانی زرین‌پال است.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenCreate}
-            className="btn-shimmer shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-l from-amber-400 via-yellow-400 to-amber-300 hover:brightness-105 text-slate-950 text-sm sm:text-base font-black shadow-lg shadow-amber-500/30 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <Plus className="w-5 h-5" />
-            <span>ساخت اولین باکس خوابگاه</span>
-          </button>
+      <section className="ui-card rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold">
+            <Tag className="w-3.5 h-3.5 shrink-0" />
+            پیشنهاد اقتصادی امروز
+          </span>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+            اولین باکس خرید عمده خوابگاه را بسازید
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+            لینک کالا را وارد کنید تا قیمت هر سهم محاسبه شود؛ پرداخت اعضا در حساب امانی نگه داشته می‌شود.
+          </p>
         </div>
-      </motion.section>
+
+        <button
+          type="button"
+          onClick={onOpenCreate}
+          className="btn-brand shrink-0 px-5 py-3 rounded-xl text-sm font-bold"
+        >
+          <Plus className="w-4 h-4" />
+          <span>ساخت باکس جدید</span>
+        </button>
+      </section>
     );
   }
 
@@ -101,15 +89,12 @@ export default function FeaturedDealBanner({
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 10 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.28 }}
-      className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-rose-50 via-white to-amber-50/90 dark:from-rose-950/35 dark:via-slate-900 dark:to-amber-950/25 border-2 border-rose-200/80 dark:border-rose-900/60 shadow-xl shadow-rose-500/10 dark:shadow-black/35"
+      transition={{ duration: 0.22 }}
+      className="ui-card overflow-hidden rounded-2xl"
     >
-      {/* نوار رنگی برجسته بالای کارت ویژه */}
-      <div className="h-1.5 w-full bg-gradient-to-l from-rose-500 via-orange-500 to-amber-400" />
-
       <div className="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* تصویر بزرگ و چشم‌گیر محصول */}
         <div className="lg:col-span-5 relative group">
@@ -161,9 +146,9 @@ export default function FeaturedDealBanner({
         {/* اطلاعات ویژه، شمارش معکوس درشت و دکمه‌های رزرو فوری */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-l from-rose-600 to-orange-500 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-rose-500/25">
-              <Sparkles className="w-4 h-4 shrink-0" />
-              پیشنهاد ویژه و اقتصادی امروز
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 text-xs font-bold">
+              <Tag className="w-3.5 h-3.5 shrink-0" />
+              پیشنهاد ویژه امروز
             </span>
 
             {camp.deadline && (
@@ -254,13 +239,13 @@ export default function FeaturedDealBanner({
             <button
               type="button"
               onClick={() => onParticipate?.(camp)}
-              className="btn-shimmer inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-l from-rose-600 via-orange-500 to-amber-500 hover:brightness-105 text-white text-sm sm:text-base font-black shadow-lg shadow-rose-500/30 active:scale-[0.98] transition-all cursor-pointer"
+              className="btn-brand px-5 py-2.5 rounded-xl text-sm font-bold"
             >
-              <Zap className="w-4.5 h-4.5 fill-white shrink-0" />
+              <Zap className="w-4 h-4 shrink-0" />
               <span>
                 {Number(camp.my_participation?.reserved_shares || 0) > 0
-                  ? '+ افزایش سهم / رزرو مجدد'
-                  : 'رزرو فوری سهم'}
+                  ? 'افزایش سهم'
+                  : 'رزرو سهم'}
               </span>
             </button>
 

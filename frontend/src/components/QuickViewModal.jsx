@@ -12,7 +12,7 @@ import {
   Building2,
   Star,
   ExternalLink,
-  Sparkles,
+  BadgePercent,
   Heart,
 } from 'lucide-react';
 import {
@@ -115,7 +115,7 @@ export default function QuickViewModal({
             {discountPct && (
               <div className="absolute bottom-3 right-3">
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black shadow-sm tabular-nums">
-                  <Sparkles className="w-3 h-3" />
+                  <BadgePercent className="w-3 h-3" />
                   {formatPrice(discountPct)}٪ تخفیف عمده
                 </span>
               </div>

@@ -5,7 +5,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Zap,
-  Sparkles,
+  BadgePercent,
   Scale,
   Check,
   Building2,
@@ -154,7 +154,7 @@ export default function HotDealsCarousel({
                   </span>
                   {discountPct > 0 && (
                     <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shadow-xs tabular-nums">
-                      <Sparkles className="w-2.5 h-2.5" />
+                      <BadgePercent className="w-2.5 h-2.5" />
                       {formatPrice(discountPct)}٪
                     </span>
                   )}

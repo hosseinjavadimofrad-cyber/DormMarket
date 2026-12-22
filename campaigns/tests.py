@@ -384,3 +384,47 @@ class CampaignsEscrowPrivacyAndAdminAuditTests(APITestCase):
 
         self.leader.refresh_from_db()
         self.assertEqual(self.leader.wallet_balance, 620_000)
+
+    def test_13_guest_can_browse_campaigns_without_contact_leak(self):
+        camp = self._create_sample_campaign(capacity=4, gross_price=200_000)
+        Participation.objects.create(user=self.buyer1, campaign=camp, reserved_shares=1)
+
+        # کاربر مهمان (بدون توکن JWT) می‌تواند ویترین و جزئیات را بدون افشای شماره تماس/اتاق ببیند
+        self.client.force_authenticate(user=None)
+        list_res = self.client.get('/api/campaigns/')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_res.data), 1)
+        item = list_res.data[0]
+        self.assertIsNone(item['leader_phone'])
+        self.assertIsNone(item['leader_room'])
+        self.assertEqual(item['leader_dorm'], 'صدف')
+        self.assertIsNone(item['participants'][0]['user_phone'])
+        self.assertIsNone(item['participants'][0]['user_room'])
+
+        detail_res = self.client.get(f'/api/campaigns/{camp.id}/')
+        self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(detail_res.data['leader_phone'])
+
+        # اما ساخت باکس یا رزرو سهم برای مهمان همچنان 401 برمی‌گرداند
+        create_res = self.client.post(
+            '/api/campaigns/',
+            {'product_name': 'تست مهمان', 'category': 'food', 'total_capacity': 4, 'gross_price': 100_000},
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_14_spa_root_and_market_serve_built_index_html(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        index_path = Path(getattr(settings, 'FRONTEND_DIST_DIR', settings.BASE_DIR / 'frontend' / 'dist')) / 'index.html'
+        if not index_path.is_file():
+            self.skipTest('frontend/dist/index.html is not built yet')
+
+        self.client.force_authenticate(user=None)
+        for route in ('/', '/market', '/guide', '/login', '/admin'):
+            res = self.client.get(route)
+            self.assertEqual(res.status_code, status.HTTP_200_OK, msg=f'Failed on SPA route {route}')
+            self.assertIn('text/html', res['Content-Type'])
+            body = b''.join(res.streaming_content).decode('utf-8') if res.streaming else res.content.decode('utf-8')
+            self.assertIn('DormMarket', body)

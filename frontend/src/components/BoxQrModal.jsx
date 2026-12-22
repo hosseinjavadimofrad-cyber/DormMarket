@@ -9,7 +9,7 @@ import {
   ShoppingBag,
   Building2,
   Users,
-  Sparkles,
+  BadgePercent,
   QrCode,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -103,7 +103,7 @@ export default function BoxQrModal({ campaign, onClose }) {
               </span>
               {discountPct && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-black tabular-nums">
-                  <Sparkles className="w-3 h-3" />
+                  <BadgePercent className="w-3 h-3" />
                   {formatPrice(discountPct)}٪ ارزان‌تر
                 </span>
               )}

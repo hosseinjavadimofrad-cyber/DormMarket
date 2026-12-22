@@ -4,7 +4,7 @@ import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
-  Sparkles,
+  Droplets,
   TrendingDown,
   Package,
   CheckCircle2,
@@ -26,6 +26,7 @@ import {
   Compass,
   Building2,
   ChevronDown,
+  ChevronLeft,
   Filter,
   ArrowRight,
   History,
@@ -50,8 +51,6 @@ import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import AdminDashboard from './components/AdminDashboard';
 import PaymentResultModal from './components/PaymentResultModal';
-import DailyQuoteBanner from './components/DailyQuoteBanner';
-import CustomCursor from './components/CustomCursor';
 import CommandPalette from './components/CommandPalette';
 import InteractiveTourModal from './components/InteractiveTourModal';
 import FaqSection from './components/FaqSection';
@@ -101,10 +100,10 @@ const CATEGORIES = [
     label: 'شوینده',
     subtitle: 'مواد بهداشتی و نظافت',
     image: '/images/cat-cleaning.jpg',
-    icon: Sparkles,
+    icon: Droplets,
     ringClass: 'ring-sky-500',
     iconBadgeClass: 'bg-sky-500/25 text-sky-100 border-sky-300/35',
-    activeClass: 'bg-gradient-to-l from-sky-500 to-cyan-500 text-white shadow-sm shadow-sky-500/25 border-transparent',
+    activeClass: 'bg-sky-600 text-white border-transparent',
     idleClass: 'bg-sky-50/75 dark:bg-sky-950/30 text-sky-700 dark:text-sky-300 border-sky-200/70 dark:border-sky-900/60 hover:bg-sky-100/80 dark:hover:bg-sky-950/60',
   },
   {
@@ -141,7 +140,7 @@ const STATUS_FILTERS = [
 ];
 
 const SORT_OPTIONS = [
-  { id: 'newest', label: 'جدیدترین', icon: Sparkles },
+  { id: 'newest', label: 'جدیدترین', icon: Clock },
   { id: 'cheapest', label: 'ارزان‌ترین', icon: TrendingDown },
   { id: 'almost_full', label: 'نزدیک به تکمیل', icon: Flame },
 ];
@@ -158,6 +157,7 @@ const PRICE_PRESETS = [
 
 function getTabFromPathname(pathname) {
   const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/login') return 'login';
   if (clean === '/dashboard') return 'dashboard';
   if (clean === '/admin') return 'admin';
   if (clean === '/guide') return 'guide';
@@ -165,19 +165,19 @@ function getTabFromPathname(pathname) {
 }
 
 function getPathnameForState(tab, currentUser) {
-  if (!currentUser) return '/login';
-  if (tab === 'dashboard') return '/dashboard';
+  if (tab === 'login') return currentUser ? '/market' : '/login';
+  if (tab === 'dashboard') return currentUser ? '/dashboard' : '/login';
   if (tab === 'guide') return '/guide';
-  if (tab === 'admin' && isAdminUser(currentUser)) return '/admin';
+  if (tab === 'admin') return isAdminUser(currentUser) ? '/admin' : currentUser ? '/market' : '/login';
   return '/market';
 }
 
 function getTitleForState(tab, currentUser) {
-  if (!currentUser) return 'ورود و ثبت‌نام | DormMarket';
-  if (tab === 'dashboard') return 'داشبورد من | DormMarket';
-  if (tab === 'guide') return 'راهنما و امنیت | DormMarket';
+  if (tab === 'login' && !currentUser) return 'ورود و ثبت‌نام | DormMarket';
+  if (tab === 'dashboard' && currentUser) return 'داشبورد من | DormMarket';
+  if (tab === 'guide') return 'راهنما و چرخه امانی | DormMarket';
   if (tab === 'admin' && isAdminUser(currentUser)) return 'پنل مدیریت | DormMarket';
-  return 'ویترین باکس‌ها | DormMarket';
+  return 'DormMarket | خرید عمده گروهی خوابگاه';
 }
 
 function loadStoredJson(key, fallback) {
@@ -221,9 +221,6 @@ export default function App() {
   );
   const [viewMode, setViewMode] = useState(() =>
     localStorage.getItem('explore_view_mode') === 'list' ? 'list' : 'grid'
-  );
-  const [customCursorEnabled, setCustomCursorEnabled] = useState(
-    () => localStorage.getItem('custom_cursor') === 'on'
   );
   const [activeTab, setActiveTab] = useState(() =>
     typeof window !== 'undefined' ? getTabFromPathname(window.location.pathname) : 'explore'
@@ -271,6 +268,60 @@ export default function App() {
 
   const isPopStateNavRef = useRef(false);
   const hasInitializedRouteRef = useRef(false);
+  const postLoginReturnRef = useRef(null);
+
+  const requireAuth = useCallback(
+    (actionFn, returnTab = null) => {
+      if (user) {
+        actionFn?.();
+        return true;
+      }
+      postLoginReturnRef.current = {
+        tab: returnTab || (activeTab === 'login' ? 'explore' : activeTab),
+        action: actionFn || null,
+      };
+      toast('برای ادامه، وارد حساب کاربری شوید.');
+      setActiveTab('login');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    },
+    [user, activeTab]
+  );
+
+  const handleAuthSuccess = useCallback((explicitTab) => {
+    const pending = postLoginReturnRef.current;
+    postLoginReturnRef.current = null;
+    if (explicitTab) {
+      setActiveTab(explicitTab);
+    } else if (pending?.tab) {
+      setActiveTab(pending.tab);
+      if (pending.action) {
+        setTimeout(() => pending.action(), 120);
+      }
+    } else {
+      setActiveTab('explore');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleTabChange = useCallback(
+    (nextTab) => {
+      if (nextTab === 'dashboard') {
+        if (!user) {
+          requireAuth(null, 'dashboard');
+          return;
+        }
+        setDashboardInitialTab('created');
+      } else if (nextTab === 'admin') {
+        if (!user) {
+          requireAuth(null, 'admin');
+          return;
+        }
+      }
+      setActiveTab(nextTab);
+    },
+    [user, requireAuth]
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -301,10 +352,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('explore_view_mode', viewMode);
   }, [viewMode]);
-
-  useEffect(() => {
-    localStorage.setItem('custom_cursor', customCursorEnabled ? 'on' : 'off');
-  }, [customCursorEnabled]);
 
   useEffect(() => {
     try {
@@ -371,9 +418,13 @@ export default function App() {
     (camp) => {
       if (!camp) return;
       recordRecentlyViewed(camp);
+      if (!user) {
+        requireAuth(() => setSelectedCampaign(camp), 'explore');
+        return;
+      }
       setSelectedCampaign(camp);
     },
-    [recordRecentlyViewed]
+    [recordRecentlyViewed, user, requireAuth]
   );
 
   const handleOpenQuickView = useCallback(
@@ -385,11 +436,21 @@ export default function App() {
     [recordRecentlyViewed]
   );
 
-  const openDashboardTab = useCallback((tabName) => {
-    setDashboardInitialTab(tabName);
-    setActiveTab('dashboard');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const openDashboardTab = useCallback(
+    (tabName) => {
+      if (!user) {
+        requireAuth(() => {
+          setDashboardInitialTab(tabName);
+          setActiveTab('dashboard');
+        }, 'dashboard');
+        return;
+      }
+      setDashboardInitialTab(tabName);
+      setActiveTab('dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [user, requireAuth]
+  );
 
   const openCampaignDetail = useCallback(
     (camp) => {
@@ -479,7 +540,7 @@ export default function App() {
 
   // میانبرهای سراسری کیبورد: Ctrl+K، ?، N، D (فقط خارج از فیلدهای متنی)
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user && activeTab === 'login') return undefined;
     const handleGlobalShortcut = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -502,19 +563,19 @@ export default function App() {
         setShowShortcutsModal((prev) => !prev);
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
-        setShowCreateModal(true);
+        requireAuth(() => setShowCreateModal(true), 'explore');
       } else if (e.key.toLowerCase() === 'd') {
         e.preventDefault();
         setDarkMode((prev) => {
           const next = !prev;
-          toast.success(next ? 'حالت شب (تاریک) فعال شد.' : 'حالت روز (روشن) فعال شد.');
+          toast.success(next ? 'حالت تاریک فعال شد.' : 'حالت روشن فعال شد.');
           return next;
         });
       }
     };
     window.addEventListener('keydown', handleGlobalShortcut);
     return () => window.removeEventListener('keydown', handleGlobalShortcut);
-  }, [user]);
+  }, [user, activeTab, requireAuth]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -553,7 +614,7 @@ export default function App() {
   }, [authLoading, user, fetchProfile]);
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading) return;
 
     const params = new URLSearchParams(window.location.search);
     const boxId = params.get('box');
@@ -585,13 +646,12 @@ export default function App() {
   }, [authLoading, user, recordRecentlyViewed]);
 
   const fetchCampaigns = useCallback(async () => {
-    if (!user) return;
     setLoadingCampaigns(true);
     try {
       const params = { ordering };
       if (categoryFilter) params.category = categoryFilter;
       if (statusFilter) params.status = statusFilter;
-      if (bookmarkedOnly) params.bookmarked = 'true';
+      if (bookmarkedOnly && user) params.bookmarked = 'true';
       if (search.trim()) params.search = search.trim();
 
       const { data } = await api.get('/campaigns/', { params });
@@ -648,6 +708,10 @@ export default function App() {
   };
 
   const handleToggleBookmark = async (campaign) => {
+    if (!user) {
+      requireAuth(null, 'explore');
+      return;
+    }
     try {
       const { data } = await api.post(`/campaigns/${campaign.id}/bookmark/`);
       const nextBookmarked = Boolean(data?.bookmarked);
@@ -902,9 +966,11 @@ export default function App() {
   );
   const hotDealsCount = openCampaigns.filter((c) => Number(c.remaining_capacity) > 0).length;
 
+  const showAuthScreen =
+    !user && (activeTab === 'login' || activeTab === 'dashboard' || activeTab === 'admin');
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors relative overflow-x-clip font-sans tracking-normal">
-      <CustomCursor enabledByUser={customCursorEnabled} />
       <Toaster
         position="top-center"
         toastOptions={{
@@ -921,19 +987,34 @@ export default function App() {
         }}
       />
 
-      {!user ? (
-        <AuthPage darkMode={darkMode} setDarkMode={setDarkMode} />
+      {showAuthScreen ? (
+        <AuthPage
+          darkMode={darkMode}
+          setDarkMode={setDarkMode}
+          onBackToExplore={() => {
+            postLoginReturnRef.current = null;
+            setActiveTab('explore');
+          }}
+          onAuthSuccess={handleAuthSuccess}
+        />
       ) : (
         <>
           <Navbar
             activeTab={activeTab}
-            setActiveTab={(tab) => {
-              if (tab === 'dashboard') setDashboardInitialTab('created');
-              setActiveTab(tab);
+            setActiveTab={handleTabChange}
+            onOpenLogin={() => {
+              postLoginReturnRef.current = { tab: activeTab, action: null };
+              setActiveTab('login');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onOpenCreate={() => setShowCreateModal(true)}
-            onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
-            onOpenProfile={() => setShowProfileModal(true)}
+            onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
+            onOpenWallet={() =>
+              requireAuth(() => {
+                setSuggestedTopUp(200000);
+                setShowWalletModal(true);
+              }, 'explore')
+            }
+            onOpenProfile={() => requireAuth(() => setShowProfileModal(true), 'explore')}
             onOpenTransactions={() => openDashboardTab('transactions')}
             onOpenCalculator={() => openDashboardTab('calculator')}
             onOpenAppearanceSettings={() => openDashboardTab('settings')}
@@ -949,8 +1030,6 @@ export default function App() {
             setAccentTheme={setAccentTheme}
             fontSizeMode={fontSizeMode}
             setFontSizeMode={setFontSizeMode}
-            customCursorEnabled={customCursorEnabled}
-            onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
           />
 
           <div className="flex-1">
@@ -992,8 +1071,6 @@ export default function App() {
                   setAccentTheme={setAccentTheme}
                   fontSizeMode={fontSizeMode}
                   setFontSizeMode={setFontSizeMode}
-                  customCursorEnabled={customCursorEnabled}
-                  onToggleCustomCursor={() => setCustomCursorEnabled((v) => !v)}
                 />
               </motion.div>
             ) : activeTab === 'guide' ? (
@@ -1046,25 +1123,25 @@ export default function App() {
                 transition={{ duration: 0.2 }}
                 className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6"
               >
-                {/* بخش ورودی یکپارچه، خلوت و متمرکز */}
+                {/* هدر کوتاه، خودتوضیح و جدی ویترین */}
                 <section className="ui-card rounded-2xl p-5 sm:p-6 space-y-4">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="space-y-1.5 min-w-0">
-                      <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
-                        سلام {user?.first_name || 'دوست'} عزیز، به ویترین خرید گروهی خوش آمدی
+                      <h1 className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+                        خرید عمده گروهی خوابگاه با پرداخت امانی
                       </h1>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                        <span className="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
-                          <Package className="w-4 h-4 shrink-0" />
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                          <Package className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                           {formatPrice(activeCount)} باکس فعال
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                          <Users className="w-4 h-4 shrink-0" />
+                        <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                          <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           {formatPrice(openRemainingShares)} سهم آماده
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400">
-                          <Flame className="w-4 h-4 shrink-0" />
-                          {formatPrice(hotDealsCount)} پیشنهاد داغ
+                        <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                          <Flame className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                          {formatPrice(hotDealsCount)} پیشنهاد نزدیک به تکمیل
                         </span>
                       </div>
                     </div>
@@ -1072,8 +1149,8 @@ export default function App() {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setShowCreateModal(true)}
-                        className="btn-brand whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-extrabold"
+                        onClick={() => requireAuth(() => setShowCreateModal(true), 'explore')}
+                        className="btn-brand whitespace-nowrap h-10 px-4 rounded-xl text-sm font-bold"
                       >
                         <Plus className="w-4 h-4 shrink-0" />
                         <span>ساخت باکس جدید</span>
@@ -1081,16 +1158,37 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => jumpToTrustSection('how')}
-                        className="btn-secondary whitespace-nowrap px-4 py-2.5 rounded-xl text-sm font-bold"
+                        className="btn-secondary whitespace-nowrap h-10 px-4 rounded-xl text-sm font-bold"
                       >
-                        <Compass className="w-4 h-4 text-indigo-500 shrink-0" />
-                        <span>راهنما و امنیت</span>
+                        <Compass className="w-4 h-4 text-slate-500 shrink-0" />
+                        <span>راهنمای سامانه</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* جمله انگیزشی مینیمال روز (یکدست و کم‌ارتفاع) */}
-                  <DailyQuoteBanner />
+                  {/* نوار ۳ گام ساده چرخه امانی */}
+                  <div className="pt-3.5 border-t border-slate-200/75 dark:border-slate-800 flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 flex items-center justify-center text-[11px] font-black tabular-nums">
+                        ۱
+                      </span>
+                      <span>انتخاب یا ساخت باکس</span>
+                    </span>
+                    <ChevronLeft className="w-3.5 h-3.5 text-slate-400 hidden sm:block shrink-0" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 flex items-center justify-center text-[11px] font-black tabular-nums">
+                        ۲
+                      </span>
+                      <span>رزرو سهم با ضمانت امانی</span>
+                    </span>
+                    <ChevronLeft className="w-3.5 h-3.5 text-slate-400 hidden sm:block shrink-0" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 flex items-center justify-center text-[11px] font-black tabular-nums">
+                        ۳
+                      </span>
+                      <span>تایید تحویل و تسویه</span>
+                    </span>
+                  </div>
                 </section>
 
                 {/* نوار تب‌بندی آرام و یکدست برای جداسازی ویترین‌ها */}
@@ -1136,7 +1234,7 @@ export default function App() {
                         campaigns={catalogSource}
                         onParticipate={handleOpenParticipate}
                         onQuickView={handleOpenQuickView}
-                        onOpenCreate={() => setShowCreateModal(true)}
+                        onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
                         onOpenLightbox={setLightboxImage}
                       />
                     )}
@@ -1566,7 +1664,7 @@ export default function App() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
+                        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch"
                       >
                         {[1, 2, 3, 4, 5, 6].map((i) => (
                           <CampaignCardSkeleton key={i} />
@@ -1610,7 +1708,7 @@ export default function App() {
                           )}
                           <button
                             type="button"
-                            onClick={() => setShowCreateModal(true)}
+                            onClick={() => requireAuth(() => setShowCreateModal(true), 'explore')}
                             className="btn-brand px-5 py-2.5 rounded-xl text-sm"
                           >
                             <Plus className="w-4 h-4" />
@@ -1628,7 +1726,7 @@ export default function App() {
                         className={
                           viewMode === 'list'
                             ? 'flex flex-col gap-3.5'
-                            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch'
+                            : 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch'
                         }
                       >
                         {displayedCampaigns.map((camp, idx) => (
@@ -1657,30 +1755,15 @@ export default function App() {
             </AnimatePresence>
           </div>
 
-          {/* فوتر تجاری متعادل و خلوت */}
+          {/* فوتر ساده ۳-ستونه */}
           <Footer
-            campaigns={catalogSource}
-            activeCount={activeCount}
-            openRemainingShares={openRemainingShares}
             onNavigateExplore={() => {
               setStorefrontTab('all');
               setActiveTab('explore');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onNavigateDashboard={() => {
-              setDashboardInitialTab('created');
-              setActiveTab('dashboard');
-            }}
             onOpenSupport={() => setShowSupportModal(true)}
-            onOpenMobileQr={() => setShowMobileQrModal(true)}
-            onJumpRedLines={() => jumpToTrustSection('redlines')}
-            onJumpHotDeals={() => {
-              setStorefrontTab('hot');
-              setActiveTab('explore');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onJumpCalculator={() => openDashboardTab('calculator')}
-            onJumpFaq={() => jumpToTrustSection('how')}
+            onJumpGuide={() => jumpToTrustSection('how')}
           />
 
           {/* نوار شناور و مودال مقایسه کنارهم باکس‌ها */}
@@ -1698,20 +1781,26 @@ export default function App() {
             onOpenDetail={openCampaignDetail}
           />
 
-          {/* تنها دستیار هوشمند شناور پایین راست (حذف FloatingActionHub تکراری) */}
+          {/* پشتیبانی و راهنمای شناور پایین راست */}
           <DormAssistantWidget
             user={user}
             campaigns={catalogSource}
             onSelectCampaign={openCampaignDetail}
-            onOpenWallet={() => {
-              setSuggestedTopUp(200000);
-              setShowWalletModal(true);
-            }}
-            onOpenCreate={() => setShowCreateModal(true)}
+            onOpenWallet={() =>
+              requireAuth(() => {
+                setSuggestedTopUp(200000);
+                setShowWalletModal(true);
+              }, 'explore')
+            }
+            onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
             onOpenDashboard={() => openDashboardTab('created')}
             onOpenTransactions={() => openDashboardTab('transactions')}
             onOpenGuide={() => jumpToTrustSection('how')}
             onOpenSupport={() => setShowSupportModal(true)}
+            onOpenLogin={() => {
+              postLoginReturnRef.current = { tab: activeTab, action: null };
+              setActiveTab('login');
+            }}
           />
 
           {/* مودال‌ها با انیمیشن ورود و خروج روان */}
@@ -1729,19 +1818,22 @@ export default function App() {
                   setCategoryFilter(catId);
                 }}
                 onToggleBookmarksFilter={() => {
+                  if (!user) {
+                    requireAuth(null, 'explore');
+                    return;
+                  }
                   setActiveTab('explore');
                   setBookmarkedOnly((prev) => !prev);
                 }}
-                onNavigateTab={(tab) => {
-                  if (tab === 'dashboard') setDashboardInitialTab('created');
-                  setActiveTab(tab);
-                }}
-                onOpenCreate={() => setShowCreateModal(true)}
-                onOpenWallet={() => {
-                  setSuggestedTopUp(200000);
-                  setShowWalletModal(true);
-                }}
-                onOpenProfile={() => setShowProfileModal(true)}
+                onNavigateTab={handleTabChange}
+                onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
+                onOpenWallet={() =>
+                  requireAuth(() => {
+                    setSuggestedTopUp(200000);
+                    setShowWalletModal(true);
+                  }, 'explore')
+                }
+                onOpenProfile={() => requireAuth(() => setShowProfileModal(true), 'explore')}
                 onOpenTransactions={() => openDashboardTab('transactions')}
                 onOpenCalculator={() => openDashboardTab('calculator')}
                 onOpenAppearanceSettings={() => openDashboardTab('settings')}
@@ -1807,7 +1899,7 @@ export default function App() {
               <InteractiveTourModal
                 key="interactive-tour-modal"
                 onClose={() => setShowTourModal(false)}
-                onOpenCreate={() => setShowCreateModal(true)}
+                onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
               />
             )}
             {detailCampaign && (
