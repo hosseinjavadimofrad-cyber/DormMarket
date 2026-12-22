@@ -10,26 +10,70 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import timedelta
+import importlib.util
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv_file(env_path: Path) -> None:
+    """بارگذاری سبک فایل .env در ریشه پروژه (بدون نیاز به وابستگی خارجی)."""
+    if not env_path.is_file():
+        return
+    try:
+        for raw_line in env_path.read_text(encoding='utf-8').splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, val = line.split('=', 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+    except OSError:
+        pass
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name: str, default: list[str]) -> list[str]:
+    raw = os.environ.get(name)
+    if not raw or not raw.strip():
+        return default
+    return [item.strip() for item in raw.split(',') if item.strip()]
+
+
+_load_dotenv_file(BASE_DIR / '.env')
+
+HAS_DRF_SPECTACULAR = importlib.util.find_spec('drf_spectacular') is not None
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-(6zxr((7j)+k)t3c0p#5^im+0!kx9y8t%e5^sxrl$k(40him@j'
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-(6zxr((7j)+k)t3c0p#5^im+0!kx9y8t%e5^sxrl$k(40him@j',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = _env_bool('DEBUG', True)
 
-ALLOWED_HOSTS = (
+_default_allowed_hosts = (
     ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1', '*']
     if DEBUG
     else ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1']
 )
+ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', _default_allowed_hosts)
 
 
 # Application definition
@@ -46,6 +90,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
 ]
+if HAS_DRF_SPECTACULAR:
+    INSTALLED_APPS.append('drf_spectacular')
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
@@ -142,15 +188,30 @@ MAILERS = {
 }
 AUTH_USER_MODEL = 'accounts.Student'
 
-# تنظیمات امنیتی Django REST Framework
+# تنظیمات امنیتی Django REST Framework و مستندات OpenAPI
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
 }
+if HAS_DRF_SPECTACULAR:
+    REST_FRAMEWORK['DEFAULT_SCHEMA_CLASS'] = 'drf_spectacular.openapi.AutoSchema'
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'DormMarket API',
+    'DESCRIPTION': (
+        'مستندات رسمی REST API سامانه خرید گروهی و امانی خوابگاهی DormMarket. '
+        'شامل احراز هویت JWT، کیف پول و درگاه زرین‌پال (Sandbox و شبیه‌ساز آفلاین)، '
+        'مدیریت باکس‌های خرید گروهی، چرخه امانی (Escrow) و تحویل کالا، چت اعضای باکس، '
+        'امتیازدهی خریداران تاییدشده و پنل مدیریت کلان.'
+    ),
+    'VERSION': '2.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SCHEMA_PATH_PREFIX': r'/api/',
+}
 
 # تنظیمات عمر توکن‌ها (JWT کاملاً Stateless برای ورود هم‌زمان چند کاربر/تب)
-from datetime import timedelta
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
@@ -159,9 +220,16 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-FRONTEND_URL = 'http://dormmarket.local:5173'
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://dormmarket.local:5173')
 
-CORS_ALLOWED_ORIGINS = [
+# تنظیمات درگاه پرداخت زرین‌پال (خوانش امن از متغیرهای محیطی با پیش‌فرض Sandbox)
+ZARINPAL_MERCHANT_ID = os.environ.get(
+    'ZARINPAL_MERCHANT_ID',
+    'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+)
+ZARINPAL_SANDBOX = _env_bool('ZARINPAL_SANDBOX', True)
+
+_default_cors_origins = [
     'http://dormmarket.local',
     'http://www.dormmarket.local',
     'http://dormmarket.local:5173',
@@ -169,6 +237,7 @@ CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 ]
+CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS', _default_cors_origins)
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 CSRF_TRUSTED_ORIGINS = [

@@ -55,11 +55,12 @@ def paginate_queryset(queryset, request, default_page_size=10, max_page_size=50)
         'total_pages': total_pages,
     }
 
-# تنظیمات درگاه آزمایشی زرین‌پال
-MERCHANT = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'  # در حالت سندباکس اهمیتی ندارد
-ZP_API_REQUEST = "https://sandbox.zarinpal.com/pg/v4/payment/request.json"
-ZP_API_VERIFY = "https://sandbox.zarinpal.com/pg/v4/payment/verify.json"
-ZP_API_STARTPAY = "https://sandbox.zarinpal.com/pg/StartPay/{authority}"
+# تنظیمات درگاه زرین‌پال (خوانش امن از تنظیمات/محیط با پیش‌فرض Sandbox)
+MERCHANT = getattr(settings, 'ZARINPAL_MERCHANT_ID', 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx')
+_ZP_SUBDOMAIN = 'sandbox' if getattr(settings, 'ZARINPAL_SANDBOX', True) else 'payment'
+ZP_API_REQUEST = f"https://{_ZP_SUBDOMAIN}.zarinpal.com/pg/v4/payment/request.json"
+ZP_API_VERIFY = f"https://{_ZP_SUBDOMAIN}.zarinpal.com/pg/v4/payment/verify.json"
+ZP_API_STARTPAY = f"https://{_ZP_SUBDOMAIN}.zarinpal.com/pg/StartPay/{{authority}}"
 
 MIN_TOPUP_AMOUNT = 10_000
 MAX_TOPUP_AMOUNT = 50_000_000
