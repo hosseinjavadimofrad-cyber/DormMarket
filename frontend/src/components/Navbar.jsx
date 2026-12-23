@@ -348,7 +348,7 @@ export default function Navbar({
               onClick={() => setActiveTab('explore')}
               className="flex items-center gap-2 cursor-pointer shrink-0 text-right group whitespace-nowrap"
             >
-              <div className="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[image:var(--brand-gradient)] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
               <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-normal hidden sm:block">

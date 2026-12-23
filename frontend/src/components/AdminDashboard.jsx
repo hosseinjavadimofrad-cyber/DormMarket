@@ -498,48 +498,54 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
       value: `${formatPrice(stats?.total_wallet)} تومان`,
       hint: 'اعتبار در گردش حساب دانشجویان',
       icon: Wallet,
+      topBar: 'bg-gradient-to-l from-indigo-500 to-violet-500',
       iconStyle:
-        'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
+        'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20',
     },
     {
       title: 'مجموع شارژ موفق بانکی',
       value: `${formatPrice(stats?.total_transactions)} تومان`,
       hint: 'واریزهای تاییدشده درگاه زرین‌پال',
       icon: CreditCard,
+      topBar: 'bg-gradient-to-l from-emerald-500 to-teal-500',
       iconStyle:
-        'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+        'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/20',
     },
     {
       title: 'حجم تسویه‌شده با سرگروه‌ها',
       value: `${formatPrice(stats?.total_settled_volume || 0)} تومان`,
       hint: 'آزادسازی امانی پس از تایید تحویل',
       icon: TrendingUp,
+      topBar: 'bg-gradient-to-l from-amber-500 to-orange-500',
       iconStyle:
-        'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
+        'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/20',
     },
     {
       title: 'کل دانشجویان ثبت‌نامی',
       value: `${formatPrice(stats?.total_users)} نفر`,
       hint: `${formatPrice(stats?.active_users ?? stats?.total_users)} حساب کاربری فعال`,
       icon: Users,
+      topBar: 'bg-gradient-to-l from-violet-500 to-fuchsia-500',
       iconStyle:
-        'bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/70',
+        'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-sm shadow-violet-500/20',
     },
     {
       title: 'باکس‌های فعال و در جریان',
       value: `${formatPrice(stats?.active_campaigns)} فعال`,
       hint: `${formatPrice(inProgressCount)} باکس در انتظار خرید یا تحویل`,
       icon: Package,
+      topBar: 'bg-gradient-to-l from-sky-500 to-cyan-500',
       iconStyle:
-        'bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/70',
+        'bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-sm shadow-sky-500/20',
     },
     {
       title: 'باکس‌های تحویل و تسویه‌شده',
       value: `${formatPrice(stats?.delivered_campaigns || 0)} باکس`,
       hint: `${formatPrice(stats?.expired_campaigns || 0)} باکس منقضی‌شده و بازگشت وجه`,
       icon: CheckCircle2,
+      topBar: 'bg-gradient-to-l from-teal-500 to-emerald-500',
       iconStyle:
-        'bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/70',
+        'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-sm shadow-teal-500/20',
     },
   ];
 
@@ -643,9 +649,10 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
               return (
                 <div
                   key={card.title}
-                  className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 shadow-xs hover:border-indigo-300/70 dark:hover:border-indigo-700/70 transition-colors"
+                  className="rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className={`h-1 w-full ${card.topBar}`} />
+                  <div className="p-5 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {card.title}
@@ -658,7 +665,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       </p>
                     </div>
                     <div
-                      className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.iconStyle}`}
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconStyle}`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>

@@ -236,7 +236,7 @@ export default function Dashboard({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 overflow-x-hidden">
       {/* کارت پروفایل و کیف پول */}
-      <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0">
+      <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0 bg-[linear-gradient(135deg,var(--brand-soft-bg),transparent_55%)]">
         <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
           <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
             {userInitials}
@@ -282,18 +282,20 @@ export default function Dashboard({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 px-4 py-2.5 rounded-xl">
-            <Wallet className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <div className="flex items-center gap-3 bg-gradient-to-l from-emerald-50 to-teal-50/60 dark:from-emerald-950/50 dark:to-teal-950/30 border border-emerald-200/80 dark:border-emerald-800/60 px-4 py-2.5 rounded-xl shadow-xs">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Wallet className="w-4.5 h-4.5 shrink-0" />
+            </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">موجودی کیف پول</p>
-              <p className="text-base font-black text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
+              <p className="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">موجودی کیف پول</p>
+              <p className="text-base font-black text-emerald-950 dark:text-emerald-50 tabular-nums whitespace-nowrap">
                 {formatPrice(user?.wallet_balance)} تومان
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenWallet}
-              className="whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors active:scale-95 cursor-pointer"
+              className="whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-sm shadow-emerald-600/20 transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
             >
               + شارژ کیف پول
             </button>

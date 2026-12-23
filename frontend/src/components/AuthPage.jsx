@@ -321,16 +321,16 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     }`;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 relative overflow-x-clip bg-slate-50 dark:bg-slate-950 font-sans tracking-normal">
+    <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 relative overflow-x-clip bg-transparent font-sans tracking-normal">
       {/* کارت مرکزی دو‌ستونه مرتب */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: 'easeOut' }}
-        className="relative z-10 w-full max-w-5xl grid lg:grid-cols-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-lg overflow-hidden"
+        className="relative z-10 w-full max-w-5xl grid lg:grid-cols-12 rounded-[26px] bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/50 shadow-xl overflow-hidden"
       >
         {/* بنر هدر موبایل (< lg) */}
-        <div className="lg:hidden relative p-5 sm:p-6 text-white bg-slate-900 border-b border-slate-800 space-y-4">
+        <div className="lg:hidden relative p-5 sm:p-6 text-white ui-hero-banner space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
@@ -401,7 +401,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
         </div>
 
         {/* ستون معرفی دسکتاپ */}
-        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-8 text-white bg-slate-900 border-l border-slate-800">
+        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-8 text-white ui-hero-banner">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">

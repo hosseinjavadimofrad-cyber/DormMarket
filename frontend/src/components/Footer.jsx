@@ -8,8 +8,10 @@ import {
   Check,
   ArrowUp,
   ExternalLink,
+  Lock,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ZarinpalLogo } from './BrandLogos';
 
 const SUPPORT_EMAIL = 'support@dormmarket.ir';
 
@@ -35,13 +37,19 @@ export default function Footer({
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   return (
-    <footer className="mt-14 border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/70 pb-24 md:pb-8 tracking-normal">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <footer className="mt-14 bg-white dark:bg-[#0c1324] border-t border-slate-200/80 dark:border-slate-800/80 pb-24 md:pb-8 tracking-normal">
+      {/* نوار رنگی بسیار باریک برند در لبه بالای فوتر */}
+      <div
+        aria-hidden="true"
+        className="h-[2.5px] w-full bg-[linear-gradient(270deg,var(--brand-primary-hex),var(--brand-secondary-hex))]"
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* ستون ۱: معرفی کوتاه برند */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-sm shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
               <span className="text-base font-black text-slate-900 dark:text-white">
@@ -63,7 +71,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={onNavigateExplore}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   ویترین باکس‌ها
                 </button>
@@ -72,7 +80,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={onNavigateDashboard}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   داشبورد من
                 </button>
@@ -81,7 +89,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={onJumpGuide}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   راهنما و قوانین
                 </button>
@@ -91,7 +99,7 @@ export default function Footer({
                   href="/api/docs/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                 >
                   <span>مستندات API</span>
                   <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
@@ -101,7 +109,7 @@ export default function Footer({
                 <button
                   type="button"
                   onClick={onOpenSupport}
-                  className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+                  className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   پشتیبانی و گزارش تخلف
                 </button>
@@ -109,7 +117,7 @@ export default function Footer({
             </ul>
           </div>
 
-          {/* ستون ۳: پشتیبانی و اعتماد */}
+          {/* ستون ۳: پشتیبانی و ۲ نشان اعتماد جمع‌وجور */}
           <div className="space-y-3">
             <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
               پشتیبانی و پرداخت امانی
@@ -125,7 +133,7 @@ export default function Footer({
                   onClick={handleCopyEmail}
                   title="کپی ایمیل پشتیبانی"
                   aria-label="کپی ایمیل پشتیبانی"
-                  className="p-1 rounded-md text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   {copied ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -140,9 +148,19 @@ export default function Footer({
                 <span className="tabular-nums">شنبه تا پنج‌شنبه • ۹ تا ۲۱</span>
               </div>
 
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-semibold">
-                <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>پرداخت امانی زرین‌پال فعال است</span>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/50 text-xs font-bold text-slate-800 dark:text-slate-100">
+                  <ZarinpalLogo className="w-4 h-4 rounded shrink-0" />
+                  <span>زرین‌پال</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/50 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>تضمین امانی</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
+                  <span>حریم خصوصی</span>
+                </span>
               </div>
             </div>
           </div>
@@ -154,7 +172,7 @@ export default function Footer({
           <button
             type="button"
             onClick={scrollToTop}
-            className="inline-flex items-center gap-1 self-start sm:self-auto font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 self-start sm:self-auto font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
           >
             <span>بازگشت به بالا</span>
             <ArrowUp className="w-3.5 h-3.5" />
