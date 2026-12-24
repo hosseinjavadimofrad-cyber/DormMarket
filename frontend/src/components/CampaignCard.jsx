@@ -80,7 +80,7 @@ export default function CampaignCard({
 
   const status = campaign.status === 'active' ? 'open' : campaign.status;
   const isOpen = status === 'open' && campaign.remaining_capacity > 0;
-  const isAlmostFull = isOpen && percent >= 70;
+  const isAlmostFull = isOpen && (percent >= 65 || campaign.remaining_capacity <= 3);
   const isExpired = status === 'expired';
   const statusMeta = getCampaignStatusMeta(status);
 
@@ -139,16 +139,16 @@ export default function CampaignCard({
 
           <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-950/65 to-transparent pointer-events-none" />
 
-          <div className="absolute top-2 right-2">
-            {isAlmostFull ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-l from-orange-500 to-rose-500 text-white text-[11px] font-bold shadow-sm tabular-nums">
-                <Flame className="w-3 h-3 fill-white" />
-                فقط {formatPrice(campaign.remaining_capacity)} سهم مانده
-              </span>
-            ) : discountPct ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-bold shadow-sm tabular-nums">
-                <BadgePercent className="w-3 h-3" />
+          <div className="absolute top-2 right-2 flex items-center gap-1">
+            {discountPct ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-black shadow-sm tabular-nums">
+                <BadgePercent className="w-3 h-3 shrink-0" />
                 {formatPrice(discountPct)}٪ صرفه‌جویی
+              </span>
+            ) : isAlmostFull ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-l from-orange-600 to-amber-500 text-white text-[11px] font-black shadow-sm tabular-nums">
+                <Flame className="w-3 h-3 fill-white shrink-0" />
+                فقط {formatPrice(campaign.remaining_capacity)} سهم تا تکمیل
               </span>
             ) : (
               <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${statusMeta.badgeClass}`}>
@@ -193,21 +193,23 @@ export default function CampaignCard({
             {campaign.product_name}
           </h3>
 
-          <div className="max-w-md p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 space-y-1.5">
-            <div className="flex items-center justify-between text-xs tabular-nums">
+          <div className="max-w-md p-2.5 rounded-xl bg-slate-50/95 dark:bg-slate-800/55 border border-slate-200/75 dark:border-slate-700/60 space-y-1.5">
+            <div className="flex items-center justify-between text-xs tabular-nums gap-2">
               <span className="font-bold text-slate-700 dark:text-slate-200">
-                {formatPrice(reserved)} از {formatPrice(campaign.total_capacity)} سهم پر شده
+                {formatPrice(reserved)} از {formatPrice(campaign.total_capacity)} سهم ({percent.toLocaleString('fa-IR')}٪)
               </span>
-              <span className={`font-bold ${isAlmostFull ? 'text-orange-600 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
-                {isOpen
-                  ? `${formatPrice(campaign.remaining_capacity)} باقی‌مانده`
+              <span className={`font-extrabold ${isAlmostFull ? 'text-orange-600 dark:text-orange-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                {isAlmostFull
+                  ? `فقط ${formatPrice(campaign.remaining_capacity)} سهم تا تکمیل`
+                  : isOpen
+                  ? `${formatPrice(campaign.remaining_capacity)} سهم باقی‌مانده`
                   : isExpired
                   ? 'پایان مهلت'
                   : 'تکمیل شد'}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-700/70 overflow-hidden">
-              <div style={{ width: `${percent}%` }} className={`h-full rounded-full ${progressBarClass}`} />
+            <div className="w-full h-2.5 rounded-full bg-slate-200/90 dark:bg-slate-700/80 ring-1 ring-inset ring-slate-300/40 dark:ring-slate-600/40 overflow-hidden">
+              <div style={{ width: `${Math.max(percent, isOpen ? 6 : percent)}%` }} className={`h-full rounded-full ${progressBarClass}`} />
             </div>
           </div>
         </div>
@@ -299,17 +301,17 @@ export default function CampaignCard({
           {/* گرادینت نرم پایین تصویر برای خوانایی تگ دسته و خوابگاه */}
           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/70 via-slate-950/25 to-transparent pointer-events-none" />
 
-          {/* گوشه بالا-راست: بج تخفیف خوش‌رنگ یا هشدار ظرفیت نزدیک تکمیل */}
+          {/* گوشه بالا-راست: سیگنال شفاف درصد صرفه‌جویی یا فوریت تکمیل */}
           <div className="absolute top-2.5 right-2.5 flex flex-wrap items-center gap-1.5">
-            {isAlmostFull ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-l from-orange-500 to-rose-500 text-white text-[11px] font-black shadow-md tabular-nums">
-                <Flame className="w-3 h-3 fill-white shrink-0" />
-                فقط {formatPrice(campaign.remaining_capacity)} سهم مانده
-              </span>
-            ) : discountPct ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-[11px] font-black shadow-md tabular-nums">
+            {discountPct ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600/95 text-white text-[11px] font-black shadow-md ring-1 ring-white/20 tabular-nums">
                 <BadgePercent className="w-3.5 h-3.5 shrink-0" />
                 {formatPrice(discountPct)}٪ صرفه‌جویی
+              </span>
+            ) : isAlmostFull ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-l from-orange-600 to-amber-500 text-white text-[11px] font-black shadow-md tabular-nums">
+                <Flame className="w-3 h-3 fill-white shrink-0" />
+                فقط {formatPrice(campaign.remaining_capacity)} سهم تا تکمیل
               </span>
             ) : (
               <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${statusMeta.badgeClass}`}>
@@ -326,9 +328,9 @@ export default function CampaignCard({
             )}
           </div>
 
-          {/* لبه پایین تصویر: تگ شیشه‌ای مرتب دسته‌بندی و خوابگاه */}
+          {/* لبه پایین تصویر: تگ شیشه‌ای مرتب دسته‌بندی و خوابگاه + نشانگر فوریت */}
           <div className="absolute bottom-2.5 right-2.5 left-2.5 flex items-center justify-between gap-2 pointer-events-none">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/15 text-white text-[11px] font-semibold truncate">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/60 backdrop-blur-md border border-white/15 text-white text-[11px] font-semibold truncate">
               <Building2 className="w-3 h-3 text-slate-200 shrink-0" />
               <span className="truncate">
                 {categoryMeta.shortLabel}
@@ -337,8 +339,9 @@ export default function CampaignCard({
             </span>
 
             {isAlmostFull && discountPct && (
-              <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-500/90 text-white text-[10px] font-black tabular-nums">
-                -{formatPrice(discountPct)}٪
+              <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gradient-to-l from-orange-600 to-amber-500 text-white text-[10px] font-black shadow-sm tabular-nums">
+                <Flame className="w-2.5 h-2.5 fill-white shrink-0" />
+                {percent.toLocaleString('fa-IR')}٪ پر شده
               </span>
             )}
           </div>
@@ -429,22 +432,25 @@ export default function CampaignCard({
           )}
         </div>
 
-        {/* کادر ظرفیت زنده */}
+        {/* کادر ظرفیت زنده با خوانایی بالا و سیگنال فوریت */}
         <div
           className={`p-3 rounded-2xl border space-y-2 tabular-nums ${
             isAlmostFull
-              ? 'bg-amber-50/75 dark:bg-amber-950/25 border-amber-200/70 dark:border-amber-800/45'
+              ? 'bg-amber-50/85 dark:bg-amber-950/30 border-amber-200/85 dark:border-amber-800/55'
               : !isOpen && !isExpired
-              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-800/45'
-              : 'bg-slate-50/85 dark:bg-slate-800/45 border-slate-200/65 dark:border-slate-700/45'
+              ? 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/75 dark:border-emerald-800/45'
+              : 'bg-slate-50/95 dark:bg-slate-800/55 border-slate-200/75 dark:border-slate-700/55'
           }`}
         >
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="font-bold text-slate-700 dark:text-slate-200">
-              {formatPrice(reserved)} از {formatPrice(campaign.total_capacity)} سهم پر شده
+              {formatPrice(reserved)} از {formatPrice(campaign.total_capacity)} سهم{' '}
+              <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
+                ({percent.toLocaleString('fa-IR')}٪)
+              </span>
             </span>
             <span
-              className={`font-extrabold ${
+              className={`font-extrabold inline-flex items-center gap-1 ${
                 isExpired
                   ? 'text-slate-500'
                   : !isOpen
@@ -454,17 +460,20 @@ export default function CampaignCard({
                   : 'text-indigo-600 dark:text-indigo-400'
               }`}
             >
+              {isAlmostFull && <Flame className="w-3.5 h-3.5 fill-orange-500/20 shrink-0" />}
               {isExpired
                 ? 'منقضی'
                 : !isOpen
                 ? 'تکمیل شد'
-                : `${formatPrice(campaign.remaining_capacity)} باقی‌مانده`}
+                : isAlmostFull
+                ? `فقط ${formatPrice(campaign.remaining_capacity)} سهم تا تکمیل`
+                : `${formatPrice(campaign.remaining_capacity)} سهم باقی‌مانده`}
             </span>
           </div>
-          <div className="w-full h-2.5 rounded-full bg-slate-200/80 dark:bg-slate-700/75 overflow-hidden">
+          <div className="w-full h-3 rounded-full bg-slate-200/95 dark:bg-slate-700/85 ring-1 ring-inset ring-slate-300/45 dark:ring-slate-600/45 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
-              animate={{ width: `${Math.max(percent, isOpen ? 6 : percent)}%` }}
+              animate={{ width: `${Math.max(percent, isOpen ? 8 : percent)}%` }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
               className={`h-full rounded-full ${progressBarClass} ${isOpen ? 'animate-progress-sheen' : ''}`}
             />

@@ -136,7 +136,7 @@ export default function Navbar({
       icon: Store,
       isActive: activeTab === 'explore',
       iconBg:
-        'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200/70 dark:border-rose-500/30',
+        'bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border-[var(--brand-soft-border)]',
       onClick: () => runDrawerAction(() => setActiveTab('explore')),
     },
     ...(user
@@ -267,15 +267,15 @@ export default function Navbar({
             </button>
           </div>
 
-          {/* ناوبری مرکزی: کپسول‌های رنگی متمایز و خوانا */}
+          {/* ناوبری مرکزی: هماهنگ با رنگ برند اصلی سایت */}
           <nav className="hidden md:flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('explore')}
               className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                 activeTab === 'explore'
-                  ? 'bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-500/25 dark:bg-rose-500 dark:border-rose-400'
-                  : 'bg-rose-50/90 text-rose-700 border-rose-200/75 hover:bg-rose-100/90 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 dark:hover:bg-rose-500/25'
+                  ? 'bg-[image:var(--brand-gradient)] text-white border-transparent shadow-sm shadow-indigo-500/25'
+                  : 'bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border-[var(--brand-soft-border)] hover:bg-indigo-100/80 dark:text-indigo-300 dark:hover:bg-indigo-500/25'
               }`}
             >
               <Store className="w-4 h-4 shrink-0" />
@@ -288,8 +288,8 @@ export default function Navbar({
                 onClick={() => setActiveTab('guide')}
                 className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                   activeTab === 'guide'
-                    ? 'bg-sky-600 text-white border-sky-600 shadow-sm shadow-sky-500/25 dark:bg-sky-500 dark:border-sky-400'
-                    : 'bg-sky-50/90 text-sky-700 border-sky-200/75 hover:bg-sky-100/90 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 dark:hover:bg-sky-500/25'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25 dark:bg-indigo-500 dark:border-indigo-400'
+                    : 'bg-slate-100/90 text-slate-700 border-slate-200/80 hover:bg-indigo-50/80 hover:text-indigo-700 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80 dark:hover:bg-indigo-500/20'
                 }`}
               >
                 <Compass className="w-4 h-4 shrink-0" />
@@ -301,8 +301,8 @@ export default function Navbar({
                 onClick={() => setActiveTab('dashboard')}
                 className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                   activeTab === 'dashboard'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25 dark:bg-indigo-500 dark:border-indigo-400'
-                    : 'bg-indigo-50/90 text-indigo-700 border-indigo-200/75 hover:bg-indigo-100/90 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25'
+                    ? 'bg-[image:var(--brand-gradient)] text-white border-transparent shadow-sm shadow-indigo-500/25'
+                    : 'bg-slate-100/90 text-slate-700 border-slate-200/80 hover:bg-indigo-50/90 hover:text-indigo-700 hover:border-indigo-200/75 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700/80 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-200'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 shrink-0" />

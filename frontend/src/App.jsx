@@ -39,6 +39,8 @@ import {
   formatNumericDisplay,
   normalizeStrictDigits,
   isAdminUser,
+  getSmartCampaignImage,
+  getSmartFallbackImage,
 } from './utils/helpers';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
@@ -50,7 +52,6 @@ import WalletModal from './components/WalletModal';
 import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import WishlistSection from './components/WishlistSection';
-import DailyQuoteStrip from './components/DailyQuoteStrip';
 
 function CountUpNumber({ target, duration = 700, format = (v) => v.toLocaleString('fa-IR') }) {
   const [display, setDisplay] = useState(0);
@@ -1014,6 +1015,17 @@ export default function App() {
 
   const openCampaigns = catalogSource.filter((c) => c.status === 'open' || c.status === 'active');
   const activeCount = openCampaigns.length;
+  const almostFullCampaigns = openCampaigns
+    .map((c) => {
+      const total = Number(c.total_capacity || 0);
+      const rem = Number(c.remaining_capacity || 0);
+      const reserved = Math.max(0, total - rem);
+      const pct = total > 0 ? Math.round((reserved / total) * 100) : 0;
+      return { ...c, _fillPct: pct, _rem: rem };
+    })
+    .filter((c) => c._rem > 0 && (c._fillPct >= 65 || c._rem <= 3))
+    .sort((a, b) => b._fillPct - a._fillPct || a._rem - b._rem)
+    .slice(0, 6);
   const avgSavingPct = (() => {
     const pcts = openCampaigns
       .map((c) => {
@@ -1185,38 +1197,40 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 space-y-6"
+                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-8 space-y-3.5"
               >
-                {/* بنر هیرو جمع‌وجور و پرانرژی ویترین */}
-                <section className="ui-hero-banner rounded-[28px] p-6 sm:p-7 text-white relative overflow-hidden">
+                {/* بنر هیرو کم‌ارتفاع و مارکت‌پلیسی برای نمایش سریع باکس‌ها در نمای اول */}
+                <section className="ui-hero-banner rounded-[24px] px-5 py-4 sm:px-6 sm:py-4.5 text-white relative overflow-hidden">
                   {/* هاله‌های نوری بسیار ملایم و شناور داخل کادر بنر */}
                   <div
                     aria-hidden="true"
-                    className="animate-float-slow pointer-events-none absolute -top-20 -right-12 w-64 h-64 rounded-full bg-white/15 blur-2xl"
+                    className="animate-float-slow pointer-events-none absolute -top-20 -right-12 w-56 h-56 rounded-full bg-white/15 blur-2xl"
                   />
                   <div
                     aria-hidden="true"
-                    className="animate-float-delayed pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-emerald-300/15 blur-2xl"
+                    className="animate-float-delayed pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-emerald-300/15 blur-2xl"
                   />
 
-                  <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="space-y-3 min-w-0 max-w-2xl">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold text-white/95">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                        <span>خرید گروهی هوشمند ویژه خوابگاه‌ها</span>
-                      </span>
-                      <h1 className="text-xl sm:text-2xl lg:text-[28px] font-black text-white leading-snug">
-                        خرید عمده گروهی خوابگاه، با نصف قیمت و ضمانت امانی
+                  <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-2 min-w-0 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-bold text-white/95">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                          <span>خرید گروهی هوشمند خوابگاهی</span>
+                        </span>
+                      </div>
+                      <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-white leading-snug">
+                        خرید عمده گروهی خوابگاه، با قیمت عمده و ضمانت امانی
                       </h1>
-                      <p className="text-xs sm:text-sm font-medium text-white/85 leading-relaxed">
-                        با هم‌اتاقی‌ها و هم‌خوابگاهی‌ها شریک شوید، مستقیم از عمده‌فروش بخرید و تا تحویل کالا وجه شما نزد سامانه محفوظ بماند.
+                      <p className="text-xs sm:text-[13px] font-medium text-white/85 leading-relaxed">
+                        با هم‌خوابگاهی‌ها شریک شوید، مستقیم به قیمت عمده بخرید و تا تحویل حضوری کالا وجه شما در حساب امانی محفوظ بماند.
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         <button
                           type="button"
                           onClick={() => requireAuth(() => setShowCreateModal(true), 'explore')}
-                          className="btn-shimmer-hover inline-flex items-center justify-center gap-2 whitespace-nowrap h-10 px-5 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-sm font-black shadow-lg shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                          className="btn-shimmer-hover inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-9 px-4 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-black shadow-md shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                         >
                           <Plus className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
                           <span>ساخت باکس جدید</span>
@@ -1224,7 +1238,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => jumpToTrustSection('how')}
-                          className="inline-flex items-center justify-center gap-2 whitespace-nowrap h-10 px-4 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-sm font-bold transition-all cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-9 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer"
                         >
                           <Compass className="w-4 h-4 shrink-0" />
                           <span>چطور کار می‌کند؟</span>
@@ -1232,58 +1246,104 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* ۳ کارت شیشه‌ای آمار زنده با شمارنده متحرک (Count-Up) */}
-                    <div className="grid grid-cols-3 lg:grid-cols-1 gap-2.5 lg:w-56 shrink-0">
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 hidden sm:flex">
-                          <Package className="w-4 h-4 text-white" />
-                        </div>
-                        <div className="min-w-0">
+                    {/* ۳ کارت شیشه‌ای آمار زنده در یک ردیف متوازن و کم‌ارتفاع */}
+                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:w-[390px] xl:w-[420px] shrink-0">
+                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5">
+                          <Package className="w-3.5 h-3.5 text-white/90 shrink-0 hidden sm:block" />
                           <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
                             <CountUpNumber target={activeCount} format={(v) => formatPrice(v)} />
                           </p>
-                          <p className="text-[11px] font-semibold text-white/80 truncate">
-                            باکس فعال
-                          </p>
                         </div>
+                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                          باکس فعال
+                        </p>
                       </div>
 
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-emerald-400/20 flex items-center justify-center shrink-0 hidden sm:flex">
-                          <TrendingDown className="w-4 h-4 text-emerald-200" />
-                        </div>
-                        <div className="min-w-0">
+                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5">
+                          <TrendingDown className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
                           <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
                             تا <CountUpNumber target={avgSavingPct} />٪
                           </p>
-                          <p className="text-[11px] font-semibold text-white/80 truncate">
-                            میانگین صرفه‌جویی
-                          </p>
                         </div>
+                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                          صرفه‌جویی عمده
+                        </p>
                       </div>
 
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-sky-300/20 flex items-center justify-center shrink-0 hidden sm:flex">
-                          <ShieldCheck className="w-4 h-4 text-emerald-200" />
-                        </div>
-                        <div className="min-w-0">
+                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
                           <p className="text-sm sm:text-base font-black text-white leading-tight tabular-nums truncate">
                             <CountUpNumber target={100} />٪ امانی
                           </p>
-                          <p className="text-[11px] font-semibold text-white/80 truncate">
-                            تضمین زرین‌پال
-                          </p>
                         </div>
+                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                          تضمین زرین‌پال
+                        </p>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* نوار باریک و هماهنگ جمله انگیزشی ۱۲ ساعته */}
-                <DailyQuoteStrip />
+                {/* نوار باریک و مدرن «در آستانه تکمیل» (فقط در صورت وجود باکس نزدیک به تکمیل) */}
+                {almostFullCampaigns.length > 0 && (
+                  <div className="rounded-2xl bg-gradient-to-l from-amber-50/95 via-orange-50/65 to-white dark:from-amber-950/35 dark:via-orange-950/15 dark:to-[#10182B] border border-amber-200/80 dark:border-amber-800/50 px-3.5 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar shadow-2xs">
+                    <div className="shrink-0 flex items-center gap-1.5 pl-3 border-l border-amber-200/80 dark:border-amber-800/60">
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
+                      </span>
+                      <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400 fill-orange-500/20 shrink-0" />
+                      <span className="text-xs font-black text-orange-900 dark:text-orange-200 whitespace-nowrap">
+                        در آستانه تکمیل
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0">
+                      {almostFullCampaigns.map((camp) => {
+                        const thumb = getSmartCampaignImage(camp) || getSmartFallbackImage(camp);
+                        return (
+                          <button
+                            key={`almost-full-${camp.id}`}
+                            type="button"
+                            onClick={() => openCampaignDetail(camp)}
+                            className="shrink-0 group flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200/75 dark:border-slate-700/75 hover:border-orange-400 dark:hover:border-orange-500/70 shadow-2xs hover:shadow-sm transition-all cursor-pointer"
+                          >
+                            {thumb ? (
+                              <img
+                                src={thumb}
+                                alt={camp.product_name}
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                                className="w-7 h-7 rounded-lg object-cover shrink-0"
+                              />
+                            ) : (
+                              <span className="w-7 h-7 rounded-lg bg-orange-100 dark:bg-orange-950/70 text-orange-600 flex items-center justify-center shrink-0">
+                                <Package className="w-3.5 h-3.5" />
+                              </span>
+                            )}
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[155px] truncate group-hover:text-orange-600 dark:group-hover:text-orange-300 transition-colors">
+                              {camp.product_name}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-black tabular-nums whitespace-nowrap">
+                              فقط {formatPrice(camp._rem)} سهم
+                            </span>
+                            <span className="hidden sm:inline text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                              {formatPrice(camp.unit_price)} ت
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* نوار کپسولی هلالی تب‌های ویترین */}
-                <div className="inline-flex sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-full p-1.5 bg-white/90 dark:bg-[#10182B]/90 border border-slate-200/80 dark:border-slate-700/55 shadow-sm max-w-full">
+                <div className="inline-flex sm:flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full p-1 bg-white/90 dark:bg-[#10182B]/90 border border-slate-200/80 dark:border-slate-700/55 shadow-2xs max-w-full">
                   {[
                     { id: 'all', label: 'همه باکس‌ها', icon: LayoutGrid },
                     { id: 'hot', label: 'پیشنهادهای داغ و ویژه', icon: Flame },
@@ -1398,16 +1458,16 @@ export default function App() {
                   )
                 )}
 
-                {/* تب ۱ (پیش‌فرض): پنل جستجو و فیلتر + گرید تمیز محصولات */}
-                <div className={storefrontTab === 'all' ? 'space-y-5' : 'hidden'}>
-                {/* پنل یکپارچه و هلالی ۲-ردیفه جستجو و فیلترها */}
+                {/* تب ۱ (پیش‌فرض): پنل جستجو و فیلتر ۲ ردیفه فشرده + گرید تمیز محصولات */}
+                <div className={storefrontTab === 'all' ? 'space-y-4' : 'hidden'}>
+                {/* پنل یکپارچه و حداکثر ۲-ردیفه جستجو و فیلترها */}
                 <section
                   id="storefront-grid"
                   className="scroll-mt-24 rounded-3xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/55 shadow-sm overflow-hidden"
                 >
-                  {/* ردیف اول: دسته‌بندی‌های رنگی کپسولی + جستجو */}
-                  <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+                  {/* ردیف اول: دسته‌بندی‌ها + کادر جستجو */}
+                  <div className="px-3.5 sm:px-4 py-2.5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
                       {CATEGORIES.map((cat) => {
                         const Icon = cat.icon;
                         const isActive = categoryFilter === cat.id;
@@ -1417,53 +1477,53 @@ export default function App() {
                             type="button"
                             whileTap={{ scale: 0.95 }}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-extrabold border transition-all cursor-pointer ${
+                            className={`shrink-0 h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full text-xs sm:text-sm font-extrabold border transition-all cursor-pointer whitespace-nowrap ${
                               isActive ? cat.activeClass : cat.idleClass
                             }`}
                           >
-                            <Icon className="w-4 h-4" />
+                            <Icon className="w-4 h-4 shrink-0" />
                             <span>{cat.label}</span>
                           </motion.button>
                         );
                       })}
                     </div>
 
-                    <div className="relative w-full lg:w-72 shrink-0">
-                      <Search className="w-4 h-4 text-slate-400 absolute right-4 top-3" />
+                    <div className="relative w-full md:w-64 lg:w-72 shrink-0">
+                      <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="جستجوی کالا یا برند..."
-                        className="w-full pr-10 pl-9 py-2.5 rounded-full bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full h-9 pr-10 pl-8 rounded-full bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                       />
                       {search && (
                         <button
                           type="button"
                           onClick={() => setSearch('')}
                           aria-label="پاک کردن جستجو"
-                          className="absolute left-3 top-2.5 p-0.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                         >
-                          <X className="w-4 h-4" />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
 
-                  {/* ردیف دوم: بدون هم‌پوشانی در تمام عرض‌های ۱۲۸۰px تا ۱۹۲۰px و موبایل */}
-                  <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  {/* ردیف دوم (تک‌خطی و بدون هم‌پوشانی): وضعیت‌ها + مرتب‌سازی + فیلتر پیشرفته + تغییر نما */}
+                  <div className="px-3.5 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setBookmarkedOnly((b) => !b)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
+                        className={`shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold transition-colors cursor-pointer border whitespace-nowrap ${
                           bookmarkedOnly
                             ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white border-transparent shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400'
                         }`}
                       >
-                        <Heart className={`w-3.5 h-3.5 ${bookmarkedOnly ? 'fill-white' : ''}`} />
+                        <Heart className={`w-3.5 h-3.5 shrink-0 ${bookmarkedOnly ? 'fill-white' : ''}`} />
                         <span>نشان‌شده‌ها</span>
                       </motion.button>
 
@@ -1471,7 +1531,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setLeaderFilter(null)}
-                          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer"
+                          className="shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Users className="w-3.5 h-3.5 shrink-0" />
                           <span>سرگروه: {leaderFilter.name}</span>
@@ -1489,7 +1549,7 @@ export default function App() {
                             key={st.id || 'all'}
                             type="button"
                             onClick={() => setStatusFilter(st.id)}
-                            className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-transparent'
@@ -1502,49 +1562,53 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800">
-                      <span className="shrink-0 text-[11px] font-bold text-slate-400 dark:text-slate-500 inline-flex items-center gap-1 whitespace-nowrap">
-                        <ArrowUpDown className="w-3 h-3" />
-                        مرتب‌سازی:
-                      </span>
-                      {SORT_OPTIONS.map((opt) => {
-                        const Icon = opt.icon;
-                        const active = ordering === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setOrdering(opt.id)}
-                            className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                              active
-                                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
-                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                            }`}
-                          >
-                            <Icon className="w-3 h-3 shrink-0" />
-                            <span>{opt.label}</span>
-                          </button>
-                        );
-                      })}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
+                          <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+                          <span>مرتب‌سازی:</span>
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {SORT_OPTIONS.map((opt) => {
+                            const Icon = opt.icon;
+                            const active = ordering === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setOrdering(opt.id)}
+                                className={`shrink-0 h-8 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                  active
+                                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
+                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                }`}
+                              >
+                                <Icon className="w-3 h-3 shrink-0" />
+                                <span>{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
 
                       {hasActiveFilters && (
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                           <span>پاک‌سازی</span>
                         </button>
                       )}
 
-                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
+                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800" />
 
                       {/* دکمه بازشوی فیلتر پیشرفته (بازه قیمت سهم و خوابگاه) */}
                       <button
                         type="button"
                         onClick={() => setShowAdvancedFilters((v) => !v)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
                           showAdvancedFilters || advancedFiltersCount > 0
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'

@@ -40,22 +40,15 @@ export default function DailyQuoteStrip() {
   const current = STUDENT_QUOTES[activeIndex];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl sm:rounded-full bg-[linear-gradient(135deg,var(--brand-soft-bg),rgba(255,255,255,0.92))] dark:bg-[linear-gradient(135deg,var(--brand-soft-bg),rgba(16,24,43,0.92))] border border-[var(--brand-soft-border)] shadow-sm px-4 sm:px-5 py-2.5 flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] flex items-center justify-center shrink-0 shadow-2xs">
-        <Quote className="w-3.5 h-3.5" />
-      </div>
-
-      <div
-        key={activeIndex}
-        className="animate-fade-up flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1"
-      >
-        <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
-          «{current.text}»
-        </p>
-        <span className="shrink-0 text-xs font-extrabold text-[var(--brand-primary-hex)] whitespace-nowrap">
-          — {current.author}
-        </span>
-      </div>
+    <div
+      key={activeIndex}
+      className="animate-fade-up inline-flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 pt-0.5"
+    >
+      <Quote className="w-3.5 h-3.5 text-[var(--brand-primary-hex)] opacity-80 shrink-0" />
+      <span className="font-medium">«{current.text}»</span>
+      <span className="font-bold text-[var(--brand-primary-hex)] whitespace-nowrap">
+        — {current.author}
+      </span>
     </div>
   );
 }

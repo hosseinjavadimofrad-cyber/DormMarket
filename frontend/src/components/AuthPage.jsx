@@ -116,8 +116,6 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [activeShowcaseStep, setActiveShowcaseStep] = useState(0);
-  const [phoneUnlocked, setPhoneUnlocked] = useState(false);
-  const [passwordUnlocked, setPasswordUnlocked] = useState(false);
   const [form, setForm] = useState({
     first_name: '',
     last_name: '',
@@ -141,36 +139,36 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     setIsLogin(loginMode);
     setErrors({});
     setFormError('');
-    setPhoneUnlocked(false);
-    setPasswordUnlocked(false);
-    setForm((prev) => ({
-      ...prev,
+    setForm({
+      first_name: '',
+      last_name: '',
+      dormitory_name: '',
+      room_number: '',
       phone_number: '',
       password: '',
       password_confirm: '',
-    }));
+    });
   };
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+  const handleFieldChange = (fieldName, value) => {
+    setForm((prev) => ({ ...prev, [fieldName]: value }));
     if (formError) setFormError('');
 
-    if (name === 'first_name' || name === 'last_name' || name === 'dormitory_name') {
+    if (fieldName === 'first_name' || fieldName === 'last_name' || fieldName === 'dormitory_name') {
       const labelMap = {
         first_name: 'نام',
         last_name: 'نام خانوادگی',
         dormitory_name: 'نام خوابگاه',
       };
       const liveErr = value
-        ? validateLettersOnlyField(value, { fieldLabel: labelMap[name], required: false, minLength: 1 })
+        ? validateLettersOnlyField(value, { fieldLabel: labelMap[fieldName], required: false, minLength: 1 })
         : '';
-      setErrors((prev) => ({ ...prev, [name]: liveErr || null }));
+      setErrors((prev) => ({ ...prev, [fieldName]: liveErr || null }));
       return;
     }
 
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: null }));
+    if (errors[fieldName]) {
+      setErrors((prev) => ({ ...prev, [fieldName]: null }));
     }
   };
 
@@ -648,9 +646,10 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                       <div className="relative">
                         <User className="pointer-events-none shrink-0 w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                         <input
-                          name="first_name"
+                          name="dm_reg_first_name"
+                          autoComplete="off"
                           value={form.first_name}
-                          onChange={handleChange}
+                          onChange={(e) => handleFieldChange('first_name', e.target.value)}
                           placeholder="مثلاً: علی"
                           className={`${inputClass(errors.first_name)} pr-10 pl-3.5`}
                         />
@@ -669,9 +668,10 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                       <div className="relative">
                         <User className="pointer-events-none shrink-0 w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                         <input
-                          name="last_name"
+                          name="dm_reg_last_name"
+                          autoComplete="off"
                           value={form.last_name}
-                          onChange={handleChange}
+                          onChange={(e) => handleFieldChange('last_name', e.target.value)}
                           placeholder="مثلاً: رضایی"
                           className={`${inputClass(errors.last_name)} pr-10 pl-3.5`}
                         />
@@ -693,9 +693,10 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                       <div className="relative">
                         <Building2 className="pointer-events-none shrink-0 w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
                         <input
-                          name="dormitory_name"
+                          name="dm_reg_dormitory"
+                          autoComplete="off"
                           value={form.dormitory_name}
-                          onChange={handleChange}
+                          onChange={(e) => handleFieldChange('dormitory_name', e.target.value)}
                           placeholder="مثلاً: خوابگاه شهید بهشتی"
                           className={`${inputClass(errors.dormitory_name)} pr-10 pl-3.5`}
                         />
@@ -717,7 +718,8 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                           type="text"
                           dir="ltr"
                           inputMode="numeric"
-                          name="room_number"
+                          name="dm_reg_room"
+                          autoComplete="off"
                           value={form.room_number}
                           onChange={handleRoomChange}
                           placeholder="204"
@@ -770,9 +772,6 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   name="dm_auth_mobile_input"
                   value={form.phone_number}
                   onChange={handlePhoneChange}
-                  readOnly={!phoneUnlocked}
-                  onFocus={() => setPhoneUnlocked(true)}
-                  onPointerDown={() => setPhoneUnlocked(true)}
                   placeholder="09123456789"
                   autoComplete="off"
                   className={`${inputClass(errors.phone_number)} pr-10 pl-4 text-left tabular-nums`}
@@ -797,12 +796,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   dir="ltr"
                   name="dm_auth_secret_input"
                   value={form.password}
-                  onChange={handleChange}
-                  readOnly={!passwordUnlocked}
-                  onFocus={() => setPasswordUnlocked(true)}
-                  onPointerDown={() => setPasswordUnlocked(true)}
+                  onChange={(e) => handleFieldChange('password', e.target.value)}
                   placeholder="••••••••"
-                  autoComplete="new-password"
+                  autoComplete={isLogin ? 'off' : 'new-password'}
                   className={`${inputClass(errors.password)} pr-10 pl-12 text-left`}
                 />
                 <button
@@ -876,9 +872,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   <input
                     type={showPassword ? 'text' : 'password'}
                     dir="ltr"
-                    name="password_confirm"
+                    name="dm_auth_secret_confirm_input"
                     value={form.password_confirm}
-                    onChange={handleChange}
+                    onChange={(e) => handleFieldChange('password_confirm', e.target.value)}
                     placeholder="••••••••"
                     autoComplete="new-password"
                     className={`${inputClass(errors.password_confirm)} pr-10 pl-4 text-left`}

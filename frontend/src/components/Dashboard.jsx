@@ -46,6 +46,7 @@ import CountdownTimer from './CountdownTimer';
 import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
+import DailyQuoteStrip from './DailyQuoteStrip';
 import TransactionReceiptModal from './TransactionReceiptModal';
 import SavingsCalculator from './SavingsCalculator';
 import { DashboardSkeleton, TransactionListSkeleton } from './Skeletons';
@@ -320,6 +321,7 @@ export default function Dashboard({
                 ? `${user.dormitory_name} — اتاق ${user.room_number} • ${user.phone_number}`
                 : user?.phone_number}
             </p>
+            <DailyQuoteStrip />
           </div>
         </div>
 
