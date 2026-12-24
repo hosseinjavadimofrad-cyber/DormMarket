@@ -28,8 +28,8 @@ class EscrowDisputeAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ('id', 'campaign', 'user', 'short_text', 'created_at')
-    list_filter = ('created_at', 'campaign')
+    list_display = ('id', 'campaign', 'user', 'channel', 'short_text', 'created_at')
+    list_filter = ('channel', 'created_at', 'campaign')
     search_fields = ('user__phone_number', 'campaign__product_name', 'text')
 
     def short_text(self, obj):

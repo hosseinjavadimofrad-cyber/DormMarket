@@ -99,6 +99,8 @@ export default function CampaignDetailModal({
   const isLeader = Boolean(user && campaign.leader === user.id);
   const admin = isAdminUser(user);
   const myPart = campaign.my_participation;
+  const isMemberOrAdmin = Boolean(isLeader || admin || myPart);
+  const [chatChannel, setChatChannel] = useState(isMemberOrAdmin ? 'DELIVERY_COORD' : 'PUBLIC_QA');
   const currentStepIdx = ESCROW_STEPS.findIndex((s) => s.id === status);
   const reserved = Math.max(0, campaign.total_capacity - campaign.remaining_capacity);
   const fillPercent =
@@ -113,14 +115,17 @@ export default function CampaignDetailModal({
     setChatLoading(true);
     setChatForbidden(false);
     try {
-      const res = await api.get(`/campaigns/${campaign.id}/comments/`);
+      const res = await api.get(`/campaigns/${campaign.id}/comments/?channel=${chatChannel}`);
       setComments(res.data);
     } catch (err) {
-      if (err?.response?.status === 403) setChatForbidden(true);
+      if (err?.response?.status === 403 || err?.response?.status === 401) {
+        setChatForbidden(true);
+        setComments([]);
+      }
     } finally {
       setChatLoading(false);
     }
-  }, [campaign.id]);
+  }, [campaign.id, chatChannel]);
 
   useEffect(() => {
     if (tab === 'chat') {
@@ -131,8 +136,15 @@ export default function CampaignDetailModal({
   const handleSend = async (e) => {
     e.preventDefault();
     if (!newComment.trim()) return;
+    if (!user) {
+      toast.error('برای ارسال پیام ابتدا وارد حساب کاربری شوید.');
+      return;
+    }
     try {
-      await api.post(`/campaigns/${campaign.id}/comments/`, { text: newComment.trim() });
+      await api.post(`/campaigns/${campaign.id}/comments/`, {
+        text: newComment.trim(),
+        channel: chatChannel,
+      });
       setNewComment('');
       fetchComments();
     } catch (err) {
@@ -642,78 +654,120 @@ export default function CampaignDetailModal({
             )}
 
             {tab === 'chat' && (
-              chatLoading ? (
-                <div className="py-12 text-center text-xs text-slate-400 animate-pulse">
-                  در حال بارگذاری گفتگو...
+              <div className="space-y-3">
+                {/* انتخابگر کانال گفتگو: عمومی / هماهنگی تحویل اعضا */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80">
+                  <button
+                    type="button"
+                    onClick={() => setChatChannel('PUBLIC_QA')}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      chatChannel === 'PUBLIC_QA'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    پرسش و پاسخ عمومی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setChatChannel('DELIVERY_COORD')}
+                    className={`py-2 px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                      chatChannel === 'DELIVERY_COORD'
+                        ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {!isMemberOrAdmin && <Lock className="w-3 h-3 shrink-0" />}
+                    <span>هماهنگی تحویل اعضا</span>
+                  </button>
                 </div>
-              ) : chatForbidden ? (
-                <div className="flex flex-col items-center justify-center text-center py-10 px-4 gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-500 flex items-center justify-center">
-                    <Lock className="w-6 h-6" />
+
+                {chatLoading ? (
+                  <div className="py-12 text-center text-xs text-slate-400 animate-pulse">
+                    در حال بارگذاری گفتگو...
                   </div>
-                  <p className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                    گفتگو مخصوص اعضای باکس است
-                  </p>
-                  {status === 'open' && campaign.remaining_capacity > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onParticipate(campaign);
-                      }}
-                      className="btn-brand px-5 py-2.5 rounded-xl text-xs font-bold"
-                    >
-                      رزرو سهم و ورود به گفتگو
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="space-y-2.5 min-h-[180px] max-h-[260px] overflow-y-auto px-1">
-                    {comments.length === 0 ? (
-                      <p className="text-xs text-center text-slate-400 py-10">
-                        اولین پیام هماهنگی را بفرستید.
-                      </p>
-                    ) : (
-                      comments.map((c) => (
-                        <div
-                          key={c.id}
-                          className={`p-3 rounded-2xl text-xs max-w-[82%] ${
-                            c.is_leader
-                              ? 'bg-indigo-100 dark:bg-indigo-900/50 mr-auto'
-                              : 'bg-slate-100 dark:bg-slate-800 ml-auto'
-                          }`}
-                        >
-                          <p className="font-bold mb-1 text-slate-800 dark:text-slate-100">
-                            {c.user_name}
-                            {c.is_leader && (
-                              <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded-full mr-1.5">
-                                سرگروه
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{c.text}</p>
-                        </div>
-                      ))
+                ) : chatForbidden ? (
+                  <div className="flex flex-col items-center justify-center text-center py-10 px-4 gap-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
+                      <Lock className="w-6 h-6" />
+                    </div>
+                    <p className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                      کانال هماهنگی تحویل مخصوص اعضای باکس است
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
+                      برای حفظ حریم خصوصی زمان و مکان تحویل، فقط سرگروه و خریداران این باکس به این کانال دسترسی دارند.
+                    </p>
+                    {status === 'open' && campaign.remaining_capacity > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onParticipate(campaign);
+                        }}
+                        className="btn-brand px-5 py-2.5 rounded-xl text-xs font-bold"
+                      >
+                        رزرو سهم و ورود به هماهنگی تحویل
+                      </button>
                     )}
                   </div>
-                  <form onSubmit={handleSend} className="flex gap-2">
-                    <input
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      placeholder="پیام هماهنگی تحویل..."
-                      className="flex-1 h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    <button
-                      type="submit"
-                      aria-label="ارسال پیام"
-                      className="btn-brand w-11 h-11 rounded-xl shrink-0"
-                    >
-                      <Send className="w-4 h-4" />
-                    </button>
-                  </form>
-                </div>
-              )
+                ) : (
+                  <div className="space-y-3">
+                    <div className="space-y-2.5 min-h-[160px] max-h-[250px] overflow-y-auto px-1">
+                      {comments.length === 0 ? (
+                        <p className="text-xs text-center text-slate-400 py-10">
+                          {chatChannel === 'PUBLIC_QA'
+                            ? 'هنوز پرسشی ثبت نشده است. اگر سوالی درباره کالا دارید بپرسید.'
+                            : 'اولین پیام هماهنگی زمان و مکان تحویل را بفرستید.'}
+                        </p>
+                      ) : (
+                        comments.map((c) => (
+                          <div
+                            key={c.id}
+                            className={`p-3 rounded-2xl text-xs max-w-[82%] ${
+                              c.is_leader
+                                ? 'bg-indigo-100 dark:bg-indigo-900/50 mr-auto'
+                                : 'bg-slate-100 dark:bg-slate-800 ml-auto'
+                            }`}
+                          >
+                            <p className="font-bold mb-1 text-slate-800 dark:text-slate-100">
+                              {c.user_name}
+                              {c.is_leader && (
+                                <span className="text-[10px] bg-indigo-600 text-white px-1.5 py-0.5 rounded-full mr-1.5">
+                                  سرگروه
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{c.text}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <form onSubmit={handleSend} className="flex gap-2">
+                      <input
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder={
+                          chatChannel === 'PUBLIC_QA'
+                            ? user
+                              ? 'پرسش خود را درباره این باکس بنویسید...'
+                              : 'برای ثبت پرسش ابتدا وارد حساب کاربری شوید'
+                            : 'پیام هماهنگی زمان و مکان تحویل...'
+                        }
+                        disabled={!user}
+                        className="flex-1 h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!user}
+                        aria-label="ارسال پیام"
+                        className="btn-brand w-11 h-11 rounded-xl shrink-0 disabled:opacity-50"
+                      >
+                        <Send className="w-4 h-4" />
+                      </button>
+                    </form>
+                  </div>
+                )}
+              </div>
             )}
 
             {tab === 'reviews' && (

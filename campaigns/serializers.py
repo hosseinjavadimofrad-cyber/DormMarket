@@ -453,6 +453,11 @@ class LeaderRatingSerializer(serializers.ModelSerializer):
 class CommentSerializer(serializers.ModelSerializer):
     user_name = serializers.SerializerMethodField()
     is_leader = serializers.SerializerMethodField()
+    channel = serializers.ChoiceField(
+        choices=Comment.CHANNEL_CHOICES,
+        default='DELIVERY_COORD',
+        required=False,
+    )
     text = serializers.CharField(
         error_messages={
             'required': 'متن پیام الزامی است.',
@@ -462,7 +467,13 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ['id', 'user_name', 'text', 'created_at', 'is_leader']
+        fields = ['id', 'user_name', 'channel', 'text', 'created_at', 'is_leader']
+
+    def to_internal_value(self, data):
+        mutable = data.copy() if hasattr(data, 'copy') else dict(data)
+        if 'text' not in mutable and 'body' in mutable:
+            mutable['text'] = mutable['body']
+        return super().to_internal_value(mutable)
 
     def validate_text(self, value):
         cleaned = value.strip()

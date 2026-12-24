@@ -1241,29 +1241,186 @@ class VerifiedReviewsListView(generics.ListAPIView):
 
 class CommentListCreateView(generics.ListCreateAPIView):
     serializer_class = CommentSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
-    def _get_campaign_with_access_check(self):
+    def _resolve_channel(self):
+        raw = (
+            self.request.query_params.get('channel')
+            if self.request.method == 'GET'
+            else (self.request.data.get('channel') or self.request.query_params.get('channel'))
+        )
+        channel = str(raw or 'DELIVERY_COORD').strip().upper()
+        if channel not in ('PUBLIC_QA', 'DELIVERY_COORD'):
+            return 'DELIVERY_COORD'
+        return channel
+
+    def _get_campaign_with_access_check(self, channel, is_write=False):
         campaign = get_object_or_404(Campaign, pk=self.kwargs['pk'])
-        if not is_campaign_member(campaign, self.request.user):
-            raise PermissionDenied("فقط خریداران این باکس، سرگروه و مدیر به گفتگوی هماهنگی دسترسی دارند.")
+        user = self.request.user
+        if channel == 'PUBLIC_QA':
+            if is_write and (not user or not user.is_authenticated):
+                raise PermissionDenied("برای ارسال پرسش در باکس ابتدا وارد حساب کاربری شوید.")
+            return campaign
+        # کانال هماهنگی تحویل اعضا: فقط سرگروه، خریداران فعال باکس و مدیر
+        if not user or not user.is_authenticated:
+            raise PermissionDenied("فقط خریداران این باکس، سرگروه و مدیر به گفتگوی هماهنگی تحویل دسترسی دارند.")
+        if not is_campaign_member(campaign, user):
+            raise PermissionDenied("فقط خریداران این باکس، سرگروه و مدیر به گفتگوی هماهنگی تحویل دسترسی دارند.")
         return campaign
 
+    def list(self, request, *args, **kwargs):
+        channel = self._resolve_channel()
+        if channel == 'DELIVERY_COORD' and (not request.user or not request.user.is_authenticated):
+            return Response(
+                {'detail': 'برای مشاهده گفتگوی هماهنگی تحویل ابتدا وارد حساب کاربری شوید.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        return super().list(request, *args, **kwargs)
+
+    def create(self, request, *args, **kwargs):
+        if not request.user or not request.user.is_authenticated:
+            return Response(
+                {'detail': 'برای ارسال پیام ابتدا وارد حساب کاربری شوید.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        return super().create(request, *args, **kwargs)
+
     def get_queryset(self):
-        campaign = self._get_campaign_with_access_check()
-        return Comment.objects.filter(campaign=campaign).select_related('user', 'campaign').order_by('created_at')
+        channel = self._resolve_channel()
+        campaign = self._get_campaign_with_access_check(channel, is_write=False)
+        return (
+            Comment.objects.filter(campaign=campaign, channel=channel)
+            .select_related('user', 'campaign')
+            .order_by('created_at')
+        )
 
     def perform_create(self, serializer):
-        campaign = self._get_campaign_with_access_check()
-        serializer.save(user=self.request.user, campaign=campaign)
+        channel = self._resolve_channel()
+        campaign = self._get_campaign_with_access_check(channel, is_write=True)
+        serializer.save(user=self.request.user, campaign=campaign, channel=channel)
 
-        # نوتیفیکیشن برای سرگروه
         if self.request.user != campaign.leader:
             Notification.objects.create(
                 user=campaign.leader,
-                title="پیام جدید در چت 💬",
-                message=f"پیام جدیدی در باکس {campaign.product_name} ارسال شد.",
+                title="پرسش عمومی جدید در باکس" if channel == 'PUBLIC_QA' else "پیام جدید در هماهنگی تحویل",
+                message=(
+                    f"پرسش جدیدی در بخش پرسش‌وپاسخ عمومی باکس «{campaign.product_name}» ثبت شد."
+                    if channel == 'PUBLIC_QA'
+                    else f"پیام جدیدی در کانال هماهنگی تحویل باکس «{campaign.product_name}» ارسال شد."
+                ),
             )
+
+
+@extend_schema(
+    tags=['Reviews'],
+    summary='ثبت امتیاز و نظر خریدار برای سرگروه بر اساس شناسه مشارکت',
+    request=LeaderRatingSerializer,
+    responses={
+        201: inline_serializer(
+            name='ParticipationReviewResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'rating': LeaderRatingSerializer(),
+                'leader_rating_avg': serializers.FloatField(allow_null=True),
+                'leader_rating_count': serializers.IntegerField(),
+            },
+        )
+    },
+)
+class ParticipationReviewCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        participation = get_object_or_404(
+            Participation.objects.select_related('campaign', 'campaign__leader'),
+            pk=pk,
+        )
+        campaign = participation.campaign
+
+        if participation.user_id != request.user.id:
+            return Response(
+                {'detail': 'فقط خریدار همین سهم می‌تواند برای این مشارکت امتیاز ثبت کند.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if participation.is_refunded:
+            return Response(
+                {'detail': 'برای مشارکت‌های لغوشده یا بازگشت‌وجه امکان ثبت امتیاز وجود ندارد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if campaign.leader_id == request.user.id:
+            return Response(
+                {'detail': 'سرگروه نمی‌تواند به خودش امتیاز دهد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not participation.is_received and campaign.status != 'delivered':
+            return Response(
+                {'detail': 'ثبت امتیاز تنها پس از تایید تحویل کالا امکان‌پذیر است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if LeaderRating.objects.filter(campaign=campaign, rater=request.user).exists():
+            return Response(
+                {'detail': 'شما قبلاً برای این باکس امتیاز و نظر ثبت کرده‌اید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = {
+            'score': request.data.get('score', request.data.get('rating')),
+            'comment': request.data.get('comment', ''),
+        }
+        serializer = LeaderRatingSerializer(data=payload)
+        serializer.is_valid(raise_exception=True)
+        rating = serializer.save(campaign=campaign, rater=request.user, leader=campaign.leader)
+
+        agg = LeaderRating.objects.filter(leader=campaign.leader).aggregate(avg=Avg('score'), count=Count('id'))
+        Notification.objects.create(
+            user=campaign.leader,
+            title='نظر و امتیاز خریدار تاییدشده',
+            message=f'یکی از خریداران باکس «{campaign.product_name}» پس از تحویل کالا امتیاز {rating.score} از ۵ ثبت کرد.',
+        )
+
+        return Response({
+            'detail': 'امتیاز و نظر شما با موفقیت ثبت شد.',
+            'rating': LeaderRatingSerializer(rating).data,
+            'leader_rating_avg': round(agg['avg'], 1) if agg['avg'] is not None else None,
+            'leader_rating_count': agg['count'] or 0,
+        }, status=status.HTTP_201_CREATED)
+
+
+@extend_schema(
+    tags=['Reviews'],
+    summary='مشاهده عمومی میانگین امتیاز و نظرات تاییدشده یک سرگروه',
+    responses={
+        200: inline_serializer(
+            name='LeaderReviewsResponse',
+            fields={
+                'leader_id': serializers.IntegerField(),
+                'leader_name': serializers.CharField(),
+                'rating_avg': serializers.FloatField(allow_null=True),
+                'rating_count': serializers.IntegerField(),
+                'reviews': LeaderRatingSerializer(many=True),
+            },
+        )
+    },
+)
+class LeaderReviewsListView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk):
+        leader = get_object_or_404(Student, pk=pk)
+        reviews_qs = (
+            LeaderRating.objects.filter(leader=leader)
+            .select_related('rater', 'campaign', 'leader')
+            .order_by('-created_at')
+        )
+        agg = reviews_qs.aggregate(avg=Avg('score'), count=Count('id'))
+        leader_name = f"{leader.first_name} {leader.last_name}".strip() or 'سرگروه'
+        return Response({
+            'leader_id': leader.id,
+            'leader_name': leader_name,
+            'rating_avg': round(agg['avg'], 1) if agg['avg'] is not None else None,
+            'rating_count': agg['count'] or 0,
+            'reviews': LeaderRatingSerializer(reviews_qs[:50], many=True).data,
+        })
 
 
 class NotificationListView(generics.ListAPIView):

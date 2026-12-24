@@ -133,8 +133,19 @@ class EscrowDispute(models.Model):
 
 
 class Comment(models.Model):
+    CHANNEL_CHOICES = [
+        ('PUBLIC_QA', 'پرسش و پاسخ عمومی'),
+        ('DELIVERY_COORD', 'هماهنگی تحویل اعضا'),
+    ]
+
     campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE, related_name='comments')
     user = models.ForeignKey(Student, on_delete=models.CASCADE)
+    channel = models.CharField(
+        max_length=20,
+        choices=CHANNEL_CHOICES,
+        default='DELIVERY_COORD',
+        verbose_name='کانال پیام',
+    )
     text = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -18,6 +18,8 @@ from campaigns.views import (
     OpenEscrowDisputeView,
     EscrowDisputeListView,
     AdminResolveDisputeView,
+    ParticipationReviewCreateView,
+    LeaderReviewsListView,
 )
 
 
@@ -31,6 +33,8 @@ urlpatterns = [
     path('api/accounts/', include('accounts.urls')),
     path('api/campaigns/', include('campaigns.urls')),
     path('api/participations/<int:pk>/dispute/', OpenEscrowDisputeView.as_view(), name='participation-dispute'),
+    path('api/participations/<int:pk>/review/', ParticipationReviewCreateView.as_view(), name='participation-review'),
+    path('api/leaders/<int:pk>/reviews/', LeaderReviewsListView.as_view(), name='leader-reviews'),
     path('api/disputes/', EscrowDisputeListView.as_view(), name='escrow-disputes'),
     path('api/admin/disputes/<int:pk>/resolve/', AdminResolveDisputeView.as_view(), name='admin-resolve-dispute'),
     path('api/admin/export/transactions/', AdminExportTransactionsCSVView.as_view(), name='admin-export-transactions-csv'),
