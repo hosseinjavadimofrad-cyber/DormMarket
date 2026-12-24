@@ -341,7 +341,7 @@ export default function CampaignCard({
             {isAlmostFull && discountPct && (
               <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gradient-to-l from-orange-600 to-amber-500 text-white text-[10px] font-black shadow-sm tabular-nums">
                 <Flame className="w-2.5 h-2.5 fill-white shrink-0" />
-                {percent.toLocaleString('fa-IR')}٪ پر شده
+                فقط {formatPrice(campaign.remaining_capacity)} سهم تا تکمیل
               </span>
             )}
           </div>

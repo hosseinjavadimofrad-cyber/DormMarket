@@ -9,6 +9,7 @@ import {
   ArrowUp,
   ExternalLink,
   Lock,
+  Code2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ZarinpalLogo } from './BrandLogos';
@@ -166,13 +167,19 @@ export default function Footer({
           </div>
         </div>
 
-        {/* نوار باریک پایینی */}
-        <div className="border-t border-slate-200/80 dark:border-slate-800 mt-8 pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <p>© DormMarket — تمامی حقوق محفوظ است.</p>
+        {/* نوار پایینی فوتر: کپی‌رایت، امضای رسمی توسعه‌دهنده و بازگشت به بالا */}
+        <div className="border-t border-slate-200/80 dark:border-slate-800 mt-8 pt-5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <p className="font-medium">© DormMarket — تمامی حقوق سامانه محفوظ است.</p>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 font-bold self-start md:self-auto">
+            <Code2 className="w-3.5 h-3.5 text-[var(--brand-primary-hex)] shrink-0" />
+            <span>طراحی و توسعه داده شده توسط مهندس حسین جوادی مفرد</span>
+          </div>
+
           <button
             type="button"
             onClick={scrollToTop}
-            className="inline-flex items-center gap-1 self-start sm:self-auto font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 self-start md:self-auto font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
           >
             <span>بازگشت به بالا</span>
             <ArrowUp className="w-3.5 h-3.5" />

@@ -21,6 +21,8 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
+  KeyRound,
+  Code2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -108,10 +110,10 @@ const evaluatePasswordStrength = (password = '') => {
 };
 
 export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAuthSuccess }) {
-  const { login, register } = useAuth();
+  const { login, register, logout } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [demoLoadingRole, setDemoLoadingRole] = useState('');
+  const [studentDemoLoading, setStudentDemoLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -322,25 +324,25 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     }
   };
 
-  const handleDemoQuickLogin = async (role) => {
-    if (loading || demoLoadingRole) return;
-    const creds =
-      role === 'admin'
-        ? { phone: '09120000000', pass: 'Admin1234', targetTab: 'admin', label: 'پنل مدیریت' }
-        : { phone: '09121111111', pass: 'Demo1234', targetTab: 'explore', label: 'حساب دانشجو' };
-    setDemoLoadingRole(role);
+  const handleStudentDemoLogin = async () => {
+    if (loading || studentDemoLoading) return;
+    setStudentDemoLoading(true);
     setFormError('');
     setErrors({});
     try {
-      await login(creds.phone, creds.pass);
-      toast.success(`ورود با ${creds.label} انجام شد.`);
-      onAuthSuccess?.(creds.targetTab);
+      const loggedInUser = await login('09121111111', 'Demo1234');
+      if (loggedInUser?.is_staff || loggedInUser?.is_superuser) {
+        logout?.();
+        throw new Error('ورود آزمایشی برای حساب‌های مدیریتی مجاز نیست.');
+      }
+      toast.success('ورود با حساب دانشجوی آزمایشی انجام شد.');
+      onAuthSuccess?.('explore');
     } catch (err) {
-      const { message } = extractDrfErrors(err, 'ورود با حساب آزمایشی ناموفق بود.');
+      const { message } = extractDrfErrors(err, 'ورود با حساب دانشجوی آزمایشی ناموفق بود.');
       setFormError(message);
       toast.error(message);
     } finally {
-      setDemoLoadingRole('');
+      setStudentDemoLoading(false);
     }
   };
 
@@ -352,7 +354,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     }`;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-3 sm:p-6 relative overflow-x-clip bg-transparent font-sans tracking-normal">
+    <div className="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 gap-3.5 relative overflow-x-clip bg-transparent font-sans tracking-normal">
       {/* کارت مرکزی دو‌ستونه مرتب */}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
@@ -542,12 +544,15 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
             </div>
           </div>
 
-          <div className="relative z-10 pt-3.5 border-t border-white/15">
-            <div className="grid grid-cols-2 gap-2">
+          <div className="relative z-10 pt-3.5 border-t border-white/15 space-y-2.5">
+            <p className="text-[11px] font-bold text-white/85 text-center">
+              مقایسه خودکار قیمت با فروشگاه‌های معتبر
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
               {STORE_BRAND_LIST.map((store) => (
                 <span
                   key={store.id}
-                  className="inline-flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white/95"
+                  className="h-10 inline-flex items-center justify-center gap-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white/95 transition-colors"
                 >
                   <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                   <span className="truncate">{store.name}</span>
@@ -923,50 +928,66 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
               )}
             </button>
 
-            {/* دسترسی سریع آزمایشی برای ارزیابی بدون نیاز به تایپ */}
+            {/* کارت مینیمال ورود آزمایشی دانشجو + اعلان امنیتی مدیران */}
             {isLogin && (
-              <div className="pt-4 mt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
-                <p className="text-xs font-bold text-slate-500 dark:text-slate-400 text-center">
-                  حساب‌های آزمایشی برای بررسی سامانه
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    disabled={loading || Boolean(demoLoadingRole)}
-                    onClick={() => handleDemoQuickLogin('student')}
-                    className="btn-secondary h-10 px-3 rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    {demoLoadingRole === 'student' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                    ) : (
-                      <User className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    )}
-                    <span>ورود با حساب دانشجو</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loading || Boolean(demoLoadingRole)}
-                    onClick={() => handleDemoQuickLogin('admin')}
-                    className="btn-secondary h-10 px-3 rounded-xl text-xs font-bold disabled:opacity-50"
-                  >
-                    {demoLoadingRole === 'admin' ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                    ) : (
-                      <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    )}
-                    <span>ورود با پنل مدیریت</span>
-                  </button>
+              <div className="mt-3 rounded-2xl bg-slate-50/90 dark:bg-slate-900/65 border border-slate-200/85 dark:border-slate-700/65 p-3.5 space-y-2.5">
+                <button
+                  type="button"
+                  disabled={loading || studentDemoLoading}
+                  onClick={handleStudentDemoLogin}
+                  className="group w-full p-2.5 rounded-xl bg-white dark:bg-slate-800/90 hover:bg-indigo-50/60 dark:hover:bg-slate-800 border border-slate-200/85 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500/60 flex items-center justify-between gap-3 text-right shadow-2xs transition-all cursor-pointer disabled:opacity-55"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-[var(--brand-soft-bg)] border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] flex items-center justify-center shrink-0">
+                      {studentDemoLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      ) : (
+                        <User className="w-4 h-4 shrink-0" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-[13px] font-extrabold text-slate-800 dark:text-slate-100 truncate">
+                        ورود سریع با حساب دانشجوی آزمایشی
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        جهت مشاهده سریع ویترین و خرید گروهی
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowLeft className="w-4 h-4 text-slate-400 group-hover:text-[var(--brand-primary-hex)] group-hover:-translate-x-0.5 transition-all shrink-0" />
+                </button>
+
+                <div className="flex items-center justify-center gap-1.5 pt-2 border-t border-slate-200/75 dark:border-slate-800 text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-center leading-relaxed">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-primary-hex)] shrink-0" />
+                  <span>ورود مدیران سامانه فقط با شماره و رمز عبور اختصاصی از فرم بالا انجام می‌شود</span>
                 </div>
               </div>
             )}
 
-            <div className="pt-2 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium text-center">
-              <PackageCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>حفظ حریم خصوصی شماره تماس و پرداخت امانی زرین‌پال</span>
+            {/* نوار اعتماد پایینی با ۳ بج هم‌تراز */}
+            <div className="pt-2.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/85 dark:bg-emerald-950/35 border border-emerald-200/75 dark:border-emerald-800/55 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                <PackageCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>پرداخت امانی زرین‌پال</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>حفظ حریم خصوصی شماره تماس</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50/85 dark:bg-indigo-950/40 border border-indigo-200/75 dark:border-indigo-800/55 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                <span>تحویل با کد ۶ رقمی</span>
+              </span>
             </div>
           </form>
         </div>
       </motion.div>
+
+      {/* امضای ظریف توسعه‌دهنده در پایین صفحه ورود */}
+      <p className="relative z-10 inline-flex items-center justify-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 text-center">
+        <Code2 className="w-3.5 h-3.5 text-[var(--brand-primary-hex)] opacity-85 shrink-0" />
+        <span>طراحی و توسعه داده شده توسط مهندس حسین جوادی مفرد</span>
+      </p>
     </div>
   );
 }

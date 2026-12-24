@@ -97,7 +97,7 @@ export const validateProductNameField = (rawValue, { required = true } = {}) => 
   return '';
 };
 
-export const isAdminUser = (user) => Boolean(user && (user.is_staff || user.is_superuser));
+export const isAdminUser = (user) => Boolean(user && user.is_staff);
 
 export const ACCENT_THEMES = [
   { id: 'indigo', label: 'نیلی', desc: 'پیش‌فرض مدرن', swatch: '#4f46e5', secondary: '#7c3aed' },

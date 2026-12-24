@@ -37,7 +37,7 @@ from .services import (
 
 
 def is_admin_user(user):
-    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+    return bool(user and user.is_authenticated and user.is_staff)
 
 
 def is_campaign_member(campaign, user):

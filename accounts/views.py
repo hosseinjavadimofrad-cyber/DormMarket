@@ -30,7 +30,7 @@ class IsPlatformAdmin(permissions.BasePermission):
 
     def has_permission(self, request, view):
         user = request.user
-        return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+        return bool(user and user.is_authenticated and user.is_staff)
 
 
 def paginate_queryset(queryset, request, default_page_size=10, max_page_size=50):

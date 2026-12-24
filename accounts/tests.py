@@ -164,3 +164,64 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
         res = self.client.post('/api/accounts/wallet/simulate-local/', {'amount': 100_000}, format='json')
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data['wallet_balance'], 300_000)
+
+    def test_10_admin_requires_real_credentials_and_is_staff_privilege(self):
+        # تلاش برای تزریق is_staff یا is_superuser در ثبت‌نام نباید سطح دسترسی ایجاد کند
+        reg_res = self.client.post(
+            '/api/accounts/register/',
+            {
+                'phone_number': '09127778899',
+                'first_name': 'کاربر',
+                'last_name': 'معمولی',
+                'dormitory_name': 'صدف',
+                'room_number': '210',
+                'password': 'StrongPassword99',
+                'password_confirm': 'StrongPassword99',
+                'is_staff': True,
+                'is_superuser': True,
+            },
+            format='json',
+        )
+        self.assertEqual(reg_res.status_code, status.HTTP_201_CREATED)
+        created_user = Student.objects.get(phone_number='09127778899')
+        self.assertFalse(created_user.is_staff)
+        self.assertFalse(created_user.is_superuser)
+
+        # ورود مدیر با رمز اشتباه رد می‌شود (هیچ مسیر ورود بدون رمز عبور وجود ندارد)
+        bad_login = self.client.post(
+            '/api/token/',
+            {'phone_number': self.admin.phone_number, 'password': 'WrongPassword123'},
+            format='json',
+        )
+        self.assertEqual(bad_login.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # حتی اگر کاربری is_superuser=True اما is_staff=False باشد، APIهای مدیریت برای is_staff=True محفوظ است
+        non_staff = Student.objects.create_user(
+            phone_number='09126665544',
+            password='SafePass1234',
+            first_name='تست',
+            last_name='غیرمدیر',
+            dormitory_name='گلستان',
+            room_number='110',
+            is_staff=False,
+            is_superuser=True,
+        )
+        self.client.force_authenticate(user=non_staff)
+        self.assertEqual(
+            self.client.get('/api/campaigns/admin-stats/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # ورود واقعی مدیر با شماره موبایل و رمز عبور صحیح موفق و مجاز به پنل مدیریت است
+        self.client.force_authenticate(user=None)
+        ok_login = self.client.post(
+            '/api/token/',
+            {'phone_number': self.admin.phone_number, 'password': 'AdminPass1234'},
+            format='json',
+        )
+        self.assertEqual(ok_login.status_code, status.HTTP_200_OK)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {ok_login.data['access']}")
+        self.assertEqual(
+            self.client.get('/api/campaigns/admin-stats/').status_code,
+            status.HTTP_200_OK,
+        )

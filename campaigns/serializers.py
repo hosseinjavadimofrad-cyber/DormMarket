@@ -13,7 +13,7 @@ ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 
 
 def _is_admin(user):
-    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+    return bool(user and user.is_authenticated and user.is_staff)
 
 
 class ParticipationSerializer(serializers.ModelSerializer):
