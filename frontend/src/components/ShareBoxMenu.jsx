@@ -30,8 +30,8 @@ export default function ShareBoxMenu({ campaign, variant = 'card', onOpenQr }) {
   if (!campaign) return null;
 
   const getShareUrl = () => {
-    if (typeof window === 'undefined') return `/market?box=${campaign.id}`;
-    return `${window.location.origin}/market?box=${campaign.id}`;
+    if (typeof window === 'undefined') return `/?box=${campaign.id}`;
+    return `${window.location.origin}/?box=${campaign.id}`;
   };
 
   const shareText = `باکس خرید گروهی «${campaign.product_name}» در DormMarket — هر سهم فقط ${formatPrice(

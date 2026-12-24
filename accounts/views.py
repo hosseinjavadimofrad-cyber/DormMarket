@@ -251,7 +251,7 @@ class WalletTopUpVerifyView(APIView):
             or request.headers.get('Origin')
             or request.headers.get('Referer')
         )
-        frontend_redirect_url = f"{return_origin}/market?payment="
+        frontend_redirect_url = f"{return_origin}/?payment="
 
         if payment_status != 'OK' or not payment_id_raw or not authority:
             return HttpResponseRedirect(f"{frontend_redirect_url}failed")

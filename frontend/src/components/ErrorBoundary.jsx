@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component {
 
   handleGoHome = () => {
     this.setState({ hasError: false, errorMessage: '' });
-    window.location.href = '/market';
+    window.location.href = '/';
   };
 
   render() {

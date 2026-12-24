@@ -205,11 +205,11 @@ function getTabFromPathname(pathname) {
 }
 
 function getPathnameForState(tab, currentUser) {
-  if (tab === 'login') return currentUser ? '/market' : '/login';
+  if (tab === 'login') return currentUser ? '/' : '/login';
   if (tab === 'dashboard') return currentUser ? '/dashboard' : '/login';
   if (tab === 'guide') return '/guide';
-  if (tab === 'admin') return isAdminUser(currentUser) ? '/admin' : currentUser ? '/market' : '/login';
-  return '/market';
+  if (tab === 'admin') return isAdminUser(currentUser) ? '/admin' : currentUser ? '/' : '/login';
+  return '/';
 }
 
 function getTitleForState(tab, currentUser) {
@@ -563,7 +563,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // همگام‌سازی آدرس تمیز مرورگر (/market، /dashboard، /admin، /login) و عنوان تب
+  // همگام‌سازی آدرس تمیز مرورگر (/، /dashboard، /admin، /login) و ریدایرکت جایگزین مسیر قدیمی /market به /
   useEffect(() => {
     if (authLoading) return;
     const targetPath = getPathnameForState(activeTab, user);
@@ -574,7 +574,7 @@ export default function App() {
     const nextUrl = `${targetPath}${currentSearch}`;
 
     if (currentPath !== targetPath) {
-      if (!hasInitializedRouteRef.current || isPopStateNavRef.current) {
+      if (!hasInitializedRouteRef.current || isPopStateNavRef.current || currentPath === '/market') {
         window.history.replaceState({ tab: activeTab }, '', nextUrl);
       } else {
         window.history.pushState({ tab: activeTab }, '', nextUrl);

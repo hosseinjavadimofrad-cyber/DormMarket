@@ -31,8 +31,8 @@ export default function BoxQrModal({ campaign, onClose }) {
 
   const shareUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/market?box=${campaign.id}`
-      : `/market?box=${campaign.id}`;
+      ? `${window.location.origin}/?box=${campaign.id}`
+      : `/?box=${campaign.id}`;
 
   const { store, retailPrice } = parseStoreLinkMeta(campaign.product_link);
   const discountPct = computeDiscountPercent(campaign.unit_price, retailPrice);
