@@ -26,7 +26,7 @@ function getCurrentQuoteIndex() {
   return Math.floor(Date.now() / TWELVE_HOURS_MS) % STUDENT_QUOTES.length;
 }
 
-export default function DailyQuoteStrip() {
+export default function DailyQuoteStrip({ variant = 'default' }) {
   const [activeIndex, setActiveIndex] = useState(() => getCurrentQuoteIndex());
 
   useEffect(() => {
@@ -38,6 +38,23 @@ export default function DailyQuoteStrip() {
   }, []);
 
   const current = STUDENT_QUOTES[activeIndex];
+
+  if (variant === 'hero') {
+    return (
+      <div className="relative z-10 mt-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 flex items-center gap-2 text-xs text-white/95">
+        <Quote className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
+        <div
+          key={activeIndex}
+          className="animate-fade-up flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 flex-1 leading-relaxed"
+        >
+          <span className="font-medium text-white/95">«{current.text}»</span>
+          <span className="font-extrabold text-emerald-200 whitespace-nowrap">
+            — {current.author}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

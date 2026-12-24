@@ -52,6 +52,7 @@ import WalletModal from './components/WalletModal';
 import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import WishlistSection from './components/WishlistSection';
+import DailyQuoteStrip from './components/DailyQuoteStrip';
 
 function CountUpNumber({ target, duration = 700, format = (v) => v.toLocaleString('fa-IR') }) {
   const [display, setDisplay] = useState(0);
@@ -1200,7 +1201,7 @@ export default function App() {
                 className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-8 space-y-3.5"
               >
                 {/* بنر هیرو کم‌ارتفاع و مارکت‌پلیسی برای نمایش سریع باکس‌ها در نمای اول */}
-                <section className="ui-hero-banner rounded-[24px] px-5 py-4 sm:px-6 sm:py-4.5 text-white relative overflow-hidden">
+                <section className="ui-hero-banner rounded-[24px] px-5 py-3.5 sm:px-6 sm:py-4 text-white relative overflow-hidden">
                   {/* هاله‌های نوری بسیار ملایم و شناور داخل کادر بنر */}
                   <div
                     aria-hidden="true"
@@ -1285,6 +1286,9 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+
+                  {/* نوار شیشه‌ای باریک و تمام‌عرض جمله انگیزشی ۱۲ ساعته داخل بنر Hero */}
+                  <DailyQuoteStrip variant="hero" />
                 </section>
 
                 {/* نوار باریک و مدرن «در آستانه تکمیل» (فقط در صورت وجود باکس نزدیک به تکمیل) */}
@@ -1510,14 +1514,14 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* ردیف دوم (تک‌خطی و بدون هم‌پوشانی): وضعیت‌ها + مرتب‌سازی + فیلتر پیشرفته + تغییر نما */}
-                  <div className="px-3.5 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
-                    <div className="flex items-center gap-1.5 shrink-0">
+                  {/* ردیف دوم (بدون سرریز و بریدگی در لپ‌تاپ و موبایل): وضعیت‌ها + مرتب‌سازی + فیلتر پیشرفته + تغییر نما */}
+                  <div className="px-3.5 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2">
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setBookmarkedOnly((b) => !b)}
-                        className={`shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-bold transition-colors cursor-pointer border whitespace-nowrap ${
+                        className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer border whitespace-nowrap ${
                           bookmarkedOnly
                             ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white border-transparent shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400'
@@ -1531,7 +1535,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setLeaderFilter(null)}
-                          className="shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Users className="w-3.5 h-3.5 shrink-0" />
                           <span>سرگروه: {leaderFilter.name}</span>
@@ -1539,7 +1543,7 @@ export default function App() {
                         </button>
                       )}
 
-                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5" />
+                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 mx-0.5 hidden sm:block" />
 
                       {STATUS_FILTERS.map((st) => {
                         const Icon = st.icon;
@@ -1549,7 +1553,7 @@ export default function App() {
                             key={st.id || 'all'}
                             type="button"
                             onClick={() => setStatusFilter(st.id)}
-                            className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-transparent'
@@ -1562,13 +1566,13 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
                           <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
                           <span>مرتب‌سازی:</span>
                         </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex flex-wrap items-center gap-1">
                           {SORT_OPTIONS.map((opt) => {
                             const Icon = opt.icon;
                             const active = ordering === opt.id;
@@ -1577,7 +1581,7 @@ export default function App() {
                                 key={opt.id}
                                 type="button"
                                 onClick={() => setOrdering(opt.id)}
-                                className={`shrink-0 h-8 inline-flex items-center gap-1 px-3 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                                className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                   active
                                     ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
                                     : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
@@ -1595,20 +1599,20 @@ export default function App() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                           <span>پاک‌سازی</span>
                         </button>
                       )}
 
-                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800" />
+                      <span className="shrink-0 h-4 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
 
                       {/* دکمه بازشوی فیلتر پیشرفته (بازه قیمت سهم و خوابگاه) */}
                       <button
                         type="button"
                         onClick={() => setShowAdvancedFilters((v) => !v)}
-                        className={`shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
                           showAdvancedFilters || advancedFiltersCount > 0
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -1632,14 +1636,14 @@ export default function App() {
                       <div
                         role="group"
                         aria-label="تغییر نمای نمایش باکس‌ها"
-                        className="shrink-0 inline-flex items-center p-0.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs"
+                        className="shrink-0 inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs"
                       >
                         <button
                           type="button"
                           onClick={() => setViewMode('grid')}
                           title="نمای کارتی"
                           aria-label="نمای کارتی"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
                             viewMode === 'grid'
                               ? 'bg-indigo-600 text-white shadow-2xs'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1653,7 +1657,7 @@ export default function App() {
                           onClick={() => setViewMode('list')}
                           title="نمای لیستی فشرده"
                           aria-label="نمای لیستی فشرده"
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
                             viewMode === 'list'
                               ? 'bg-indigo-600 text-white shadow-2xs'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
