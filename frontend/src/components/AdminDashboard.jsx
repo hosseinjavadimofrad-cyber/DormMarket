@@ -49,6 +49,7 @@ import LedgerAuditModal from './admin/LedgerAuditModal';
 const ADMIN_TABS = [
   { id: 'overview', label: 'نمای کلی و نمودارها', icon: LayoutDashboard },
   { id: 'campaigns', label: 'مدیریت باکس‌ها', icon: Package },
+  { id: 'disputes', label: 'حل اختلاف امانی', icon: ShieldAlert },
   { id: 'users', label: 'مدیریت کاربران', icon: Users },
   { id: 'transactions', label: 'گزارش تراکنش‌ها', icon: Receipt },
 ];
@@ -197,6 +198,13 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
   const [txDirection, setTxDirection] = useState('');
   const [txPage, setTxPage] = useState(1);
 
+  // تب حل اختلاف امانی
+  const [disputes, setDisputes] = useState([]);
+  const [disputesLoading, setDisputesLoading] = useState(false);
+  const [disputeStatusFilter, setDisputeStatusFilter] = useState('OPEN');
+  const [disputeNotes, setDisputeNotes] = useState({});
+  const [resolvingDisputeId, setResolvingDisputeId] = useState(null);
+
   // پنجره تایید عملیات حساس
   const [confirmState, setConfirmState] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -250,6 +258,44 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
       toast.error(extractDrfErrors(err, 'خطا در دریافت خروجی اکسل (CSV).').message);
     } finally {
       setExportingCsv(false);
+    }
+  };
+
+  const fetchDisputesList = useCallback(async () => {
+    setDisputesLoading(true);
+    try {
+      const params = disputeStatusFilter ? `?status=${disputeStatusFilter}` : '';
+      const res = await api.get(`/disputes/${params}`);
+      setDisputes(Array.isArray(res.data) ? res.data : res.data?.results || []);
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در دریافت لیست اختلاف‌های مالی.').message);
+    } finally {
+      setDisputesLoading(false);
+    }
+  }, [disputeStatusFilter]);
+
+  useEffect(() => {
+    if (activeTab === 'disputes') {
+      Promise.resolve().then(() => fetchDisputesList());
+    }
+  }, [activeTab, fetchDisputesList]);
+
+  const handleResolveDispute = async (dispute, decision) => {
+    setResolvingDisputeId(dispute.id);
+    try {
+      const note = (disputeNotes[dispute.id] || '').trim();
+      const res = await api.post(`/admin/disputes/${dispute.id}/resolve/`, {
+        decision,
+        admin_note: note,
+      });
+      toast.success(res.data?.detail || 'حکم اختلاف مالی با موفقیت ثبت شد.');
+      setDisputeNotes((prev) => ({ ...prev, [dispute.id]: '' }));
+      await Promise.all([fetchDisputesList(), fetchStats({ silent: true })]);
+      onDataChanged?.();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در ثبت حکم اختلاف مالی.').message);
+    } finally {
+      setResolvingDisputeId(null);
     }
   };
 
@@ -615,12 +661,13 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
         </div>
       </div>
 
-      {/* نوار ۴ تب عملیاتی */}
+      {/* نوار ۵ تب عملیاتی */}
       <div className="ui-tab-rail">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-1">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-1">
           {ADMIN_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
+            const openCount = Number(stats?.open_disputes_count || 0);
             return (
               <button
                 key={tab.id}
@@ -634,6 +681,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span className="truncate">{tab.label}</span>
+                {tab.id === 'disputes' && openCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center tabular-nums shrink-0">
+                    {openCount.toLocaleString('fa-IR')}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -1700,6 +1752,151 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
 
               <PaginationBar meta={txData} onPageChange={(p) => setTxPage(p)} />
             </>
+          )}
+        </div>
+      )}
+
+      {/* ================= تب اختصاصی: حل اختلاف امانی ================= */}
+      {activeTab === 'disputes' && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/50 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { id: 'OPEN', label: 'اختلاف‌های باز' },
+                { id: 'REFUNDED_BUYER', label: 'بازگشت وجه به خریدار' },
+                { id: 'RELEASED_LEADER', label: 'آزادسازی برای سرگروه' },
+                { id: '', label: 'همه موارد' },
+              ].map((f) => (
+                <button
+                  key={f.id || 'all'}
+                  type="button"
+                  onClick={() => setDisputeStatusFilter(f.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    disputeStatusFilter === f.id
+                      ? 'bg-violet-600 text-white border-violet-600 shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={fetchDisputesList}
+              className="btn-secondary h-9 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${disputesLoading ? 'animate-spin' : ''}`} />
+              <span>بروزرسانی</span>
+            </button>
+          </div>
+
+          {disputesLoading ? (
+            <ListSkeleton />
+          ) : disputes.length === 0 ? (
+            <EmptyStateCard
+              icon={ShieldCheck}
+              title="اختلاف مالی در این دسته وجود ندارد"
+              subtitle="تمام تراکنش‌های امانی در وضعیت عادی و تحت نظارت سامانه قرار دارند."
+              hasFilters={Boolean(disputeStatusFilter)}
+              onReset={() => setDisputeStatusFilter('')}
+            />
+          ) : (
+            <div className="space-y-4">
+              {disputes.map((d) => {
+                const isOpen = d.status === 'OPEN';
+                const statusBadge =
+                  d.status === 'OPEN'
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-700'
+                    : d.status === 'REFUNDED_BUYER'
+                      ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300 border-sky-200 dark:border-sky-700'
+                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700';
+
+                return (
+                  <div
+                    key={d.id}
+                    className="rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/50 p-5 shadow-sm space-y-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-black text-slate-400 tabular-nums">
+                            اختلاف #{d.id}
+                          </span>
+                          <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                            {d.campaign_name}
+                          </h4>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusBadge}`}>
+                            {d.status_display}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                          <span>خریدار: <strong className="text-slate-700 dark:text-slate-200">{d.opened_by_name}</strong>{d.opened_by_phone ? ` (${d.opened_by_phone})` : ''}</span>
+                          <span>سرگروه: <strong className="text-slate-700 dark:text-slate-200">{d.leader_name}</strong>{d.leader_phone ? ` (${d.leader_phone})` : ''}</span>
+                          <span className="tabular-nums">مبلغ مورد اختلاف: <strong className="text-rose-600 dark:text-rose-400">{formatPrice(d.disputed_amount)} تومان</strong> ({formatPrice(d.reserved_shares)} سهم)</span>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                        {formatPersianDateTime(d.created_at)}
+                      </span>
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
+                      <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                        گزارش خریدار:
+                      </p>
+                      <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                        {d.reason}
+                      </p>
+                    </div>
+
+                    {isOpen ? (
+                      <div className="space-y-3 pt-1">
+                        <textarea
+                          rows={2}
+                          value={disputeNotes[d.id] || ''}
+                          onChange={(e) =>
+                            setDisputeNotes((prev) => ({ ...prev, [d.id]: e.target.value }))
+                          }
+                          placeholder="توضیح مدیر برای ثبت در پرونده و حکم نهایی (اختیاری)..."
+                          className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/40 resize-none"
+                        />
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={resolvingDisputeId === d.id}
+                            onClick={() => handleResolveDispute(d, 'refund_buyer')}
+                            className="h-10 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>بازگشت وجه به خریدار</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={resolvingDisputeId === d.id}
+                            onClick={() => handleResolveDispute(d, 'release_leader')}
+                            className="h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>آزادسازی به نفع سرگروه</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <span>
+                          حکم صادرشده توسط <strong className="text-slate-700 dark:text-slate-200">{d.resolved_by_name || 'مدیریت'}</strong>
+                          {d.admin_note ? ` — توضیح: ${d.admin_note}` : ''}
+                        </span>
+                        {d.resolved_at && (
+                          <span className="tabular-nums">{formatPersianDateTime(d.resolved_at)}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}

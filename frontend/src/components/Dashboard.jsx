@@ -25,6 +25,9 @@ import {
   Moon,
   Type,
   Check,
+  Copy,
+  AlertTriangle,
+  KeyRound,
   TrendingDown,
   PiggyBank,
 } from 'lucide-react';
@@ -80,6 +83,43 @@ export default function Dashboard({
   const [receiptTx, setReceiptTx] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
+  const [disputeTarget, setDisputeTarget] = useState(null);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputeSubmitting, setDisputeSubmitting] = useState(false);
+  const [copiedPickupId, setCopiedPickupId] = useState(null);
+
+  const handleCopyPickupCode = async (id, code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedPickupId(id);
+      toast.success('کد تحویل ۶ رقمی کپی شد.');
+      setTimeout(() => setCopiedPickupId((prev) => (prev === id ? null : prev)), 2000);
+    } catch {
+      toast.error('کپی انجام نشد؛ لطفاً کد را دستی یادداشت کنید.');
+    }
+  };
+
+  const handleSubmitDispute = async (e) => {
+    e.preventDefault();
+    if (!disputeTarget) return;
+    const cleaned = disputeReason.trim();
+    if (cleaned.length < 10) {
+      toast.error('لطفاً شرح اختلاف را با حداقل ۱۰ کاراکتر بنویسید.');
+      return;
+    }
+    setDisputeSubmitting(true);
+    try {
+      await api.post(`/participations/${disputeTarget.id}/dispute/`, { reason: cleaned });
+      toast.success('گزارش اختلاف مالی ثبت شد و تسویه این باکس تا بررسی مدیریت متوقف گردید.');
+      setDisputeTarget(null);
+      setDisputeReason('');
+      await refreshAll();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'خطا در ثبت گزارش اختلاف مالی.').message);
+    } finally {
+      setDisputeSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     Promise.resolve().then(() => setSubTab(initialTab));
@@ -526,6 +566,65 @@ export default function Dashboard({
                     </span>
                   </div>
 
+                  {/* کد تحویل ۶ رقمی اختصاصی خریدار */}
+                  {item.pickup_code && !item.is_refunded && (
+                    <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/75 dark:bg-indigo-500/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-indigo-600/10 dark:bg-indigo-400/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                          <KeyRound className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-indigo-700/80 dark:text-indigo-300/80">
+                            کد تحویل حضوری (محرمانه)
+                          </p>
+                          <p
+                            dir="ltr"
+                            className="text-base font-black tracking-[0.22em] text-indigo-950 dark:text-indigo-100 tabular-nums"
+                          >
+                            {item.pickup_code}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyPickupCode(item.id, item.pickup_code)}
+                        className="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100/70 dark:hover:bg-indigo-500/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+                      >
+                        {copiedPickupId === item.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>کپی شد</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>کپی</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* وضعیت اختلاف مالی باز یا حل‌شده */}
+                  {item.has_open_dispute && (
+                    <div className="w-full py-2 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>گزارش اختلاف مالی این سهم باز است و تسویه تا صدور حکم مدیر متوقف شده.</span>
+                    </div>
+                  )}
+                  {!item.has_open_dispute && item.dispute_status === 'REFUNDED_BUYER' && (
+                    <div className="w-full py-2 px-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>اختلاف مالی به نفع شما حل شد و وجه به کیف پول بازگشت.</span>
+                    </div>
+                  )}
+                  {!item.has_open_dispute && item.dispute_status === 'RELEASED_LEADER' && (
+                    <div className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      <span>اختلاف مالی بررسی و به نفع سرگروه بسته شد.</span>
+                    </div>
+                  )}
+
                   {/* اکشن متناسب با مرحله Escrow */}
                   {status === 'open' && !item.is_refunded && (
                     <button
@@ -539,9 +638,24 @@ export default function Dashboard({
                   )}
 
                   {status === 'completed' && !item.is_refunded && (
-                    <div className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>ظرفیت تکمیل شد — در انتظار خرید توسط سرگروه</span>
+                    <div className="space-y-2">
+                      <div className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>ظرفیت تکمیل شد — در انتظار خرید توسط سرگروه</span>
+                      </div>
+                      {!item.is_received && !item.has_open_dispute && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDisputeTarget(item);
+                            setDisputeReason('');
+                          }}
+                          className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          <span>ثبت گزارش اختلاف مالی</span>
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -569,14 +683,29 @@ export default function Dashboard({
                         </div>
                       )
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleConfirmDelivery(item)}
-                        className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>تایید دریافت سهم</span>
-                      </button>
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmDelivery(item)}
+                          className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>تایید دریافت سهم</span>
+                        </button>
+                        {!item.has_open_dispute && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDisputeTarget(item);
+                              setDisputeReason('');
+                            }}
+                            className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>ثبت گزارش اختلاف مالی</span>
+                          </button>
+                        )}
+                      </div>
                     )
                   )}
 
@@ -989,6 +1118,73 @@ export default function Dashboard({
             user={user}
             onClose={() => setReceiptTx(null)}
           />
+        )}
+        {disputeTarget && (
+          <motion.div
+            key="dashboard-dispute-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
+            onClick={() => !disputeSubmitting && setDisputeTarget(null)}
+          >
+            <motion.form
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSubmitDispute}
+              className="w-full max-w-md mx-auto rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    ثبت گزارش اختلاف مالی امانی
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    باکس: {disputeTarget.campaign_name} ({formatPrice(disputeTarget.total_cost)} تومان)
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  شرح مشکل یا دلیل ثبت اختلاف
+                </label>
+                <textarea
+                  rows={4}
+                  value={disputeReason}
+                  onChange={(e) => setDisputeReason(e.target.value)}
+                  placeholder="مثلاً کالا تحویل داده نشده، مغایرت دارد یا سرگروه پاسخگو نیست..."
+                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 resize-none"
+                />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  با ثبت این گزارش، تسویه حساب با سرگروه تا زمان صدور حکم مدیریت قفل می‌شود.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={disputeSubmitting}
+                  onClick={() => setDisputeTarget(null)}
+                  className="h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="submit"
+                  disabled={disputeSubmitting}
+                  className="h-10 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  {disputeSubmitting ? 'در حال ثبت...' : 'ثبت گزارش اختلاف'}
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
         )}
       </AnimatePresence>
       <ConfirmActionModal

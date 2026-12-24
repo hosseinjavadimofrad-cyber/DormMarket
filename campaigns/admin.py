@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
 
 
 @admin.register(Campaign)
@@ -14,9 +14,16 @@ class CampaignAdmin(admin.ModelAdmin):
 
 @admin.register(Participation)
 class ParticipationAdmin(admin.ModelAdmin):
-    list_display = ('user', 'campaign', 'reserved_shares', 'is_received', 'is_refunded', 'joined_at')
+    list_display = ('user', 'campaign', 'reserved_shares', 'pickup_code', 'is_received', 'is_refunded', 'joined_at')
     list_filter = ('is_received', 'is_refunded', 'joined_at', 'campaign')
-    search_fields = ('user__phone_number', 'campaign__product_name')
+    search_fields = ('user__phone_number', 'campaign__product_name', 'pickup_code')
+
+
+@admin.register(EscrowDispute)
+class EscrowDisputeAdmin(admin.ModelAdmin):
+    list_display = ('id', 'campaign', 'opened_by', 'status', 'resolved_by', 'created_at', 'resolved_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('campaign__product_name', 'opened_by__phone_number', 'reason', 'admin_note')
 
 
 @admin.register(Comment)

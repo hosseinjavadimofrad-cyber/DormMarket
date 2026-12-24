@@ -2,18 +2,28 @@ from django.db import transaction
 from django.utils import timezone
 from accounts.models import Student, WalletTransaction
 from dorm_market.audit import log_audit_event
-from .models import Campaign, Participation, Notification
+from .models import Campaign, Participation, EscrowDispute, Notification
+
+
+class OpenDisputeError(ValueError):
+    """زمانی رخ می‌دهد که اختلاف مالی باز روی باکس وجود دارد و تسویه مسدود است."""
+    pass
 
 
 @transaction.atomic
 def settle_campaign_to_leader(campaign_id):
     """
     تسویه نهایی و اتمیک کل مبلغ جمع‌آوری‌شده باکس به کیف پول سرگروه.
-    دارای محافظ ضدتسویه تکراری (is_settled + select_for_update).
+    دارای محافظ ضدتسویه تکراری (is_settled + select_for_update) و قفل اختلاف مالی باز.
     """
     campaign = Campaign.objects.select_for_update().select_related('leader').get(pk=campaign_id)
     if campaign.is_settled:
         return campaign, False
+
+    if EscrowDispute.objects.filter(campaign=campaign, status='OPEN').exists():
+        raise OpenDisputeError(
+            'به دلیل وجود اختلاف مالی باز در این باکس، تسویه حساب با سرگروه تا زمان صدور حکم مدیریت مسدود است.'
+        )
 
     active_participations = list(
         Participation.objects.select_for_update()

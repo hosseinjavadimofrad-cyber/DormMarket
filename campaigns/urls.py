@@ -16,6 +16,7 @@ urlpatterns = [
     path('<int:pk>/comments/', views.CommentListCreateView.as_view(), name='campaign-comments'),
     path('<int:pk>/mark-ready/', views.MarkCampaignReadyView.as_view(), name='campaign-mark-ready'),
     path('<int:pk>/confirm-delivery/', views.ConfirmDeliveryView.as_view(), name='campaign-confirm-delivery'),
+    path('<int:pk>/verify-pickup/', views.VerifyPickupCodeView.as_view(), name='campaign-verify-pickup'),
     path('<int:pk>/expire/', views.ExpireCampaignView.as_view(), name='campaign-expire'),
     path('<int:pk>/bookmark/', views.ToggleBookmarkView.as_view(), name='campaign-bookmark'),
     path('<int:pk>/rate/', views.RateLeaderView.as_view(), name='campaign-rate'),

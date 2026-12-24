@@ -6,7 +6,7 @@ from PIL import Image, UnidentifiedImageError
 from django.db.models import Avg, Count
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
 
 MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024  # 3MB
 ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
@@ -29,6 +29,9 @@ class ParticipationSerializer(serializers.ModelSerializer):
     campaign_leader_id = serializers.IntegerField(source='campaign.leader_id', read_only=True)
     campaign_leader_name = serializers.SerializerMethodField()
     has_rated = serializers.SerializerMethodField()
+    pickup_code = serializers.SerializerMethodField()
+    has_open_dispute = serializers.SerializerMethodField()
+    dispute_status = serializers.SerializerMethodField()
 
     reserved_shares = serializers.IntegerField(
         min_value=1,
@@ -42,7 +45,42 @@ class ParticipationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Participation
         fields = '__all__'
-        read_only_fields = ['user', 'campaign', 'is_received', 'received_at', 'is_refunded', 'joined_at']
+        read_only_fields = [
+            'user',
+            'campaign',
+            'pickup_code',
+            'pickup_verified_at',
+            'is_received',
+            'received_at',
+            'is_refunded',
+            'joined_at',
+        ]
+
+    def _can_view_pickup_code(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        # کد تحویل فقط برای خود خریدار سهم و مدیر سامانه نمایش داده می‌شود (نه سرگروه و نه سایر اعضا)
+        return obj.user_id == user.id or _is_admin(user)
+
+    def get_pickup_code(self, obj) -> Optional[str]:
+        if not self._can_view_pickup_code(obj):
+            return None
+        return obj.pickup_code or None
+
+    def get_has_open_dispute(self, obj) -> bool:
+        open_dispute_pids = self.context.get('open_dispute_participation_ids')
+        if open_dispute_pids is not None:
+            return obj.id in open_dispute_pids
+        return obj.disputes.filter(status='OPEN').exists()
+
+    def get_dispute_status(self, obj) -> Optional[str]:
+        disputes = list(obj.disputes.all()) if hasattr(obj, '_prefetched_objects_cache') and 'disputes' in obj._prefetched_objects_cache else list(obj.disputes.order_by('-created_at')[:1])
+        if not disputes:
+            return None
+        disputes.sort(key=lambda d: d.created_at, reverse=True)
+        return disputes[0].status
 
     def _can_view_contact_details(self, obj):
         if 'can_view_contacts' in self.context:
@@ -92,6 +130,7 @@ class CampaignSerializer(serializers.ModelSerializer):
     is_bookmarked = serializers.SerializerMethodField()
     user_has_rated = serializers.SerializerMethodField()
     my_participation = serializers.SerializerMethodField()
+    open_disputes_count = serializers.SerializerMethodField()
     received_count = serializers.SerializerMethodField()
     active_participants_count = serializers.SerializerMethodField()
     verified_reviews = serializers.SerializerMethodField()
@@ -286,10 +325,18 @@ class CampaignSerializer(serializers.ModelSerializer):
                     'id': p.id,
                     'reserved_shares': p.reserved_shares,
                     'total_cost': p.total_cost,
+                    'pickup_code': p.pickup_code or None,
+                    'pickup_verified_at': p.pickup_verified_at,
                     'is_received': p.is_received,
                     'received_at': p.received_at,
+                    'has_open_dispute': p.disputes.filter(status='OPEN').exists(),
                 }
         return None
+
+    def get_open_disputes_count(self, obj) -> int:
+        if hasattr(obj, 'open_disputes_num'):
+            return obj.open_disputes_num or 0
+        return obj.disputes.filter(status='OPEN').count()
 
     def get_remaining_capacity(self, obj) -> int:
         if hasattr(obj, 'reserved_shares_sum'):
@@ -434,3 +481,81 @@ class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification
         fields = ['id', 'title', 'message', 'is_read', 'created_at']
+
+
+class EscrowDisputeSerializer(serializers.ModelSerializer):
+    campaign_name = serializers.ReadOnlyField(source='campaign.product_name')
+    campaign_status = serializers.ReadOnlyField(source='campaign.status')
+    leader_name = serializers.SerializerMethodField()
+    leader_phone = serializers.SerializerMethodField()
+    opened_by_name = serializers.SerializerMethodField()
+    opened_by_phone = serializers.SerializerMethodField()
+    resolved_by_name = serializers.SerializerMethodField()
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    reserved_shares = serializers.IntegerField(source='participation.reserved_shares', read_only=True)
+    disputed_amount = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EscrowDispute
+        fields = [
+            'id',
+            'campaign',
+            'campaign_name',
+            'campaign_status',
+            'participation',
+            'opened_by',
+            'opened_by_name',
+            'opened_by_phone',
+            'leader_name',
+            'leader_phone',
+            'reserved_shares',
+            'disputed_amount',
+            'reason',
+            'status',
+            'status_display',
+            'admin_note',
+            'resolved_by',
+            'resolved_by_name',
+            'created_at',
+            'resolved_at',
+        ]
+        read_only_fields = [
+            'campaign',
+            'participation',
+            'opened_by',
+            'status',
+            'admin_note',
+            'resolved_by',
+            'created_at',
+            'resolved_at',
+        ]
+
+    def _is_admin_req(self):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        return _is_admin(user)
+
+    def get_leader_name(self, obj) -> str:
+        leader = obj.campaign.leader
+        return f"{leader.first_name} {leader.last_name}".strip() or 'سرگروه'
+
+    def get_leader_phone(self, obj) -> Optional[str]:
+        return obj.campaign.leader.phone_number if self._is_admin_req() else None
+
+    def get_opened_by_name(self, obj) -> str:
+        return f"{obj.opened_by.first_name} {obj.opened_by.last_name}".strip() or 'دانشجو'
+
+    def get_opened_by_phone(self, obj) -> Optional[str]:
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if self._is_admin_req() or (user and user.id == obj.opened_by_id):
+            return obj.opened_by.phone_number
+        return None
+
+    def get_resolved_by_name(self, obj) -> Optional[str]:
+        if not obj.resolved_by:
+            return None
+        return f"{obj.resolved_by.first_name} {obj.resolved_by.last_name}".strip() or 'مدیر سامانه'
+
+    def get_disputed_amount(self, obj) -> int:
+        return int(obj.participation.total_cost)

@@ -1,6 +1,18 @@
+import secrets
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 from accounts.models import Student
+
+
+def generate_pickup_code(campaign_id=None):
+    """تولید کد تحویل ۶ رقمی یکتا در سطح هر باکس."""
+    for _ in range(30):
+        code = f"{secrets.randbelow(900000) + 100000}"
+        if not campaign_id:
+            return code
+        if not Participation.objects.filter(campaign_id=campaign_id, pickup_code=code).exists():
+            return code
+    return f"{secrets.randbelow(900000) + 100000}"
 
 
 class Campaign(models.Model):
@@ -50,14 +62,74 @@ class Participation(models.Model):
     user = models.ForeignKey(Student, on_delete=models.CASCADE)
     campaign = models.ForeignKey(Campaign, on_delete=models.CASCADE)
     reserved_shares = models.PositiveIntegerField()
+    pickup_code = models.CharField(max_length=6, blank=True, default='', verbose_name="کد تحویل ۶ رقمی")
+    pickup_verified_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان تایید کد تحویل")
     is_received = models.BooleanField(default=False, verbose_name="تایید دریافت کالا")
     received_at = models.DateTimeField(blank=True, null=True, verbose_name="زمان تایید دریافت")
     is_refunded = models.BooleanField(default=False, verbose_name="بازگشت وجه انجام شده")
     joined_at = models.DateTimeField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        if not self.pickup_code:
+            self.pickup_code = generate_pickup_code(self.campaign_id)
+        super().save(*args, **kwargs)
+
     @property
     def total_cost(self):
         return self.reserved_shares * self.campaign.unit_price
+
+
+class EscrowDispute(models.Model):
+    STATUS_CHOICES = [
+        ('OPEN', 'باز و در انتظار بررسی'),
+        ('REFUNDED_BUYER', 'بازگشت وجه به خریدار'),
+        ('RELEASED_LEADER', 'آزادسازی به نفع سرگروه'),
+    ]
+
+    campaign = models.ForeignKey(
+        Campaign,
+        on_delete=models.CASCADE,
+        related_name='disputes',
+        verbose_name='کمپین',
+    )
+    participation = models.ForeignKey(
+        Participation,
+        on_delete=models.CASCADE,
+        related_name='disputes',
+        verbose_name='مشارکت',
+    )
+    opened_by = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        related_name='opened_disputes',
+        verbose_name='ثبت‌کننده اختلاف',
+    )
+    reason = models.TextField(verbose_name='شرح اختلاف')
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='OPEN',
+        verbose_name='وضعیت اختلاف',
+    )
+    admin_note = models.TextField(blank=True, default='', verbose_name='توضیح مدیر')
+    resolved_by = models.ForeignKey(
+        Student,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resolved_disputes',
+        verbose_name='مدیر رسیدگی‌کننده',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ثبت')
+    resolved_at = models.DateTimeField(null=True, blank=True, verbose_name='تاریخ صدور حکم')
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'اختلاف مالی امانی'
+        verbose_name_plural = 'اختلاف‌های مالی امانی'
+
+    def __str__(self):
+        return f"Dispute #{self.id} | {self.campaign.product_name} ({self.get_status_display()})"
 
 
 class Comment(models.Model):

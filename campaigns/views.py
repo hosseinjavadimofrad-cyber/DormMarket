@@ -18,15 +18,21 @@ from accounts.models import Student, PaymentTransaction, WalletTransaction
 from accounts.serializers import normalize_digits
 from accounts.views import IsPlatformAdmin, paginate_queryset
 from dorm_market.audit import log_audit_event
-from .models import Campaign, Participation, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
 from .serializers import (
     CampaignSerializer,
     ParticipationSerializer,
+    EscrowDisputeSerializer,
     CommentSerializer,
     NotificationSerializer,
     LeaderRatingSerializer,
 )
-from .services import settle_campaign_to_leader, expire_campaign_by_id, expire_overdue_campaigns
+from .services import (
+    OpenDisputeError,
+    settle_campaign_to_leader,
+    expire_campaign_by_id,
+    expire_overdue_campaigns,
+)
 
 
 def is_admin_user(user):
@@ -42,7 +48,13 @@ def is_campaign_member(campaign, user):
 def get_annotated_campaigns_queryset():
     return (
         Campaign.objects.select_related('leader')
-        .prefetch_related('participation_set__user', 'ratings__rater', 'ratings__campaign', 'ratings__leader')
+        .prefetch_related(
+            'participation_set__user',
+            'participation_set__disputes',
+            'ratings__rater',
+            'ratings__campaign',
+            'ratings__leader',
+        )
         .annotate(
             reserved_shares_sum=Coalesce(
                 Sum('participation__reserved_shares', filter=Q(participation__is_refunded=False)),
@@ -56,6 +68,11 @@ def get_annotated_campaigns_queryset():
             received_num=Count(
                 'participation',
                 filter=Q(participation__is_refunded=False, participation__is_received=True),
+                distinct=True,
+            ),
+            open_disputes_num=Count(
+                'disputes',
+                filter=Q(disputes__status='OPEN'),
                 distinct=True,
             ),
         )
@@ -544,7 +561,10 @@ class MarkCampaignReadyView(APIView):
         # اگر به‌طور استثنایی همه خریداران قبلاً تایید شده باشند (مثلاً تنها عضو خود سرگروه باشد)
         settled = False
         if active_participations and all(p.is_received for p in active_participations):
-            campaign, settled = settle_campaign_to_leader(campaign.id)
+            try:
+                campaign, settled = settle_campaign_to_leader(campaign.id)
+            except OpenDisputeError:
+                settled = False
         log_audit_event(
             'LEADER_MARK_READY',
             user_id=request.user.id,
@@ -605,10 +625,18 @@ class ConfirmDeliveryView(APIView):
         admin_override = is_admin_user(request.user) and (bool(request.data.get('admin_finalize')) or not user_participation)
 
         if admin_override:
+            if EscrowDispute.objects.filter(campaign=campaign, status='OPEN').exists():
+                return Response(
+                    {'detail': 'به دلیل وجود اختلاف مالی باز در این باکس، تسویه اضطراری مسدود است. ابتدا از تب «حل اختلاف امانی» حکم صادر کنید.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             Participation.objects.filter(campaign=campaign, is_refunded=False, is_received=False).update(
                 is_received=True, received_at=now
             )
-            campaign, settled = settle_campaign_to_leader(campaign.id)
+            try:
+                campaign, settled = settle_campaign_to_leader(campaign.id)
+            except OpenDisputeError as exc:
+                return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
             log_audit_event(
                 'ADMIN_FINALIZE_DELIVERY',
                 user_id=request.user.id,
@@ -649,8 +677,11 @@ class ConfirmDeliveryView(APIView):
 
         settled = False
         if not remaining_unconfirmed:
-            campaign, settled = settle_campaign_to_leader(campaign.id)
-            detail_msg = 'دریافت سهم شما تایید شد. با تایید همه اعضا، باکس به حالت تحویل‌شده درآمد و مبلغ با سرگروه تسویه گردید.'
+            try:
+                campaign, settled = settle_campaign_to_leader(campaign.id)
+                detail_msg = 'دریافت سهم شما تایید شد. با تایید همه اعضا، باکس به حالت تحویل‌شده درآمد و مبلغ با سرگروه تسویه گردید.'
+            except OpenDisputeError as exc:
+                detail_msg = f'دریافت سهم شما ثبت شد، اما {exc}'
         else:
             if campaign.leader_id != request.user.id:
                 Notification.objects.create(
@@ -666,6 +697,390 @@ class ConfirmDeliveryView(APIView):
             'detail': detail_msg,
             'settled': settled,
             'campaign': CampaignSerializer(campaign, context=ctx).data,
+        })
+
+
+@extend_schema(
+    tags=['Escrow'],
+    summary='تایید تحویل حضوری سهم عضو توسط سرگروه یا مدیر با کد ۶ رقمی اختصاصی',
+    request=inline_serializer(
+        name='VerifyPickupInput',
+        fields={'pickup_code': serializers.CharField()},
+    ),
+    responses={
+        200: inline_serializer(
+            name='VerifyPickupResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'settled': serializers.BooleanField(),
+                'verified_member_name': serializers.CharField(),
+                'campaign': CampaignSerializer(),
+            },
+        )
+    },
+)
+class VerifyPickupCodeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        campaign = get_object_or_404(Campaign.objects.select_for_update(), pk=pk)
+        if campaign.leader_id != request.user.id and not is_admin_user(request.user):
+            return Response(
+                {'detail': 'فقط سرگروه باکس یا مدیر سامانه مجاز به ثبت کد تحویل هستند.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if campaign.status not in ('completed', 'ready_for_pickup'):
+            return Response(
+                {'detail': 'ثبت کد تحویل فقط برای باکس‌های تکمیل‌شده یا آماده تحویل مجاز است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_code = normalize_digits(str(request.data.get('pickup_code') or '')).strip()
+        if not raw_code.isdigit() or len(raw_code) != 6:
+            return Response(
+                {'detail': 'کد تحویل باید دقیقاً شامل ۶ رقم عددی باشد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        participation = (
+            Participation.objects.select_for_update()
+            .select_related('user')
+            .filter(campaign=campaign, pickup_code=raw_code, is_refunded=False)
+            .first()
+        )
+        if not participation:
+            return Response(
+                {'detail': 'کد تحویل واردشده نامعتبر است یا متعلق به این باکس نیست.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if participation.is_received:
+            return Response(
+                {'detail': 'تحویل سهم این خریدار قبلاً تایید شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        participation.is_received = True
+        participation.received_at = now
+        participation.pickup_verified_at = now
+        participation.save(update_fields=['is_received', 'received_at', 'pickup_verified_at'])
+
+        if campaign.status == 'completed':
+            campaign.status = 'ready_for_pickup'
+            campaign.save(update_fields=['status'])
+
+        member_name = f"{participation.user.first_name} {participation.user.last_name}".strip() or 'خریدار'
+
+        Notification.objects.create(
+            user=participation.user,
+            title='تحویل سهم با کد تایید شد',
+            message=f'سرگروه باکس «{campaign.product_name}» تحویل سهم شما را با کد ۶ رقمی تایید کرد.',
+        )
+
+        log_audit_event(
+            'LEADER_VERIFY_PICKUP_CODE',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            campaign_id=campaign.id,
+            detail=f'participation_id={participation.id} buyer_id={participation.user_id}',
+        )
+
+        remaining_unconfirmed = Participation.objects.filter(
+            campaign=campaign, is_refunded=False, is_received=False
+        ).exists()
+        settled = False
+        if not remaining_unconfirmed:
+            try:
+                campaign, settled = settle_campaign_to_leader(campaign.id)
+                detail_msg = f'تحویل سهم {member_name} تایید شد. با تکمیل تایید همه اعضا، باکس تسویه نهایی گردید.'
+            except OpenDisputeError as exc:
+                detail_msg = f'تحویل سهم {member_name} ثبت شد، اما {exc}'
+        else:
+            detail_msg = f'تحویل سهم {member_name} با کد تحویل تایید شد.'
+
+        campaign = get_annotated_campaigns_queryset().get(pk=campaign.id)
+        ctx = build_campaign_serializer_context(request, [campaign])
+        return Response({
+            'detail': detail_msg,
+            'settled': settled,
+            'verified_member_name': member_name,
+            'campaign': CampaignSerializer(campaign, context=ctx).data,
+        })
+
+
+@extend_schema(
+    tags=['Escrow'],
+    summary='ثبت گزارش اختلاف مالی امانی توسط خریدار سهم',
+    request=inline_serializer(
+        name='OpenDisputeInput',
+        fields={'reason': serializers.CharField()},
+    ),
+    responses={201: EscrowDisputeSerializer},
+)
+class OpenEscrowDisputeView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        participation = get_object_or_404(
+            Participation.objects.select_for_update().select_related('campaign', 'campaign__leader', 'user'),
+            pk=pk,
+        )
+        campaign = Campaign.objects.select_for_update().get(pk=participation.campaign_id)
+
+        if participation.user_id != request.user.id:
+            return Response(
+                {'detail': 'فقط خریدار همین سهم می‌تواند گزارش اختلاف مالی ثبت کند.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if participation.is_refunded:
+            return Response(
+                {'detail': 'وجه این سهم قبلاً بازگردانده شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if campaign.status not in ('completed', 'ready_for_pickup') or campaign.is_settled:
+            return Response(
+                {'detail': 'ثبت اختلاف مالی فقط پس از تکمیل ظرفیت و پیش از تسویه نهایی باکس مجاز است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if participation.is_received:
+            return Response(
+                {'detail': 'پس از تایید دریافت کالا امکان ثبت اختلاف مالی وجود ندارد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if EscrowDispute.objects.filter(participation=participation, status='OPEN').exists():
+            return Response(
+                {'detail': 'یک گزارش اختلاف مالی باز برای این سهم ثبت شده و در حال بررسی مدیریت است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reason = str(request.data.get('reason') or '').strip()
+        if len(reason) < 10:
+            return Response(
+                {'detail': 'لطفاً شرح اختلاف را با حداقل ۱۰ کاراکتر بنویسید.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        dispute = EscrowDispute.objects.create(
+            campaign=campaign,
+            participation=participation,
+            opened_by=request.user,
+            reason=reason,
+            status='OPEN',
+        )
+
+        Notification.objects.create(
+            user=campaign.leader,
+            title='ثبت گزارش اختلاف مالی امانی',
+            message=f'یکی از خریداران باکس «{campaign.product_name}» گزارش اختلاف مالی ثبت کرد. تسویه باکس تا بررسی مدیریت متوقف شد.',
+        )
+
+        for admin_user in Student.objects.filter(Q(is_staff=True) | Q(is_superuser=True)):
+            Notification.objects.create(
+                user=admin_user,
+                title='اختلاف مالی جدید نیازمند بررسی',
+                message=f'اختلاف #{dispute.id} برای باکس «{campaign.product_name}» ثبت شد و نیازمند صدور حکم است.',
+            )
+
+        log_audit_event(
+            'ESCROW_DISPUTE_OPENED',
+            user_id=request.user.id,
+            phone=request.user.phone_number,
+            campaign_id=campaign.id,
+            amount=int(participation.total_cost),
+            reference=f'DISP-{dispute.id}',
+            detail=f'participation_id={participation.id}',
+        )
+
+        return Response(
+            EscrowDisputeSerializer(dispute, context={'request': request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+@extend_schema(
+    tags=['Escrow'],
+    summary='لیست اختلاف‌های مالی امانی (کاربر: اختلاف‌های خودش | ادمین: کل اختلاف‌ها)',
+    responses={200: EscrowDisputeSerializer(many=True)},
+)
+class EscrowDisputeListView(generics.ListAPIView):
+    serializer_class = EscrowDisputeSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        qs = EscrowDispute.objects.select_related(
+            'campaign', 'campaign__leader', 'participation', 'opened_by', 'resolved_by'
+        ).order_by('-created_at', '-id')
+        if not is_admin_user(self.request.user):
+            qs = qs.filter(Q(opened_by=self.request.user) | Q(campaign__leader=self.request.user))
+        status_param = (self.request.query_params.get('status') or '').strip().upper()
+        if status_param in ('OPEN', 'REFUNDED_BUYER', 'RELEASED_LEADER'):
+            qs = qs.filter(status=status_param)
+        return qs
+
+
+@extend_schema(
+    tags=['Admin'],
+    summary='صدور حکم نهایی اختلاف مالی امانی توسط مدیر (بازگشت وجه یا آزادسازی برای سرگروه)',
+    request=inline_serializer(
+        name='ResolveDisputeInput',
+        fields={
+            'decision': serializers.ChoiceField(choices=['refund_buyer', 'release_leader']),
+            'admin_note': serializers.CharField(required=False, allow_blank=True),
+        },
+    ),
+    responses={
+        200: inline_serializer(
+            name='ResolveDisputeResponse',
+            fields={
+                'detail': serializers.CharField(),
+                'dispute': EscrowDisputeSerializer(),
+                'campaign_settled': serializers.BooleanField(),
+            },
+        )
+    },
+)
+class AdminResolveDisputeView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        dispute = get_object_or_404(
+            EscrowDispute.objects.select_for_update().select_related(
+                'campaign', 'campaign__leader', 'participation', 'opened_by'
+            ),
+            pk=pk,
+        )
+        if dispute.status != 'OPEN':
+            return Response(
+                {'detail': 'این اختلاف مالی قبلاً بررسی و بسته شده است.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        decision = str(request.data.get('decision') or '').strip().lower()
+        if decision not in ('refund_buyer', 'release_leader'):
+            return Response(
+                {'detail': 'تصمیم مدیر باید یکی از مقادیر refund_buyer یا release_leader باشد.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        admin_note = str(request.data.get('admin_note') or '').strip()
+        now = timezone.now()
+
+        campaign = Campaign.objects.select_for_update().get(pk=dispute.campaign_id)
+        participation = Participation.objects.select_for_update().get(pk=dispute.participation_id)
+        buyer = Student.objects.select_for_update().get(pk=participation.user_id)
+        amount = int(participation.total_cost)
+        campaign_settled = False
+
+        if decision == 'refund_buyer':
+            if not participation.is_refunded and amount > 0:
+                buyer.wallet_balance += amount
+                buyer.save(update_fields=['wallet_balance'])
+
+                WalletTransaction.objects.create(
+                    user=buyer,
+                    transaction_type='refund',
+                    direction='credit',
+                    amount=amount,
+                    balance_after=buyer.wallet_balance,
+                    description=f'بازگشت وجه طبق حکم مدیریت در اختلاف #{dispute.id} (باکس «{campaign.product_name}»)',
+                    reference_code=f'DISP-{dispute.id}',
+                    campaign_id=campaign.id,
+                )
+
+            participation.is_refunded = True
+            participation.save(update_fields=['is_refunded'])
+
+            dispute.status = 'REFUNDED_BUYER'
+            dispute.admin_note = admin_note
+            dispute.resolved_by = request.user
+            dispute.resolved_at = now
+            dispute.save(update_fields=['status', 'admin_note', 'resolved_by', 'resolved_at'])
+
+            Notification.objects.create(
+                user=buyer,
+                title='حکم اختلاف مالی: بازگشت وجه',
+                message=f'اختلاف #{dispute.id} برای باکس «{campaign.product_name}» به نفع شما حل شد و مبلغ {amount:,} تومان به کیف پولتان برگشت.',
+            )
+            Notification.objects.create(
+                user=campaign.leader,
+                title='حکم اختلاف مالی: بازگشت وجه خریدار',
+                message=f'اختلاف #{dispute.id} در باکس «{campaign.product_name}» با حکم مدیریت به بازگشت وجه خریدار ختم شد.',
+            )
+
+            log_audit_event(
+                'ADMIN_DISPUTE_REFUND_BUYER',
+                user_id=request.user.id,
+                phone=request.user.phone_number,
+                campaign_id=campaign.id,
+                amount=amount,
+                reference=f'DISP-{dispute.id}',
+                detail=f'buyer_id={buyer.id}',
+            )
+            detail_msg = f'حکم بازگشت وجه ثبت شد و مبلغ {amount:,} تومان به کیف پول خریدار واریز گردید.'
+        else:
+            participation.is_received = True
+            participation.received_at = now
+            if not participation.pickup_verified_at:
+                participation.pickup_verified_at = now
+            participation.save(update_fields=['is_received', 'received_at', 'pickup_verified_at'])
+
+            dispute.status = 'RELEASED_LEADER'
+            dispute.admin_note = admin_note
+            dispute.resolved_by = request.user
+            dispute.resolved_at = now
+            dispute.save(update_fields=['status', 'admin_note', 'resolved_by', 'resolved_at'])
+
+            Notification.objects.create(
+                user=buyer,
+                title='حکم اختلاف مالی: آزادسازی برای سرگروه',
+                message=f'پس از بررسی اختلاف #{dispute.id} در باکس «{campaign.product_name}»، تحویل این سهم تایید و به نفع سرگروه آزادسازی شد.',
+            )
+            Notification.objects.create(
+                user=campaign.leader,
+                title='حکم اختلاف مالی: تایید به نفع سرگروه',
+                message=f'اختلاف #{dispute.id} در باکس «{campaign.product_name}» به نفع شما بسته شد و قفل امانی آن آزاد گردید.',
+            )
+
+            log_audit_event(
+                'ADMIN_DISPUTE_RELEASE_LEADER',
+                user_id=request.user.id,
+                phone=request.user.phone_number,
+                campaign_id=campaign.id,
+                amount=amount,
+                reference=f'DISP-{dispute.id}',
+                detail=f'leader_id={campaign.leader_id}',
+            )
+            detail_msg = 'حکم آزادسازی به نفع سرگروه ثبت شد و قفل امانی این سهم برداشته شد.'
+
+        # اگر هیچ اختلاف باز دیگری نمانده و تمام سهم‌های فعال تایید شده‌اند، تسویه نهایی انجام شود
+        active_remaining = Participation.objects.filter(campaign=campaign, is_refunded=False)
+        if (
+            not EscrowDispute.objects.filter(campaign=campaign, status='OPEN').exists()
+            and active_remaining.exists()
+            and not active_remaining.filter(is_received=False).exists()
+            and not campaign.is_settled
+        ):
+            try:
+                campaign, campaign_settled = settle_campaign_to_leader(campaign.id)
+                if campaign_settled:
+                    detail_msg += ' با بسته شدن آخرین اختلاف، تسویه نهایی با سرگروه نیز به‌صورت خودکار انجام شد.'
+            except OpenDisputeError:
+                campaign_settled = False
+
+        dispute.refresh_from_db()
+        return Response({
+            'detail': detail_msg,
+            'dispute': EscrowDisputeSerializer(dispute, context={'request': request}).data,
+            'campaign_settled': campaign_settled,
         })
 
 
@@ -897,6 +1312,7 @@ class MarkNotificationsReadView(APIView):
                 'completed_campaigns': serializers.IntegerField(),
                 'delivered_campaigns': serializers.IntegerField(),
                 'expired_campaigns': serializers.IntegerField(),
+                'open_disputes_count': serializers.IntegerField(),
                 'daily_financials': serializers.ListField(child=serializers.DictField()),
                 'category_breakdown': serializers.ListField(child=serializers.DictField()),
                 'status_breakdown': serializers.ListField(child=serializers.DictField()),
@@ -1002,6 +1418,7 @@ class AdminStatsView(APIView):
             ),
             'delivered_campaigns': status_counts.get('delivered', 0),
             'expired_campaigns': status_counts.get('expired', 0),
+            'open_disputes_count': EscrowDispute.objects.filter(status='OPEN').count(),
             'daily_financials': daily_financials,
             'category_breakdown': category_breakdown,
             'status_breakdown': status_breakdown,

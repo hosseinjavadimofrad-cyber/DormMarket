@@ -14,6 +14,11 @@ from dorm_market.admin_exports import (
 )
 from dorm_market.health import HealthCheckView
 from dorm_market.spa import serve_spa_or_dist_asset
+from campaigns.views import (
+    OpenEscrowDisputeView,
+    EscrowDisputeListView,
+    AdminResolveDisputeView,
+)
 
 
 class ThrottledTokenObtainPairView(TokenObtainPairView):
@@ -25,6 +30,9 @@ urlpatterns = [
     path('api/health/', HealthCheckView.as_view(), name='api-health'),
     path('api/accounts/', include('accounts.urls')),
     path('api/campaigns/', include('campaigns.urls')),
+    path('api/participations/<int:pk>/dispute/', OpenEscrowDisputeView.as_view(), name='participation-dispute'),
+    path('api/disputes/', EscrowDisputeListView.as_view(), name='escrow-disputes'),
+    path('api/admin/disputes/<int:pk>/resolve/', AdminResolveDisputeView.as_view(), name='admin-resolve-dispute'),
     path('api/admin/export/transactions/', AdminExportTransactionsCSVView.as_view(), name='admin-export-transactions-csv'),
     path('api/admin/export/campaigns/', AdminExportCampaignsCSVView.as_view(), name='admin-export-campaigns-csv'),
     path('api/admin/ledger-audit/', AdminLedgerAuditView.as_view(), name='admin-ledger-audit'),

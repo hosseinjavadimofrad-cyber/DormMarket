@@ -16,6 +16,7 @@ import {
   AlertCircle,
   BadgeCheck,
   ZoomIn,
+  KeyRound,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -64,6 +65,28 @@ export default function CampaignDetailModal({
   const [showRatingModal, setShowRatingModal] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
   const [imgFallbackLevel, setImgFallbackLevel] = useState(0);
+  const [pickupCodeInput, setPickupCodeInput] = useState('');
+  const [verifyingPickup, setVerifyingPickup] = useState(false);
+
+  const handleVerifyPickupCode = async (e) => {
+    e.preventDefault();
+    const digits = pickupCodeInput.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '').slice(0, 6);
+    if (digits.length !== 6) {
+      toast.error('کد تحویل باید دقیقاً شامل ۶ رقم باشد.');
+      return;
+    }
+    setVerifyingPickup(true);
+    try {
+      const res = await api.post(`/campaigns/${campaign.id}/verify-pickup/`, { pickup_code: digits });
+      toast.success(res.data?.detail || 'تحویل سهم با موفقیت تایید شد.');
+      setPickupCodeInput('');
+      onRefresh?.();
+    } catch (err) {
+      toast.error(extractDrfErrors(err, 'کد تحویل واردشده معتبر نیست.').message);
+    } finally {
+      setVerifyingPickup(false);
+    }
+  };
 
   const primaryImg = getSmartCampaignImage(campaign);
   const smartFallbackImg = getSmartFallbackImage(campaign);
@@ -485,6 +508,41 @@ export default function CampaignDetailModal({
                       );
                     })}
                   </div>
+                )}
+
+                {/* تایید تحویل حضوری با کد ۶ رقمی (فقط برای سرگروه یا مدیر) */}
+                {(isLeader || admin) && (status === 'completed' || status === 'ready_for_pickup') && (
+                  <form
+                    onSubmit={handleVerifyPickupCode}
+                    className="p-4 rounded-2xl bg-indigo-50/75 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/30 space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
+                      <KeyRound className="w-4 h-4 shrink-0" />
+                      <p className="text-xs font-black">ثبت تحویل حضوری با کد ۶ رقمی</p>
+                    </div>
+                    <p className="text-[11px] text-indigo-700/85 dark:text-indigo-300/85 leading-relaxed">
+                      کد ۶ رقمی محرمانه را از خریدار هنگام تحویل کالا دریافت و وارد کنید تا سهم او به‌صورت رسمی تایید شود.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        dir="ltr"
+                        maxLength={6}
+                        value={pickupCodeInput}
+                        onChange={(e) => setPickupCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="مثلاً 482913"
+                        className="flex-1 h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/40 text-sm font-black tracking-[0.25em] text-center text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
+                      />
+                      <button
+                        type="submit"
+                        disabled={verifyingPickup || pickupCodeInput.length !== 6}
+                        className="btn-brand h-10 px-4 rounded-xl text-xs font-bold whitespace-nowrap disabled:opacity-50"
+                      >
+                        {verifyingPickup ? 'در حال بررسی...' : 'تایید تحویل'}
+                      </button>
+                    </div>
+                  </form>
                 )}
 
                 {/* مقایسه قیمت فروشگاه مرجع */}
