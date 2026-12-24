@@ -56,6 +56,7 @@ export default function Navbar({
   setAccentTheme,
   fontSizeMode = 'normal',
   setFontSizeMode,
+  openDisputesCount = 0,
 }) {
   const { user, logout } = useAuth();
   const isGuest = !user;
@@ -357,15 +358,15 @@ export default function Navbar({
             </button>
           </div>
 
-          {/* ناوبری مرکزی: Segmented Control آرام و مینیمال */}
-          <nav className="hidden md:flex items-center ui-tab-rail p-1 rounded-xl gap-1 shrink-0">
+          {/* ناوبری مرکزی: کپسول‌های رنگی متمایز و خوانا */}
+          <nav className="hidden md:flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('explore')}
-              className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+              className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                 activeTab === 'explore'
-                  ? 'ui-tab-active'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                  ? 'bg-rose-600 text-white border-rose-600 shadow-sm shadow-rose-500/25 dark:bg-rose-500 dark:border-rose-400'
+                  : 'bg-rose-50/90 text-rose-700 border-rose-200/75 hover:bg-rose-100/90 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 dark:hover:bg-rose-500/25'
               }`}
             >
               <Store className="w-4 h-4 shrink-0" />
@@ -376,10 +377,10 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setActiveTab('guide')}
-                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                   activeTab === 'guide'
-                    ? 'ui-tab-active'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-sm shadow-sky-500/25 dark:bg-sky-500 dark:border-sky-400'
+                    : 'bg-sky-50/90 text-sky-700 border-sky-200/75 hover:bg-sky-100/90 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30 dark:hover:bg-sky-500/25'
                 }`}
               >
                 <Compass className="w-4 h-4 shrink-0" />
@@ -389,10 +390,10 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                   activeTab === 'dashboard'
-                    ? 'ui-tab-active'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 border border-transparent'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/25 dark:bg-indigo-500 dark:border-indigo-400'
+                    : 'bg-indigo-50/90 text-indigo-700 border-indigo-200/75 hover:bg-indigo-100/90 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30 dark:hover:bg-indigo-500/25'
                 }`}
               >
                 <LayoutDashboard className="w-4 h-4 shrink-0" />
@@ -404,14 +405,30 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setActiveTab('admin')}
-                className={`whitespace-nowrap shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs lg:text-sm font-bold transition-all cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                   activeTab === 'admin'
-                    ? 'ui-tab-active'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                    ? 'bg-violet-600 text-white border-violet-600 shadow-sm shadow-violet-500/25 dark:bg-violet-500 dark:border-violet-400'
+                    : 'bg-violet-50/90 text-violet-700 border-violet-200/75 hover:bg-violet-100/90 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30 dark:hover:bg-violet-500/25'
                 }`}
               >
-                <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                <ShieldCheck
+                  className={`w-4 h-4 shrink-0 ${
+                    activeTab === 'admin' ? 'text-white' : 'text-violet-600 dark:text-violet-300'
+                  }`}
+                />
                 <span>مدیریت</span>
+                {openDisputesCount > 0 && (
+                  <span
+                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center tabular-nums ${
+                      activeTab === 'admin'
+                        ? 'bg-white text-violet-700'
+                        : 'bg-amber-500 text-white'
+                    }`}
+                    title={`${openDisputesCount.toLocaleString('fa-IR')} اختلاف مالی باز`}
+                  >
+                    {openDisputesCount.toLocaleString('fa-IR')}
+                  </span>
+                )}
               </button>
             )}
           </nav>
@@ -424,13 +441,13 @@ export default function Navbar({
                 onClick={onOpenCommandPalette}
                 title="جستجو و دستور سریع (Ctrl + K)"
                 aria-label="جستجو"
-                className="whitespace-nowrap shrink-0 h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer touch-manipulation select-none"
+                className="whitespace-nowrap shrink-0 h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/90 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/50 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer touch-manipulation select-none"
               >
-                <Search className="w-4 h-4 shrink-0" />
+                <Search className="w-4 h-4 text-indigo-500 dark:text-indigo-400 shrink-0" />
                 <span className="hidden sm:inline whitespace-nowrap">جستجو</span>
                 <kbd
                   dir="ltr"
-                  className="hidden md:inline-block whitespace-nowrap px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400"
+                  className="hidden md:inline-block whitespace-nowrap px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400"
                 >
                   Ctrl K
                 </kbd>
@@ -452,7 +469,7 @@ export default function Navbar({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold"
+                  className="btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold shadow-sm"
                 >
                   <LogIn className="w-4 h-4 shrink-0" />
                   <span>ورود / ثبت‌نام</span>
@@ -460,25 +477,25 @@ export default function Navbar({
               </>
             ) : (
               <>
-                {/* نشانگر جمع‌وجور کیف پول */}
+                {/* نشانگر زمردی کیف پول */}
                 <button
                   type="button"
                   onClick={onOpenWallet}
                   title="شارژ و مدیریت کیف پول"
-                  className="whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-slate-200/85 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-emerald-300 dark:hover:border-emerald-700 text-slate-800 dark:text-slate-100 font-extrabold text-xs sm:text-sm transition-colors cursor-pointer touch-manipulation select-none tabular-nums"
+                  className="whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-2.5 sm:px-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs sm:text-sm shadow-xs transition-all cursor-pointer touch-manipulation select-none tabular-nums"
                 >
                   <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>{formatPrice(user?.wallet_balance)}</span>
-                  <span className="hidden xl:inline text-[11px] font-semibold text-slate-400">
+                  <span className="hidden xl:inline text-[11px] font-bold text-emerald-700/80 dark:text-emerald-300/80">
                     تومان
                   </span>
                 </button>
 
-                {/* تنها دکمه توپر رنگی هدر */}
+                {/* دکمه ساخت باکس با گرادینت برند */}
                 <button
                   type="button"
                   onClick={onOpenCreate}
-                  className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl text-xs lg:text-sm font-bold touch-manipulation select-none"
+                  className="hidden lg:inline-flex btn-brand whitespace-nowrap shrink-0 h-9 px-3.5 rounded-xl text-xs lg:text-sm font-bold shadow-sm touch-manipulation select-none"
                 >
                   <Plus className="w-4 h-4 shrink-0" />
                   <span>ساخت باکس</span>
