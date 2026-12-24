@@ -188,7 +188,7 @@ export default function CompareDrawer({
                     <Scale className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                       مقایسه کنارهم باکس‌های انتخابی ({formatPrice(items.length)} از ۳)
                     </h3>
                     <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
@@ -233,7 +233,7 @@ export default function CompareDrawer({
                   <table className="w-full min-w-[640px] text-right border-collapse">
                     <thead>
                       <tr className="bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800">
-                        <th className="p-3.5 text-xs font-black text-slate-500 dark:text-slate-400 w-40 align-top">
+                        <th className="p-3.5 text-xs font-bold text-slate-500 dark:text-slate-400 w-40 align-top">
                           معیار مقایسه
                         </th>
                         {enriched.mapped.map(({ camp, statusMeta }) => {
@@ -267,7 +267,7 @@ export default function CompareDrawer({
                                     {statusMeta.label}
                                   </span>
                                 </div>
-                                <p className="text-xs sm:text-sm font-black text-slate-900 dark:text-white line-clamp-2 min-h-[2.4rem]">
+                                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white line-clamp-2 min-h-[2.4rem]">
                                   {camp.product_name}
                                 </p>
                               </div>
@@ -280,7 +280,7 @@ export default function CompareDrawer({
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                       {/* قیمت هر سهم */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           قیمت هر سهم
                         </td>
                         {enriched.mapped.map(({ camp }) => {
@@ -295,12 +295,12 @@ export default function CompareDrawer({
                               }`}
                             >
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-base font-black text-slate-900 dark:text-white">
+                                <span className="text-base font-bold text-slate-900 dark:text-white">
                                   {formatPrice(camp.unit_price)}{' '}
                                   <span className="text-[11px] font-semibold text-slate-500">تومان</span>
                                 </span>
                                 {isBest && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
                                     <CheckCircle2 className="w-3 h-3" />
                                     ارزان‌ترین سهم
                                   </span>
@@ -313,7 +313,7 @@ export default function CompareDrawer({
 
                       {/* قیمت کل باکس و تخفیف */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           قیمت کل و تخفیف عمده
                         </td>
                         {enriched.mapped.map(({ camp, discountPct, retailPrice }) => {
@@ -331,7 +331,7 @@ export default function CompareDrawer({
                               </p>
                               {discountPct > 0 ? (
                                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">
+                                  <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
                                     {formatPrice(discountPct)}٪ صرفه‌جویی
                                   </span>
                                   {retailPrice && (
@@ -350,7 +350,7 @@ export default function CompareDrawer({
 
                       {/* درصد تکمیل و ظرفیت */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           درصد تکمیل ظرفیت
                         </td>
                         {enriched.mapped.map(({ camp, fillPct }) => {
@@ -363,7 +363,7 @@ export default function CompareDrawer({
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 mb-1.5">
-                                <span className="font-black text-indigo-600 dark:text-indigo-400">
+                                <span className="font-bold text-indigo-600 dark:text-indigo-400">
                                   {formatPrice(fillPct)}٪ تکمیل
                                 </span>
                                 <span className="text-[11px] text-slate-500">
@@ -383,7 +383,7 @@ export default function CompareDrawer({
 
                       {/* فروشگاه مرجع */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           فروشگاه مرجع قیمت
                         </td>
                         {enriched.mapped.map(({ camp, store, cleanUrl }) => (
@@ -411,7 +411,7 @@ export default function CompareDrawer({
 
                       {/* مهلت زمانی */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           مهلت زمانی باکس
                         </td>
                         {enriched.mapped.map(({ camp, status }) => (
@@ -430,7 +430,7 @@ export default function CompareDrawer({
 
                       {/* سرگروه و امتیاز اعتماد */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           امتیاز سرگروه و خوابگاه
                         </td>
                         {enriched.mapped.map(({ camp, rating }) => {
@@ -448,7 +448,7 @@ export default function CompareDrawer({
                               </p>
                               <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
                                 {rating !== null ? (
-                                  <span className="inline-flex items-center gap-1 font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">
+                                  <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
                                     <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                                     {rating.toLocaleString('fa-IR')} از ۵
                                     {isTopRated && (
@@ -472,7 +472,7 @@ export default function CompareDrawer({
 
                       {/* دکمه‌های اقدام */}
                       <tr>
-                        <td className="p-3.5 font-extrabold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
+                        <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300 bg-slate-50/50 dark:bg-slate-800/30">
                           اقدام سریع
                         </td>
                         {enriched.mapped.map(({ camp, isOpen }) => (

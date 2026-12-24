@@ -72,7 +72,7 @@ export default function KeyboardShortcutsModal({ onClose }) {
               <Keyboard className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 میانبرهای سریع کیبورد DormMarket
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -106,7 +106,7 @@ export default function KeyboardShortcutsModal({ onClose }) {
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white">
+                    <p className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white">
                       {item.label}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -118,7 +118,7 @@ export default function KeyboardShortcutsModal({ onClose }) {
                 <div dir="ltr" className="flex items-center gap-1 shrink-0">
                   {item.keys.map((k, idx) => (
                     <span key={k} className="inline-flex items-center gap-1">
-                      <kbd className="min-w-[28px] px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-black text-center shadow-2xs">
+                      <kbd className="min-w-[28px] px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold text-center shadow-2xs">
                         {k}
                       </kbd>
                       {idx < item.keys.length - 1 && (

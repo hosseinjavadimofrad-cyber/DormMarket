@@ -73,7 +73,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
               </div>
             )}
             <div>
-              <p className="text-sm font-black">رسید رسمی تراکنش امانی</p>
+              <p className="text-sm font-bold">رسید رسمی تراکنش امانی</p>
               <p className="text-[11px] text-slate-300">
                 {isZarinpal ? 'درگاه پرداخت امن زرین‌پال • DormMarket' : 'دفتر کل مالی سامانه DormMarket'}
               </p>
@@ -94,7 +94,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
         <div className="p-5 sm:p-6 space-y-5 relative">
           {/* بخش مبلغ و وضعیت */}
           <div className="text-center pb-4 border-b border-dashed border-slate-200 dark:border-slate-700 space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>تراکنش موفق و ثبت‌شده در دفتر کل</span>
             </div>
@@ -109,7 +109,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
               >
                 {isCredit ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
               </span>
-              <p dir="ltr" className={`text-2xl sm:text-3xl font-black ${meta.amountClass}`}>
+              <p dir="ltr" className={`text-2xl sm:text-3xl font-bold ${meta.amountClass}`}>
                 {isCredit ? '+' : '-'}
                 {formatPrice(transaction.amount)}
               </p>
@@ -129,7 +129,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
             <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
               <dt className="text-slate-500 dark:text-slate-400 font-semibold">کد پیگیری / مرجع</dt>
               <dd className="flex items-center gap-1.5">
-                <span dir="ltr" className="font-black text-slate-900 dark:text-white tracking-wide">
+                <span dir="ltr" className="font-bold text-slate-900 dark:text-white tracking-wide">
                   {trackingCode}
                 </span>
                 <button
@@ -168,7 +168,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
 
             <div className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
               <dt className="text-slate-500 dark:text-slate-400 font-semibold">مانده پس از تراکنش</dt>
-              <dd className="font-black text-slate-900 dark:text-white tabular-nums">
+              <dd className="font-bold text-slate-900 dark:text-white tabular-nums">
                 {formatPrice(transaction.balance_after)} تومان
               </dd>
             </div>
@@ -188,7 +188,7 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-black text-emerald-800 dark:text-emerald-300">
+                <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                   تاییدشده توسط سامانه امانی DormMarket
                 </p>
                 <p className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">

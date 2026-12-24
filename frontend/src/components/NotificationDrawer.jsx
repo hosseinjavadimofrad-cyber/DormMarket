@@ -87,11 +87,11 @@ export default function NotificationDrawer({
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                       مرکز اعلان‌ها
                     </h3>
                     {unreadCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black tabular-nums">
+                      <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-bold tabular-nums">
                         {unreadCount.toLocaleString('fa-IR')} جدید
                       </span>
                     )}
@@ -123,7 +123,7 @@ export default function NotificationDrawer({
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                         active
                           ? 'bg-indigo-600 text-white shadow-2xs'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -140,7 +140,7 @@ export default function NotificationDrawer({
                 <button
                   type="button"
                   onClick={onMarkAllRead}
-                  className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer shrink-0"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
                   <span>خواندن همه</span>
@@ -155,7 +155,7 @@ export default function NotificationDrawer({
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
                     <Bell className="w-6 h-6" />
                   </div>
-                  <p className="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-200">
+                  <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
                     {activeTab === 'financial'
                       ? 'اعلان مالی ثبت نشده است'
                       : activeTab === 'boxes'
@@ -190,7 +190,7 @@ export default function NotificationDrawer({
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-black text-slate-900 dark:text-white leading-snug">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
                               {n.title}
                             </p>
                             {!n.is_read && (

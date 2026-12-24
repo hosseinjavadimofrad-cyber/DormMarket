@@ -128,7 +128,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
       >
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">
               {isTopUp ? 'افزایش سهم / رزرو مجدد' : 'رزرو سهم از باکس'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{campaign.product_name}</p>
@@ -150,11 +150,11 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
                 <Layers className="w-4 h-4" />
               </div>
               <div className="text-xs leading-relaxed">
-                <p className="font-extrabold text-indigo-900 dark:text-indigo-200">
+                <p className="font-semibold text-indigo-900 dark:text-indigo-200">
                   شما تا الان {formatPrice(existingShares)} سهم در این باکس دارید — می‌توانید تا {formatPrice(maxShares)} سهم دیگر اضافه کنید.
                 </p>
                 <p className="text-indigo-700/85 dark:text-indigo-300/85 font-semibold mt-0.5">
-                  مجموع سهم شما پس از این افزایش: <strong className="font-black">{formatPrice(newTotalShares)} سهم</strong>
+                  مجموع سهم شما پس از این افزایش: <strong className="font-bold">{formatPrice(newTotalShares)} سهم</strong>
                 </p>
               </div>
             </div>
@@ -186,7 +186,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
                 aria-label="تعداد سهم درخواستی"
                 value={isValidDigits ? Number(sharesInput).toLocaleString('fa-IR') : sharesInput}
                 onChange={handleSharesInputChange}
-                className={`w-24 py-2 rounded-xl border text-2xl font-black text-center tabular-nums focus:outline-none focus:ring-2 transition-all ${
+                className={`w-24 py-2 rounded-xl border text-2xl font-bold text-center tabular-nums focus:outline-none focus:ring-2 transition-all ${
                   shareError
                     ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-300 focus:ring-rose-500/30'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-indigo-500'
@@ -231,7 +231,7 @@ export default function BookingModal({ campaign, onClose, onSuccess, onNeedTopUp
                 {formatPrice(walletBalance)} تومان
               </span>
             </div>
-            <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200/70 dark:border-slate-700">
+            <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200/70 dark:border-slate-700">
               <span>{isTopUp ? 'مبلغ قابل پرداخت (سهم‌های جدید):' : 'مبلغ قابل پرداخت:'}</span>
               <span className="text-indigo-600 dark:text-indigo-400">{formatPrice(totalCost)} تومان</span>
             </div>

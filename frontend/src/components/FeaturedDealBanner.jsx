@@ -64,7 +64,7 @@ export default function FeaturedDealBanner({
             <Tag className="w-3.5 h-3.5 shrink-0" />
             پیشنهاد اقتصادی امروز
           </span>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-snug">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
             اولین باکس خرید عمده خوابگاه را بسازید
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -120,12 +120,12 @@ export default function FeaturedDealBanner({
             {/* بج درصد تخفیف بولد یا داغ‌ترین باکس */}
             <div className="absolute top-3 right-3 flex flex-wrap items-center gap-2">
               {discountPct > 0 ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-xs sm:text-sm font-black shadow-md tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-emerald-600 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md tabular-nums">
                   <BadgePercent className="w-4 h-4 shrink-0" />
                   {formatPrice(discountPct)}٪ تخفیف عمده
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-rose-600 to-orange-500 text-white text-xs sm:text-sm font-black shadow-md tabular-nums">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-l from-rose-600 to-orange-500 text-white text-xs sm:text-sm font-bold shadow-md tabular-nums">
                   <Flame className="w-4 h-4 fill-white shrink-0" />
                   {formatPrice(fillPct)}٪ تکمیل ظرفیت
                 </span>
@@ -134,7 +134,7 @@ export default function FeaturedDealBanner({
 
             {store && (
               <div className="absolute bottom-3 right-3">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 text-xs font-extrabold shadow-sm">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-100 text-xs font-semibold shadow-sm">
                   <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                   مرجع قیمت: {store.name}
                 </span>
@@ -159,7 +159,7 @@ export default function FeaturedDealBanner({
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white leading-snug">
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-semibold text-slate-900 dark:text-white leading-snug">
               {camp.product_name}
             </h2>
 
@@ -201,12 +201,12 @@ export default function FeaturedDealBanner({
                   </span>
                 )}
               </div>
-              <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5">
+              <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-0.5">
                 {formatPrice(camp.unit_price)}{' '}
                 <span className="text-sm font-bold text-slate-500">تومان</span>
               </p>
               {savingPerShare > 0 && (
-                <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
                   صرفه‌جویی خالص هر سهم: {formatPrice(savingPerShare)} تومان
                 </p>
               )}
@@ -217,7 +217,7 @@ export default function FeaturedDealBanner({
                 <span className="text-slate-700 dark:text-slate-200">
                   فقط {formatPrice(camp.remaining_capacity)} سهم باقی‌مانده
                 </span>
-                <span className="text-rose-600 dark:text-rose-400 font-black">
+                <span className="text-rose-600 dark:text-rose-400 font-bold">
                   {formatPrice(fillPct)}٪
                 </span>
               </div>

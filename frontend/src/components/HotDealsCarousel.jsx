@@ -79,10 +79,10 @@ export default function HotDealsCarousel({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white">
+              <h2 className="text-sm sm:text-lg font-bold text-slate-900 dark:text-white">
                 پیشنهادهای شگفت‌انگیز و باکس‌های داغ امروز
               </h2>
-              <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black tabular-nums">
+              <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-bold tabular-nums">
                 {formatPrice(hotDeals.length)} فرصت فعال
               </span>
             </div>
@@ -148,12 +148,12 @@ export default function HotDealsCarousel({
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/15" />
 
                 <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-l from-orange-500 to-rose-500 text-white text-[10px] font-black shadow-xs tabular-nums">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-l from-orange-500 to-rose-500 text-white text-[10px] font-bold shadow-xs tabular-nums">
                     <Flame className="w-3 h-3 fill-white" />
                     {formatPrice(fillPct)}٪ تکمیل
                   </span>
                   {discountPct > 0 && (
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black shadow-xs tabular-nums">
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs tabular-nums">
                       <BadgePercent className="w-2.5 h-2.5" />
                       {formatPrice(discountPct)}٪
                     </span>
@@ -186,7 +186,7 @@ export default function HotDealsCarousel({
                 <div className="space-y-2">
                   <h3
                     onClick={() => onOpenDetail(camp)}
-                    className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                    className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                   >
                     {camp.product_name}
                   </h3>
@@ -215,7 +215,7 @@ export default function HotDealsCarousel({
                   <div className="flex items-baseline justify-between gap-2 tabular-nums">
                     <div>
                       <span className="text-[10px] text-slate-400 block">قیمت هر سهم</span>
-                      <span className="text-base font-black text-slate-900 dark:text-white">
+                      <span className="text-base font-bold text-slate-900 dark:text-white">
                         {formatPrice(camp.unit_price)}{' '}
                         <span className="text-[11px] font-semibold text-slate-500">تومان</span>
                       </span>

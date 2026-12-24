@@ -80,7 +80,7 @@ export default function LedgerAuditModal({
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black text-slate-900 dark:text-white truncate">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
                 ممیزی سلامت مالی و ترازنامه امانی (Escrow)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -127,7 +127,7 @@ export default function LedgerAuditModal({
                     : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/70 text-rose-800 dark:text-rose-200'
                 }`}
               >
-                <div className="flex items-center gap-2 font-black text-sm">
+                <div className="flex items-center gap-2 font-bold text-sm">
                   {isHealthy ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : (
@@ -153,7 +153,7 @@ export default function LedgerAuditModal({
                     <Wallet className="w-3.5 h-3.5 text-indigo-500" />
                     <span>کل موجودی کیف پول‌ها</span>
                   </div>
-                  <p className="text-base font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                  <p className="text-base font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
                     {formatPrice(metrics.total_user_wallet_balance)} ت
                   </p>
                 </div>
@@ -163,7 +163,7 @@ export default function LedgerAuditModal({
                     <Lock className="w-3.5 h-3.5 text-amber-500" />
                     <span>مبالغ قفل‌شده امانی</span>
                   </div>
-                  <p className="text-base font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                  <p className="text-base font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
                     {formatPrice(metrics.total_escrow_locked)} ت
                   </p>
                 </div>
@@ -173,7 +173,7 @@ export default function LedgerAuditModal({
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                     <span>تسویه‌شده با سرگروه‌ها</span>
                   </div>
-                  <p className="text-base font-black text-slate-900 dark:text-white mt-1.5 tabular-nums">
+                  <p className="text-base font-bold text-slate-900 dark:text-white mt-1.5 tabular-nums">
                     {formatPrice(metrics.total_settled_payouts)} ت
                   </p>
                 </div>
@@ -192,7 +192,7 @@ export default function LedgerAuditModal({
                         {row.label}
                       </span>
                       <span
-                        className={`px-2.5 py-0.5 rounded-lg text-xs font-black tabular-nums ${
+                        className={`px-2.5 py-0.5 rounded-lg text-xs font-bold tabular-nums ${
                           ok
                             ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                             : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
@@ -208,33 +208,33 @@ export default function LedgerAuditModal({
               {/* سلامت سرویس و SQLite WAL از /api/health/ */}
               {healthData && (
                 <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-black text-slate-700 dark:text-slate-200">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
                     <Activity className="w-4 h-4 text-indigo-500" />
                     <span>وضعیت زنده سرور و پایگاه‌داده (/api/health/)</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                       <p className="text-[11px] text-slate-400">حالت SQLite</p>
-                      <p className="font-black text-slate-900 dark:text-white uppercase mt-0.5 flex items-center gap-1">
+                      <p className="font-bold text-slate-900 dark:text-white uppercase mt-0.5 flex items-center gap-1">
                         <Database className="w-3.5 h-3.5 text-emerald-500" />
                         {healthData.database?.journal_mode || 'wal'}
                       </p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                       <p className="text-[11px] text-slate-400">تاخیر دیتابیس</p>
-                      <p className="font-black text-slate-900 dark:text-white mt-0.5" dir="ltr">
+                      <p className="font-bold text-slate-900 dark:text-white mt-0.5" dir="ltr">
                         {healthData.db_latency_ms} ms
                       </p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                       <p className="text-[11px] text-slate-400">نسخه API</p>
-                      <p className="font-black text-slate-900 dark:text-white mt-0.5" dir="ltr">
+                      <p className="font-bold text-slate-900 dark:text-white mt-0.5" dir="ltr">
                         v{healthData.version}
                       </p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
                       <p className="text-[11px] text-slate-400">وضعیت اتصال</p>
-                      <p className="font-black text-emerald-600 dark:text-emerald-400 mt-0.5">
+                      <p className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
                         {healthData.status === 'ok' ? 'پایدار (OK)' : 'نیازمند بررسی'}
                       </p>
                     </div>

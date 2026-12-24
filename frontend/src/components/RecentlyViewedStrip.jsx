@@ -27,7 +27,7 @@ export default function RecentlyViewedStrip({
             <History className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               بازدیدهای اخیر شما
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -69,11 +69,11 @@ export default function RecentlyViewedStrip({
                 className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-200/70 dark:border-slate-700"
               />
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="text-sm font-extrabold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                   {camp.product_name}
                 </p>
                 <div className="flex items-center justify-between gap-1.5 text-xs tabular-nums">
-                  <span className="font-black text-indigo-700 dark:text-indigo-300">
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300">
                     {formatPrice(camp.unit_price)} ت
                   </span>
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">

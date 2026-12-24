@@ -427,7 +427,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center shrink-0">
               <Package className="w-5 h-5" />
             </div>
-            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
               ساخت باکس خرید گروهی
             </h3>
           </div>
@@ -462,7 +462,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
               className="w-20 h-16 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
             />
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-sm font-black text-slate-900 dark:text-white truncate">
+              <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
                 {form.product_name.trim() || 'نام محصول'}
               </p>
               <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
@@ -731,7 +731,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
             <button
               type="submit"
               disabled={loading}
-              className="btn-brand w-full min-h-[48px] h-12 rounded-xl text-sm sm:text-base font-extrabold"
+              className="btn-brand w-full min-h-[48px] h-12 rounded-xl text-sm sm:text-base font-semibold"
             >
               <CheckCircle2 className="w-4.5 h-4.5 shrink-0" />
               <span>{loading ? 'در حال انتشار...' : 'انتشار باکس'}</span>
@@ -741,7 +741,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
           {/* ستون پیش‌نمایش زنده محصول در دسکتاپ (چپ — ۵ ستون) */}
           <aside className="hidden lg:block lg:col-span-5 sticky top-20 space-y-3">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 پیش‌نمایش زنده کارت
               </span>
               {smartMatch.matchedByKeyword && !hasCustomImage && (
@@ -772,7 +772,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
                 </div>
                 {discountPct && (
                   <div className="absolute bottom-3 right-3">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-black shadow-sm tabular-nums">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold shadow-sm tabular-nums">
                       {formatPrice(discountPct)}٪ تخفیف
                     </span>
                   </div>
@@ -790,7 +790,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
                   </span>
                 </div>
 
-                <h4 className="font-extrabold text-base text-slate-900 dark:text-white line-clamp-2 min-h-[2.7rem] leading-snug">
+                <h4 className="font-semibold text-base text-slate-900 dark:text-white line-clamp-2 min-h-[2.7rem] leading-snug">
                   {form.product_name.trim() || 'نام کالا را وارد کنید...'}
                 </h4>
 
@@ -810,12 +810,12 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 tabular-nums">
                   <div>
                     <span className="block text-[11px] font-semibold text-slate-400">قیمت هر سهم</span>
-                    <span className="text-lg font-black text-slate-900 dark:text-white">
+                    <span className="text-lg font-bold text-slate-900 dark:text-white">
                       {livePrice > 0 ? formatPrice(livePrice) : '---'}{' '}
                       {livePrice > 0 && <span className="text-xs font-bold text-slate-500">تومان</span>}
                     </span>
                   </div>
-                  <span className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+                  <span className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold">
                     رزرو سهم
                   </span>
                 </div>

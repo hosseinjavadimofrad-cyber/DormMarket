@@ -168,7 +168,7 @@ export default function TrustAndHowItWorks({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
               شفافیت کامل در خرید گروهی DormMarket
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
@@ -188,7 +188,7 @@ export default function TrustAndHowItWorks({
             role="tab"
             aria-selected={activeTab === 'how'}
             onClick={() => onTabChange?.('how')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
               activeTab === 'how'
                 ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -203,7 +203,7 @@ export default function TrustAndHowItWorks({
             role="tab"
             aria-selected={activeTab === 'redlines'}
             onClick={() => onTabChange?.('redlines')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
               activeTab === 'redlines'
                 ? 'bg-gradient-to-l from-rose-600 to-pink-600 text-white shadow-md shadow-rose-500/25'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -232,7 +232,7 @@ export default function TrustAndHowItWorks({
                 <button
                   type="button"
                   onClick={() => setRoleView('buyer')}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     roleView === 'buyer'
                       ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -244,7 +244,7 @@ export default function TrustAndHowItWorks({
                 <button
                   type="button"
                   onClick={() => setRoleView('leader')}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                     roleView === 'leader'
                       ? 'bg-gradient-to-l from-indigo-600 to-violet-600 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -303,11 +303,11 @@ export default function TrustAndHowItWorks({
                           >
                             <Icon className="w-5 h-5" />
                           </div>
-                          <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-[11px] font-black text-slate-700 dark:text-slate-200 tabular-nums">
+                          <span className="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                             گام {item.step}
                           </span>
                         </div>
-                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                           {item.title}
                         </h3>
                         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -336,7 +336,7 @@ export default function TrustAndHowItWorks({
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm sm:text-base font-black">
+                  <p className="text-sm sm:text-base font-bold">
                     منشور خط قرمزهای غیرقابل‌نقض DormMarket
                   </p>
                   <p className="text-xs sm:text-sm text-slate-200 mt-0.5 leading-relaxed">
@@ -348,7 +348,7 @@ export default function TrustAndHowItWorks({
                 <button
                   type="button"
                   onClick={onOpenSupport}
-                  className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 text-xs sm:text-sm font-black shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                  className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-l from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 text-xs sm:text-sm font-bold shadow-md shadow-amber-500/20 transition-all cursor-pointer"
                 >
                   <Headphones className="w-4 h-4" />
                   <span>گزارش تخلف یا پیگیری اختلاف</span>
@@ -368,7 +368,7 @@ export default function TrustAndHowItWorks({
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${rule.badgeClass}`}
+                          className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold ${rule.badgeClass}`}
                         >
                           {rule.badge}
                         </span>
@@ -378,7 +378,7 @@ export default function TrustAndHowItWorks({
                           <Icon className="w-5 h-5" />
                         </div>
                       </div>
-                      <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
                         {rule.title}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">

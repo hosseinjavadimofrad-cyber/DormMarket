@@ -74,7 +74,7 @@ export default function ConfirmActionModal({
                 <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${style.iconBox}`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="text-base font-black text-slate-900 dark:text-white leading-snug">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
                   {title}
                 </h3>
               </div>

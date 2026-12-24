@@ -69,7 +69,7 @@ export default function PaymentResultModal({
               : 'bg-gradient-to-l from-rose-600 via-red-600 to-[#0b1f52]'
           }`}
         >
-          <span className="inline-flex items-center gap-2 text-xs font-black">
+          <span className="inline-flex items-center gap-2 text-xs font-bold">
             <ZarinpalLogo className="w-6 h-6 rounded-lg ring-1 ring-amber-300/60 shrink-0" />
             رسید درگاه پرداخت زرین‌پال
           </span>
@@ -102,7 +102,7 @@ export default function PaymentResultModal({
           </motion.div>
 
           <div className="space-y-1.5">
-            <h3 className="text-lg font-black text-slate-900 dark:text-white">
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
               {isSuccess
                 ? 'شارژ کیف پول با موفقیت انجام شد!'
                 : isAlreadyPaid
@@ -126,7 +126,7 @@ export default function PaymentResultModal({
                 <button
                   type="button"
                   onClick={handleCopyRef}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-black text-slate-800 dark:text-slate-100 hover:border-indigo-400 cursor-pointer transition-colors tabular-nums"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 hover:border-indigo-400 cursor-pointer transition-colors tabular-nums"
                 >
                   <span dir="ltr">{result.refId}</span>
                   {copied ? (
@@ -143,7 +143,7 @@ export default function PaymentResultModal({
                 <Wallet className="w-3.5 h-3.5 text-indigo-500" />
                 موجودی فعلی کیف پول
               </span>
-              <span className="text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+              <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
                 {formatPrice(walletBalance)} تومان
               </span>
             </div>
@@ -182,7 +182,7 @@ export default function PaymentResultModal({
                 <button
                   type="button"
                   onClick={onRetryTopUp}
-                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-l from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all"
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-l from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm cursor-pointer transition-all"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   تلاش مجدد شارژ

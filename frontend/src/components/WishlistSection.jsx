@@ -123,7 +123,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               پیشنهاد کالا و رای‌گیری خوابگاهی
             </h2>
           </div>
@@ -160,7 +160,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
         </div>
       ) : items.length === 0 ? (
         <div className="ui-card rounded-2xl p-10 text-center space-y-3">
-          <p className="text-sm font-black text-slate-800 dark:text-slate-100">
+          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
             هنوز پیشنهادی ثبت نشده است
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -189,7 +189,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
                       type="button"
                       disabled={votingId === item.id}
                       onClick={() => handleToggleVote(item)}
-                      className={`h-8 px-3 rounded-xl text-xs font-black inline-flex items-center gap-1.5 border transition-all cursor-pointer tabular-nums ${
+                      className={`h-8 px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition-all cursor-pointer tabular-nums ${
                         item.has_voted
                           ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                           : 'bg-indigo-50/80 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200/80 dark:border-indigo-500/30 hover:bg-indigo-100'
@@ -200,7 +200,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
                     </button>
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug">
                     {item.title}
                   </h3>
 
@@ -256,7 +256,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
               className="w-full max-w-md mx-auto rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-5 sm:p-6 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   ثبت پیشنهاد کالای جدید
                 </h3>
                 <button

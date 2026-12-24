@@ -214,7 +214,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
               <Wallet className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 کیف پول دانشجویی
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -248,7 +248,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                 </div>
 
                 <div className="text-left">
-                  <span className="text-[11px] font-black tracking-wide text-amber-300 block">
+                  <span className="text-[11px] font-bold tracking-wide text-amber-300 block">
                     DormMarket Pay
                   </span>
                   <span className="text-[10px] text-indigo-200/80">کارت امانی دانشجویی</span>
@@ -258,7 +258,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
               <div className="mb-4">
                 <p className="text-[11px] text-indigo-200/85 font-medium">موجودی فعلی قابل برداشت و رزرو</p>
                 <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-                  <span className="text-2xl sm:text-[26px] font-black text-white">
+                  <span className="text-2xl sm:text-[26px] font-bold text-white">
                     {formatPrice(user?.wallet_balance)}
                   </span>
                   <span className="text-xs font-semibold text-amber-300">تومان</span>
@@ -292,7 +292,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
               <div className="flex items-center gap-2.5">
                 <ZarinpalLogo className="w-9 h-9 shrink-0 ring-1 ring-amber-300/60 rounded-xl shadow-xs" />
                 <div>
-                  <p className="text-xs font-black text-amber-300">درگاه پرداخت امن زرین‌پال</p>
+                  <p className="text-xs font-bold text-amber-300">درگاه پرداخت امن زرین‌پال</p>
                   <p className="text-[10px] text-slate-300">پشتیبانی از کلیه کارت‌های عضو شتاب (سندباکس)</p>
                 </div>
               </div>
@@ -309,7 +309,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                   className="flex items-center justify-center gap-1.5 text-[10px] font-bold text-slate-200"
                 >
                   <span
-                    className={`w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${
+                    className={`w-4.5 h-4.5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
                       idx === 0
                         ? 'bg-amber-400 text-slate-950'
                         : 'bg-white/15 text-amber-200'
@@ -338,13 +338,13 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                       type="button"
                       whileTap={{ scale: 0.96 }}
                       onClick={() => handleSelectPreset(preset.value)}
-                      className={`relative py-2.5 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer tabular-nums ${
+                      className={`relative py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer tabular-nums ${
                         isActive ? preset.activeClass : preset.idleClass
                       }`}
                     >
                       {preset.popular && (
                         <span
-                          className={`absolute -top-2 left-2.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-black ${
+                          className={`absolute -top-2 left-2.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
                             isActive
                               ? 'bg-amber-300 text-slate-950'
                               : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
@@ -372,7 +372,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                   value={formatNumericDisplay(amount)}
                   onChange={handleAmountChange}
                   placeholder="مثال: ۲۰۰,۰۰۰"
-                  className={`w-full pr-4 pl-16 py-3 rounded-xl border text-sm font-black tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400 transition-all ${
+                  className={`w-full pr-4 pl-16 py-3 rounded-xl border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400 transition-all ${
                     error
                       ? 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/20'
                       : 'bg-slate-50 dark:bg-slate-800 border-slate-200/80 dark:border-slate-700'
@@ -391,7 +391,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
                       type="button"
                       disabled={simLoading}
                       onClick={handleLocalSimulate}
-                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {simLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                       <span>
@@ -416,7 +416,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
               disabled={loading || simLoading}
               whileHover={!loading && !simLoading ? { scale: 1.015 } : undefined}
               whileTap={!loading && !simLoading ? { scale: 0.98 } : undefined}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-400 hover:from-amber-400 hover:to-yellow-300 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-black text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/25 transition-all cursor-pointer tabular-nums"
+              className="w-full py-3.5 rounded-xl bg-gradient-to-l from-amber-500 via-yellow-400 to-amber-400 hover:from-amber-400 hover:to-yellow-300 disabled:opacity-60 disabled:cursor-not-allowed text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-500/25 transition-all cursor-pointer tabular-nums"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

@@ -76,7 +76,7 @@ export default function BoxQrModal({ campaign, onClose }) {
               <ShoppingBag className="w-4.5 h-4.5" />
             </div>
             <div>
-              <p className="text-sm font-black leading-tight">DormMarket</p>
+              <p className="text-sm font-bold leading-tight">DormMarket</p>
               <p className="text-[11px] text-indigo-100 font-semibold">
                 پوستر خرید گروهی خوابگاه
               </p>
@@ -97,19 +97,19 @@ export default function BoxQrModal({ campaign, onClose }) {
         <div className="p-5 sm:p-6 space-y-4 text-center">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">
                 <QrCode className="w-3 h-3" />
                 اسکن و رزرو مستقیم سهم
               </span>
               {discountPct && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-black tabular-nums">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold tabular-nums">
                   <BadgePercent className="w-3 h-3" />
                   {formatPrice(discountPct)}٪ ارزان‌تر
                 </span>
               )}
             </div>
 
-            <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug pt-1">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug pt-1">
               {campaign.product_name}
             </h3>
 
@@ -145,7 +145,7 @@ export default function BoxQrModal({ campaign, onClose }) {
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
                 قیمت هر سهم
               </span>
-              <span className="text-base font-black text-indigo-700 dark:text-indigo-300 mt-0.5 block">
+              <span className="text-base font-bold text-indigo-700 dark:text-indigo-300 mt-0.5 block">
                 {formatPrice(campaign.unit_price)}{' '}
                 <span className="text-[11px] font-semibold">تومان</span>
               </span>
@@ -155,7 +155,7 @@ export default function BoxQrModal({ campaign, onClose }) {
               <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block">
                 ظرفیت باقی‌مانده
               </span>
-              <span className="text-base font-black text-slate-900 dark:text-white mt-0.5 block">
+              <span className="text-base font-bold text-slate-900 dark:text-white mt-0.5 block">
                 {formatPrice(campaign.remaining_capacity)}{' '}
                 <span className="text-[11px] font-semibold text-slate-500">
                   از {formatPrice(campaign.total_capacity)}

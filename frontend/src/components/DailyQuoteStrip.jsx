@@ -48,7 +48,7 @@ export default function DailyQuoteStrip({ variant = 'default' }) {
           className="animate-fade-up flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 flex-1 leading-relaxed"
         >
           <span className="font-medium text-white/95">«{current.text}»</span>
-          <span className="font-extrabold text-emerald-200 whitespace-nowrap">
+          <span className="font-semibold text-emerald-200 whitespace-nowrap">
             — {current.author}
           </span>
         </div>

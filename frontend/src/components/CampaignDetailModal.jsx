@@ -307,7 +307,7 @@ export default function CampaignDetailModal({
                 )}
 
                 {discountPct && (
-                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-black shadow-sm tabular-nums">
+                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm tabular-nums">
                     {formatPrice(discountPct)}٪ تخفیف
                   </span>
                 )}
@@ -317,7 +317,7 @@ export default function CampaignDetailModal({
             {/* ستون اطلاعات کلیدی */}
             <div className="md:col-span-6 flex flex-col justify-between gap-4">
               <div className="space-y-3">
-                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">
                   {campaign.product_name}
                 </h3>
 
@@ -327,7 +327,7 @@ export default function CampaignDetailModal({
                     سرگروه: {campaign.leader_name}
                   </span>
                   {campaign.leader_rating_avg !== null && campaign.leader_rating_avg !== undefined && (
-                    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-extrabold tabular-nums">
+                    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold tabular-nums">
                       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                       {Number(campaign.leader_rating_avg).toLocaleString('fa-IR')}
                     </span>
@@ -342,7 +342,7 @@ export default function CampaignDetailModal({
 
                 {/* قیمت هر سهم */}
                 <div className="flex items-baseline gap-2 tabular-nums">
-                  <span className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">
+                  <span className="text-2xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400">
                     {formatPrice(campaign.unit_price)}
                   </span>
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -363,7 +363,7 @@ export default function CampaignDetailModal({
                         ? 'مهلت به پایان رسید'
                         : `${formatPrice(campaign.remaining_capacity)} از ${formatPrice(campaign.total_capacity)} سهم باقی‌مانده`}
                     </span>
-                    <span className="font-black text-indigo-600 dark:text-indigo-400">
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
                       {formatPrice(fillPercent)}٪
                     </span>
                   </div>
@@ -396,7 +396,7 @@ export default function CampaignDetailModal({
                       onClose();
                       onParticipate(campaign);
                     }}
-                    className="btn-brand w-full min-h-[46px] rounded-xl text-sm font-extrabold"
+                    className="btn-brand w-full min-h-[46px] rounded-xl text-sm font-semibold"
                   >
                     {myPart ? '+ افزایش سهم / رزرو مجدد' : 'رزرو سهم'}
                   </button>
@@ -501,7 +501,7 @@ export default function CampaignDetailModal({
                       return (
                         <div key={step.id} className="flex flex-col items-center gap-1">
                           <span
-                            className={`w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center ${
+                            className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center ${
                               done
                                 ? 'bg-indigo-600 text-white'
                                 : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
@@ -530,7 +530,7 @@ export default function CampaignDetailModal({
                   >
                     <div className="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
                       <KeyRound className="w-4 h-4 shrink-0" />
-                      <p className="text-xs font-black">ثبت تحویل حضوری با کد ۶ رقمی</p>
+                      <p className="text-xs font-bold">ثبت تحویل حضوری با کد ۶ رقمی</p>
                     </div>
                     <p className="text-[11px] text-indigo-700/85 dark:text-indigo-300/85 leading-relaxed">
                       کد ۶ رقمی محرمانه را از خریدار هنگام تحویل کالا دریافت و وارد کنید تا سهم او به‌صورت رسمی تایید شود.
@@ -544,7 +544,7 @@ export default function CampaignDetailModal({
                         value={pickupCodeInput}
                         onChange={(e) => setPickupCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         placeholder="مثلاً 482913"
-                        className="flex-1 h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/40 text-sm font-black tracking-[0.25em] text-center text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
+                        className="flex-1 h-10 px-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/40 text-sm font-bold tracking-[0.25em] text-center text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
                       />
                       <button
                         type="submit"
@@ -563,7 +563,7 @@ export default function CampaignDetailModal({
                     <div className="flex items-center gap-2.5 min-w-0">
                       <StoreLogo storeId={store.id} className="w-8 h-8 rounded-lg shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-xs font-black">مرجع قیمت: {store.name}</p>
+                        <p className="text-xs font-bold">مرجع قیمت: {store.name}</p>
                         {retailPrice && (
                           <p className="text-[11px] opacity-85 tabular-nums">
                             تک‌فروشی: {formatPrice(retailPrice)} تومان
@@ -639,7 +639,7 @@ export default function CampaignDetailModal({
                           </p>
                         )}
                       </div>
-                      <span className="text-indigo-600 dark:text-indigo-400 font-extrabold shrink-0 tabular-nums">
+                      <span className="text-indigo-600 dark:text-indigo-400 font-semibold shrink-0 tabular-nums">
                         {formatPrice(p.reserved_shares)} سهم
                       </span>
                     </div>
@@ -780,7 +780,7 @@ export default function CampaignDetailModal({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-extrabold text-slate-900 dark:text-white">
+                          <span className="font-semibold text-slate-900 dark:text-white">
                             {rev.rater_name}
                           </span>
                           <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">

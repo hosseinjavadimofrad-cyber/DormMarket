@@ -223,7 +223,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
               <Headphones className="w-5 h-5 text-amber-300" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-black truncate">
+              <h3 className="text-sm sm:text-base font-bold truncate">
                 مرکز پشتیبانی، پیشنهاد و گزارش تخلف
               </h3>
               <p className="text-[11px] text-slate-300 mt-0.5 truncate">
@@ -250,7 +250,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
               setActiveTab('new');
               setLastCreated(null);
             }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'new'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
@@ -263,7 +263,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer tabular-nums ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer tabular-nums ${
               activeTab === 'history'
                 ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
@@ -290,7 +290,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="text-base font-black text-slate-900 dark:text-white">
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white">
                       درخواست شما با موفقیت ثبت شد!
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -302,7 +302,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                       کد پیگیری اختصاصی:
                     </span>
-                    <span dir="ltr" className="text-sm font-black text-indigo-600 dark:text-indigo-400 tracking-wider">
+                    <span dir="ltr" className="text-sm font-bold text-indigo-600 dark:text-indigo-400 tracking-wider">
                       {lastCreated.trackingCode}
                     </span>
                     <button
@@ -347,7 +347,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                 >
                   {/* انتخاب موضوع */}
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                       موضوع درخواست
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -508,7 +508,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                     <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
                       <History className="w-6 h-6" />
                     </div>
-                    <p className="text-sm font-black text-slate-800 dark:text-white">
+                    <p className="text-sm font-bold text-slate-800 dark:text-white">
                       هنوز هیچ تیکت پشتیبانی ثبت نکرده‌اید
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -528,12 +528,12 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span
                               dir="ltr"
-                              className="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-black tracking-wide"
+                              className="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold tracking-wide"
                             >
                               {t.trackingCode}
                             </span>
                             <span
-                              className={`px-2 py-0.5 rounded-lg border text-[10px] font-extrabold ${topicMeta.badgeClass}`}
+                              className={`px-2 py-0.5 rounded-lg border text-[10px] font-semibold ${topicMeta.badgeClass}`}
                             >
                               {t.topicLabel}
                             </span>
@@ -562,7 +562,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
                           </div>
                         </div>
 
-                        <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                        <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
                           {t.subject}
                         </h4>
 

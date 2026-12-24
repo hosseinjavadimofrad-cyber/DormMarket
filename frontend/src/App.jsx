@@ -316,6 +316,7 @@ export default function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showTourModal, setShowTourModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showMobileQrModal, setShowMobileQrModal] = useState(false);
   const [paymentResult, setPaymentResult] = useState(null);
@@ -375,6 +376,9 @@ export default function App() {
         }
       }
       setActiveTab(nextTab);
+      if (nextTab === 'explore') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
     },
     [user, requireAuth]
   );
@@ -1069,7 +1073,9 @@ export default function App() {
           setDarkMode={setDarkMode}
           onBackToExplore={() => {
             postLoginReturnRef.current = null;
+            setStorefrontTab('all');
             setActiveTab('explore');
+            window.scrollTo({ top: 0, behavior: 'instant' });
           }}
           onAuthSuccess={handleAuthSuccess}
         />
@@ -1095,6 +1101,7 @@ export default function App() {
             onOpenCalculator={() => openDashboardTab('calculator')}
             onOpenAppearanceSettings={() => openDashboardTab('settings')}
             onOpenCommandPalette={() => setShowCommandPalette(true)}
+            onOpenAssistant={() => setAssistantOpen(true)}
             onOpenTour={() => setShowTourModal(true)}
             onJumpRedLines={() => jumpToTrustSection('redlines')}
             onOpenSupport={() => setShowSupportModal(true)}
@@ -1157,11 +1164,11 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-6"
+                className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-6 pb-24 md:pb-10 space-y-6 overflow-x-hidden"
               >
                 <div className="ui-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
                       راهنمای خرید گروهی و منشور امنیت DormMarket
                     </h1>
                     <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5 font-medium">
@@ -1198,7 +1205,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
-                className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-8 space-y-3.5"
+                className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3.5 pb-24 md:pb-10 space-y-3.5 overflow-x-hidden"
               >
                 {/* بنر هیرو کم‌ارتفاع و مارکت‌پلیسی برای نمایش سریع باکس‌ها در نمای اول */}
                 <section className="ui-hero-banner rounded-[24px] px-5 py-3.5 sm:px-6 sm:py-4 text-white relative overflow-hidden">
@@ -1220,7 +1227,7 @@ export default function App() {
                           <span>خرید گروهی هوشمند خوابگاهی</span>
                         </span>
                       </div>
-                      <h1 className="text-lg sm:text-xl lg:text-2xl font-black text-white leading-snug">
+                      <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-snug">
                         خرید عمده گروهی خوابگاه، با قیمت عمده و ضمانت امانی
                       </h1>
                       <p className="text-xs sm:text-[13px] font-medium text-white/85 leading-relaxed">
@@ -1231,7 +1238,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => requireAuth(() => setShowCreateModal(true), 'explore')}
-                          className="btn-shimmer-hover inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-9 px-4 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-black shadow-md shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                          className="btn-shimmer-hover inline-flex items-center justify-center gap-1.5 whitespace-nowrap h-9 px-4 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-bold shadow-md shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                         >
                           <Plus className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
                           <span>ساخت باکس جدید</span>
@@ -1252,7 +1259,7 @@ export default function App() {
                       <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
                         <div className="flex items-center gap-1.5">
                           <Package className="w-3.5 h-3.5 text-white/90 shrink-0 hidden sm:block" />
-                          <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
+                          <p className="text-base sm:text-lg font-bold text-white leading-tight tabular-nums">
                             <CountUpNumber target={activeCount} format={(v) => formatPrice(v)} />
                           </p>
                         </div>
@@ -1264,7 +1271,7 @@ export default function App() {
                       <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
                         <div className="flex items-center gap-1.5">
                           <TrendingDown className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
-                          <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
+                          <p className="text-base sm:text-lg font-bold text-white leading-tight tabular-nums">
                             تا <CountUpNumber target={avgSavingPct} />٪
                           </p>
                         </div>
@@ -1276,7 +1283,7 @@ export default function App() {
                       <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
                         <div className="flex items-center gap-1.5">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
-                          <p className="text-sm sm:text-base font-black text-white leading-tight tabular-nums truncate">
+                          <p className="text-sm sm:text-base font-bold text-white leading-tight tabular-nums truncate">
                             <CountUpNumber target={100} />٪ امانی
                           </p>
                         </div>
@@ -1300,7 +1307,7 @@ export default function App() {
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
                       </span>
                       <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400 fill-orange-500/20 shrink-0" />
-                      <span className="text-xs font-black text-orange-900 dark:text-orange-200 whitespace-nowrap">
+                      <span className="text-xs font-bold text-orange-900 dark:text-orange-200 whitespace-nowrap">
                         در آستانه تکمیل
                       </span>
                     </div>
@@ -1333,7 +1340,7 @@ export default function App() {
                             <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[155px] truncate group-hover:text-orange-600 dark:group-hover:text-orange-300 transition-colors">
                               {camp.product_name}
                             </span>
-                            <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-black tabular-nums whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-bold tabular-nums whitespace-nowrap">
                               فقط {formatPrice(camp._rem)} سهم
                             </span>
                             <span className="hidden sm:inline text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
@@ -1448,7 +1455,7 @@ export default function App() {
                   ) : (
                     <div className="rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 py-14 px-5 text-center space-y-3">
                       <EmptyStateIllustration variant="search" className="w-40 h-32 mx-auto" />
-                      <p className="text-base font-black text-slate-900 dark:text-white">
+                      <p className="text-base font-bold text-slate-900 dark:text-white">
                         هنوز باکسی را مشاهده نکرده‌اید
                       </p>
                       <button
@@ -1481,7 +1488,7 @@ export default function App() {
                             type="button"
                             whileTap={{ scale: 0.95 }}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`shrink-0 h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full text-xs sm:text-sm font-extrabold border transition-all cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                               isActive ? cat.activeClass : cat.idleClass
                             }`}
                           >
@@ -1514,14 +1521,14 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* ردیف دوم (بدون سرریز و بریدگی در لپ‌تاپ و موبایل): وضعیت‌ها + مرتب‌سازی + فیلتر پیشرفته + تغییر نما */}
-                  <div className="px-3.5 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2">
-                    <div className="flex flex-wrap items-center gap-1 min-w-0">
+                  {/* ردیف دوم: در موبایل دو ردیف تمیز و تک‌خطی با اسکرول افقی نرم، در دسکتاپ کنار هم */}
+                  <div className="px-3 sm:px-4 py-2 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2">
+                    <div className="flex flex-nowrap md:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setBookmarkedOnly((b) => !b)}
-                        className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer border whitespace-nowrap ${
+                        className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer border whitespace-nowrap ${
                           bookmarkedOnly
                             ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white border-transparent shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400'
@@ -1535,7 +1542,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setLeaderFilter(null)}
-                          className="shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Users className="w-3.5 h-3.5 shrink-0" />
                           <span>سرگروه: {leaderFilter.name}</span>
@@ -1553,7 +1560,7 @@ export default function App() {
                             key={st.id || 'all'}
                             type="button"
                             onClick={() => setStatusFilter(st.id)}
-                            className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-transparent'
@@ -1566,40 +1573,36 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 whitespace-nowrap">
-                          <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
-                          <span>مرتب‌سازی:</span>
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1">
-                          {SORT_OPTIONS.map((opt) => {
-                            const Icon = opt.icon;
-                            const active = ordering === opt.id;
-                            return (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => setOrdering(opt.id)}
-                                className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                                  active
-                                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
-                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
-                                }`}
-                              >
-                                <Icon className="w-3 h-3 shrink-0" />
-                                <span>{opt.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                    <div className="flex flex-nowrap md:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 pt-2 md:pt-0 border-t border-slate-200/60 dark:border-slate-800/80 md:border-t-0">
+                      <span className="hidden sm:inline-flex shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400 items-center gap-1 whitespace-nowrap">
+                        <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+                        <span>مرتب‌سازی:</span>
+                      </span>
+                      {SORT_OPTIONS.map((opt) => {
+                        const Icon = opt.icon;
+                        const active = ordering === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setOrdering(opt.id)}
+                            className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
+                                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                            }`}
+                          >
+                            <Icon className="w-3 h-3 shrink-0" />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
 
                       {hasActiveFilters && (
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                           <span>پاک‌سازی</span>
@@ -1612,7 +1615,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setShowAdvancedFilters((v) => !v)}
-                        className={`shrink-0 h-7.5 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`shrink-0 h-8 inline-flex items-center gap-1 px-2.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                           showAdvancedFilters || advancedFiltersCount > 0
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'
@@ -1621,7 +1624,7 @@ export default function App() {
                         <Filter className="w-3.5 h-3.5 shrink-0" />
                         <span>فیلتر پیشرفته</span>
                         {advancedFiltersCount > 0 && (
-                          <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px] font-black tabular-nums">
+                          <span className="px-1.5 py-0.2 rounded-full bg-white/25 text-[10px] font-bold tabular-nums">
                             {formatPrice(advancedFiltersCount)}
                           </span>
                         )}
@@ -1643,7 +1646,7 @@ export default function App() {
                           onClick={() => setViewMode('grid')}
                           title="نمای کارتی"
                           aria-label="نمای کارتی"
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                             viewMode === 'grid'
                               ? 'bg-indigo-600 text-white shadow-2xs'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1657,7 +1660,7 @@ export default function App() {
                           onClick={() => setViewMode('list')}
                           title="نمای لیستی فشرده"
                           aria-label="نمای لیستی فشرده"
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer ${
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                             viewMode === 'list'
                               ? 'bg-indigo-600 text-white shadow-2xs'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
@@ -1684,7 +1687,7 @@ export default function App() {
                           {/* بازه قیمت هر سهم */}
                           <div className="lg:col-span-8 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-black text-slate-800 dark:text-slate-100">
+                              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                 بازه قیمت هر سهم (تومان)
                               </span>
                               <div className="flex flex-wrap items-center gap-1.5">
@@ -1770,7 +1773,7 @@ export default function App() {
                           <div className="lg:col-span-4 space-y-2">
                             <label
                               htmlFor="dorm-filter-select"
-                              className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5"
+                              className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5"
                             >
                               <Building2 className="w-3.5 h-3.5 text-indigo-500" />
                               فیلتر خوابگاه
@@ -1798,13 +1801,13 @@ export default function App() {
                 {/* نوار برچسب‌های فیلتر فعال (Active Filter Chips) */}
                 {activeFilterChips.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2 -mt-3">
-                    <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       فیلترهای فعال ({formatPrice(displayedCampaigns.length)} نتیجه):
                     </span>
                     {activeFilterChips.map((chip) => (
                       <span
                         key={chip.id}
-                        className="inline-flex items-center gap-1.5 pr-2.5 pl-1.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold tabular-nums"
+                        className="inline-flex items-center gap-1.5 pr-2.5 pl-1.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/80 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold tabular-nums"
                       >
                         <span>{chip.label}</span>
                         <button
@@ -1821,7 +1824,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="text-[11px] font-extrabold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer mr-1"
+                      className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer mr-1"
                     >
                       پاک‌سازی همه
                     </button>
@@ -1854,7 +1857,7 @@ export default function App() {
                           variant={bookmarkedOnly ? 'bookmarks' : hasActiveFilters ? 'search' : 'campaigns'}
                           className="w-48 h-36 mb-3"
                         />
-                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-1.5">
+                        <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
                           {bookmarkedOnly
                             ? 'هنوز هیچ باکسی را نشان نکرده‌اید'
                             : hasActiveFilters
@@ -1955,10 +1958,12 @@ export default function App() {
             onOpenDetail={openCampaignDetail}
           />
 
-          {/* پشتیبانی و راهنمای شناور پایین راست */}
+          {/* پشتیبانی و راهنمای شناور */}
           <DormAssistantWidget
             user={user}
             campaigns={catalogSource}
+            externalOpen={assistantOpen}
+            onExternalOpenChange={setAssistantOpen}
             onSelectCampaign={openCampaignDetail}
             onOpenWallet={() =>
               requireAuth(() => {

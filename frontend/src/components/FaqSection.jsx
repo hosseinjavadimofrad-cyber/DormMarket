@@ -58,7 +58,7 @@ export default function FaqSection() {
           <HelpCircle className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+          <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
             سوالات متداول دانشجویان
           </h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
@@ -85,7 +85,7 @@ export default function FaqSection() {
                 aria-expanded={isOpen}
                 className="w-full px-4 py-4 text-right flex items-center justify-between gap-3 cursor-pointer"
               >
-                <span className="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">
+                <span className="text-sm font-semibold text-slate-900 dark:text-white leading-snug">
                   {item.question}
                 </span>
                 <motion.span

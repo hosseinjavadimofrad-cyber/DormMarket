@@ -93,7 +93,7 @@ export default function RatingModal({ campaignId, campaignName, leaderName, onCl
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                 ثبت امتیاز و نظر خریدار
               </h3>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
@@ -140,7 +140,7 @@ export default function RatingModal({ campaignId, campaignName, leaderName, onCl
                 </button>
               ))}
             </div>
-            <p className="text-xs font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
               {activeScore.toLocaleString('fa-IR')} از ۵ — {SCORE_LABELS[activeScore]}
             </p>
           </div>

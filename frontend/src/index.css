@@ -111,12 +111,21 @@
   }
 
   html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  html,
   body {
     font-family: var(--font-sans);
     letter-spacing: 0;
+    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
-    overflow-x: clip;
-    max-width: 100%;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     background-color: #f3f5fa;
     background-image: radial-gradient(
       ellipse 80% 420px at 50% -60px,
@@ -141,7 +150,11 @@
   input,
   select,
   textarea {
-    font-family: inherit;
+    font-family: var(--font-sans);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 }
 
@@ -201,7 +214,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #ffffff;
     background-image: var(--brand-gradient);
     box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--brand-primary-hex) 55%, transparent);
@@ -230,7 +243,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    font-weight: 700;
+    font-weight: 600;
     border-width: 1px;
     border-style: solid;
     border-color: rgba(226, 232, 240, 0.95);

@@ -151,7 +151,7 @@ export function FinancialTrendChart({ data = [] }) {
             <BarChart3 className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               روند گردش مالی ۷ روز اخیر
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -436,7 +436,7 @@ export function CategoryDonutChart({ categoryBreakdown = [], statusBreakdown = [
               <PieChart className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                 سهم دسته‌بندی باکس‌ها
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -497,7 +497,7 @@ export function CategoryDonutChart({ categoryBreakdown = [], statusBreakdown = [
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
               {focusedItem ? (
                 <>
-                  <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
+                  <span className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {formatPrice(focusedPercent)}٪
                   </span>
                   <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 line-clamp-1">
@@ -509,7 +509,7 @@ export function CategoryDonutChart({ categoryBreakdown = [], statusBreakdown = [
                 </>
               ) : (
                 <>
-                  <span className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+                  <span className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
                     {formatPrice(totalCount)}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
@@ -552,7 +552,7 @@ export function CategoryDonutChart({ categoryBreakdown = [], statusBreakdown = [
                     </div>
                   </div>
                   <div className="text-left shrink-0 tabular-nums">
-                    <p className="text-xs font-black text-slate-900 dark:text-white">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">
                       {formatPrice(item.count)} باکس
                     </p>
                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">

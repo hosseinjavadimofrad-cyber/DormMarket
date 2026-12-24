@@ -293,12 +293,12 @@ export default function Dashboard({
       {/* کارت پروفایل و کیف پول */}
       <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0 bg-[linear-gradient(135deg,var(--brand-soft-bg),transparent_55%)]">
         <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-black shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-bold shrink-0">
             {userInitials}
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white truncate">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">
                 {user?.first_name || 'دانشجو'} {user?.last_name}
               </h2>
               <button
@@ -329,12 +329,12 @@ export default function Dashboard({
           <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 tabular-nums">
             <div className="text-center">
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">باکس‌های من</p>
-              <p className="text-base font-black text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.createdCount)}</p>
+              <p className="text-base font-bold text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.createdCount)}</p>
             </div>
             <span className="w-px h-7 bg-slate-200 dark:bg-slate-700" />
             <div className="text-center">
               <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">مشارکت‌ها</p>
-              <p className="text-base font-black text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.participationsCount)}</p>
+              <p className="text-base font-bold text-slate-900 dark:text-white">{formatPrice(realSavingsSummary.participationsCount)}</p>
             </div>
           </div>
 
@@ -344,7 +344,7 @@ export default function Dashboard({
             </div>
             <div className="min-w-0">
               <p className="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-300/80">موجودی کیف پول</p>
-              <p className="text-base font-black text-emerald-950 dark:text-emerald-50 tabular-nums whitespace-nowrap">
+              <p className="text-base font-bold text-emerald-950 dark:text-emerald-50 tabular-nums whitespace-nowrap">
                 {formatPrice(user?.wallet_balance)} تومان
               </p>
             </div>
@@ -368,7 +368,7 @@ export default function Dashboard({
                 <PiggyBank className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                   گزارش صرفه‌جویی خریدهای گروهی شما
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -382,7 +382,7 @@ export default function Dashboard({
                 <p className="text-[11px] font-bold text-emerald-700/85 dark:text-emerald-300/85">
                   صرفه‌جویی این ماه
                 </p>
-                <p className="text-base sm:text-lg font-black text-emerald-900 dark:text-emerald-100 tabular-nums whitespace-nowrap">
+                <p className="text-base sm:text-lg font-bold text-emerald-900 dark:text-emerald-100 tabular-nums whitespace-nowrap">
                   {formatPrice(savingsAnalytics.this_month_savings)} ت
                 </p>
               </div>
@@ -390,7 +390,7 @@ export default function Dashboard({
                 <p className="text-[11px] font-bold text-indigo-700/85 dark:text-indigo-300/85">
                   کل صرفه‌جویی ترم
                 </p>
-                <p className="text-base sm:text-lg font-black text-indigo-900 dark:text-indigo-100 tabular-nums whitespace-nowrap">
+                <p className="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-100 tabular-nums whitespace-nowrap">
                   {formatPrice(savingsAnalytics.total_term_savings)} ت
                 </p>
               </div>
@@ -488,7 +488,7 @@ export default function Dashboard({
         data.created_campaigns.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-indigo-200 dark:border-slate-800 shadow-xs">
             <EmptyStateIllustration variant="campaigns" className="w-44 h-34 mb-3" />
-            <p className="font-black text-base text-slate-900 dark:text-white">
+            <p className="font-bold text-base text-slate-900 dark:text-white">
               هنوز هیچ باکسی به عنوان سرگروه نساخته‌ای!
             </p>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
@@ -519,7 +519,7 @@ export default function Dashboard({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                     <div className="space-y-1">
-                      <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">
                         {camp.product_name}
                       </h3>
                       <p className="text-xs text-slate-500">
@@ -625,7 +625,7 @@ export default function Dashboard({
         data.my_participations.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-emerald-200 dark:border-slate-800 shadow-xs">
             <EmptyStateIllustration variant="participations" className="w-44 h-34 mb-3" />
-            <p className="font-black text-base text-slate-900 dark:text-white">
+            <p className="font-bold text-base text-slate-900 dark:text-white">
               هنوز در هیچ باکسی سهمی رزرو نکرده‌ای!
             </p>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
@@ -662,14 +662,14 @@ export default function Dashboard({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-extrabold text-slate-900 dark:text-white">{item.campaign_name}</h4>
+                      <h4 className="font-semibold text-slate-900 dark:text-white">{item.campaign_name}</h4>
                       <p className="text-xs text-slate-500 mt-1">
                         تعداد سهم رزرو شده:{' '}
                         <strong className="text-indigo-600 dark:text-indigo-400">
                           {formatPrice(item.reserved_shares)} عدد
                         </strong>
                       </p>
-                      <p className="text-sm font-black text-slate-800 dark:text-slate-100 mt-2">
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-2">
                         مبلغ پرداختی: {formatPrice(item.total_cost)} تومان
                       </p>
                       {item.is_refunded && (
@@ -696,7 +696,7 @@ export default function Dashboard({
                           </p>
                           <p
                             dir="ltr"
-                            className="text-base font-black tracking-[0.22em] text-indigo-950 dark:text-indigo-100 tabular-nums"
+                            className="text-base font-bold tracking-[0.22em] text-indigo-950 dark:text-indigo-100 tabular-nums"
                           >
                             {item.pickup_code}
                           </p>
@@ -884,7 +884,7 @@ export default function Dashboard({
           ) : transactions.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-center py-14 px-5 rounded-3xl bg-white dark:bg-slate-900 border border-dashed border-amber-200 dark:border-slate-800 shadow-xs">
               <EmptyStateIllustration variant="transactions" className="w-44 h-34 mb-3" />
-              <p className="font-black text-base text-slate-900 dark:text-white">
+              <p className="font-bold text-base text-slate-900 dark:text-white">
                 تراکنشی در این فیلتر ثبت نشده است
               </p>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-md leading-relaxed">
@@ -945,7 +945,7 @@ export default function Dashboard({
 
                     <div className="sm:text-left border-t sm:border-t-0 border-slate-100 dark:border-slate-800 pt-2 sm:pt-0 shrink-0 tabular-nums flex sm:flex-col items-center sm:items-end justify-between gap-2">
                       <div>
-                        <p className={`text-base font-black ${meta.amountClass}`} dir="ltr">
+                        <p className={`text-base font-bold ${meta.amountClass}`} dir="ltr">
                           {isCredit ? '+' : '-'}{formatPrice(tx.amount)} تومان
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -980,7 +980,7 @@ export default function Dashboard({
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   خرید گروهی ثبت‌شده شما
                 </p>
-                <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                <p className="text-xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                   {formatPrice(realSavingsSummary.participationsCount)} باکس ({formatPrice(realSavingsSummary.totalShares)} سهم)
                 </p>
               </div>
@@ -994,7 +994,7 @@ export default function Dashboard({
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   مجموع مبلغ خرید گروهی شما
                 </p>
-                <p className="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">
+                <p className="text-xl font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
                   {formatPrice(realSavingsSummary.totalSpend)}{' '}
                   <span className="text-xs font-bold text-slate-400">تومان</span>
                 </p>
@@ -1009,7 +1009,7 @@ export default function Dashboard({
                 <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   صرفه‌جویی تخمینی شما تا امروز
                 </p>
-                <p className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
+                <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
                   {formatPrice(realSavingsSummary.estimatedSaved)}{' '}
                   <span className="text-xs font-bold">تومان</span>
                 </p>
@@ -1028,7 +1028,7 @@ export default function Dashboard({
                 <SlidersHorizontal className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                   تنظیمات ظاهر و نمایش
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1058,7 +1058,7 @@ export default function Dashboard({
                   <Palette className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
                     رنگ برند دلخواه سایت
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1090,7 +1090,7 @@ export default function Dashboard({
                         {selected && <Check className="w-4.5 h-4.5" />}
                       </span>
                       <div className="min-w-0">
-                        <span className="block text-sm font-black text-slate-900 dark:text-white">
+                        <span className="block text-sm font-bold text-slate-900 dark:text-white">
                           {item.label}
                         </span>
                         <span className="block text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -1110,7 +1110,7 @@ export default function Dashboard({
                   {darkMode ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
                     تم نمایش (حالت روز و شب)
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1133,7 +1133,7 @@ export default function Dashboard({
                     <Sun className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="block text-sm font-black">حالت روشن (روز)</span>
+                    <span className="block text-sm font-bold">حالت روشن (روز)</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       پس‌زمینه لطیف و شفاف
                     </span>
@@ -1153,7 +1153,7 @@ export default function Dashboard({
                     <Moon className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="block text-sm font-black">حالت تاریک (شب)</span>
+                    <span className="block text-sm font-bold">حالت تاریک (شب)</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       کاهش خستگی چشم در شب
                     </span>
@@ -1169,7 +1169,7 @@ export default function Dashboard({
                   <Type className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-base font-black text-slate-900 dark:text-white">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
                     اندازه نوشته‌ها و خوانایی
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1208,7 +1208,7 @@ export default function Dashboard({
                 <span className="font-bold text-slate-700 dark:text-slate-200">
                   پیش‌نمایش خوانایی قیمت و متن:
                 </span>
-                <span className="font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+                <span className="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
                   ۲۸,۵۰۰ تومان
                 </span>
               </div>
@@ -1258,7 +1258,7 @@ export default function Dashboard({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     ثبت گزارش اختلاف مالی امانی
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">

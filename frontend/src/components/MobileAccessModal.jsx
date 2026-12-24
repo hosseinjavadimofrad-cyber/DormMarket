@@ -86,7 +86,7 @@ export default function MobileAccessModal({ onClose }) {
               <Smartphone className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black leading-tight truncate">
+              <h3 className="text-base font-bold leading-tight truncate">
                 مشاهده DormMarket روی گوشی موبایل
               </h3>
               <p className="text-xs text-indigo-100 font-medium mt-0.5 truncate">
@@ -110,7 +110,7 @@ export default function MobileAccessModal({ onClose }) {
           {/* کادر کد QR */}
           <div className="flex flex-col items-center text-center gap-3">
             <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                 localOnly
                   ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-800/70'
                   : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/70'
@@ -146,7 +146,7 @@ export default function MobileAccessModal({ onClose }) {
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="mobile-access-url-input"
-                className="text-xs font-extrabold text-slate-700 dark:text-slate-200"
+                className="text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
                 آدرس کد QR (قابل جای‌گذاری لینک Wi-Fi یا لینک عمومی تونل)
               </label>
@@ -196,9 +196,9 @@ export default function MobileAccessModal({ onClose }) {
               <div className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/70 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
                 <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <span>
-                  آدرس فعلی (<code dir="ltr" className="font-extrabold">{qrValue}</code>) فقط روی همین لپ‌تاپ باز می‌شود. لینک{' '}
-                  <code dir="ltr" className="font-extrabold">http://192.168.x.x:5173</code> یا لینک{' '}
-                  <code dir="ltr" className="font-extrabold">https://...</code> را در کادر بالا بچسبانید تا کد QR گوشی آماده شود.
+                  آدرس فعلی (<code dir="ltr" className="font-semibold">{qrValue}</code>) فقط روی همین لپ‌تاپ باز می‌شود. لینک{' '}
+                  <code dir="ltr" className="font-semibold">http://192.168.x.x:5173</code> یا لینک{' '}
+                  <code dir="ltr" className="font-semibold">https://...</code> را در کادر بالا بچسبانید تا کد QR گوشی آماده شود.
                 </span>
               </div>
             )}
@@ -207,7 +207,7 @@ export default function MobileAccessModal({ onClose }) {
           {/* راهنمای دو روش اتصال موبایل */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <span className="w-8 h-8 rounded-lg bg-sky-100 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                   <Wifi className="w-4 h-4" />
                 </span>
@@ -225,7 +225,7 @@ export default function MobileAccessModal({ onClose }) {
             </div>
 
             <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-              <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <span className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Globe className="w-4 h-4" />
                 </span>
@@ -233,7 +233,7 @@ export default function MobileAccessModal({ onClose }) {
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 فایل{' '}
-                <span className="inline-flex items-center gap-0.5 font-extrabold text-emerald-700 dark:text-emerald-300" dir="ltr">
+                <span className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 dark:text-emerald-300" dir="ltr">
                   <Terminal className="w-3 h-3" />
                   mobile_public_link.bat
                 </span>{' '}

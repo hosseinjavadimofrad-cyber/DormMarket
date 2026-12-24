@@ -53,7 +53,7 @@ export default function Footer({
               <div className="w-8 h-8 rounded-xl bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-sm shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
-              <span className="text-base font-black text-slate-900 dark:text-white">
+              <span className="text-base font-bold text-slate-900 dark:text-white">
                 DormMarket
               </span>
             </div>
@@ -64,7 +64,7 @@ export default function Footer({
 
           {/* ستون ۲: لینک‌های اصلی (ساده و خطی) */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+            <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
               لینک‌های اصلی
             </h4>
             <ul className="space-y-2 text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -120,7 +120,7 @@ export default function Footer({
 
           {/* ستون ۳: پشتیبانی و ۲ نشان اعتماد جمع‌وجور */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+            <h4 className="text-xs font-semibold text-slate-900 dark:text-white">
               پشتیبانی و پرداخت امانی
             </h4>
             <div className="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">

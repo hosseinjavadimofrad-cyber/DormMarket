@@ -125,7 +125,7 @@ function EmptyStateCard({ icon, title, subtitle, hasFilters, onReset }) {
       <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 mx-auto mb-3.5 flex items-center justify-center">
         <IconComp className="w-6 h-6" />
       </div>
-      <h4 className="text-sm font-black text-slate-900 dark:text-white mb-1">{title}</h4>
+      <h4 className="text-sm font-bold text-slate-900 dark:text-white mb-1">{title}</h4>
       <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
         {subtitle}
       </p>
@@ -502,7 +502,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
           >
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
             {isForbidden ? 'دسترسی غیرمجاز (۴۰۳)' : 'خطا در بارگذاری اطلاعات'}
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
@@ -614,7 +614,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
             <ShieldCheck className="w-3.5 h-3.5" />
             پنل عملیاتی مدیریت DormMarket
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
             مدیریت کلان، آمار و نظارت مالی
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -682,7 +682,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 <Icon className="w-4 h-4 shrink-0" />
                 <span className="truncate">{tab.label}</span>
                 {tab.id === 'disputes' && openCount > 0 && (
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center tabular-nums shrink-0">
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums shrink-0">
                     {openCount.toLocaleString('fa-IR')}
                   </span>
                 )}
@@ -709,7 +709,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {card.title}
                       </p>
-                      <p className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-2 tabular-nums">
+                      <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
                         {card.value}
                       </p>
                       <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1.5 tabular-nums">
@@ -1054,7 +1054,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             className="w-11 h-11 rounded-xl object-cover border border-slate-200/80 dark:border-slate-700/80 shrink-0"
                           />
                           <div className="min-w-0">
-                            <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
                               {camp.product_name}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -1300,7 +1300,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <span className="font-black text-slate-900 dark:text-white tabular-nums">
+                              <span className="font-bold text-slate-900 dark:text-white tabular-nums">
                                 {formatPrice(u.wallet_balance)} تومان
                               </span>
                             </td>
@@ -1403,7 +1403,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-sm font-black text-slate-900 dark:text-white">
+                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                               {fullName}
                             </h4>
                             {(u.is_staff || u.is_superuser) && (
@@ -1497,7 +1497,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   مجموع واریزها (بر اساس فیلتر فعلی)
                 </p>
-                <p className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
+                <p className="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
                   + {formatPrice(txData.summary?.total_credit || 0)} تومان
                 </p>
               </div>
@@ -1511,7 +1511,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   مجموع برداشت‌ها (بر اساس فیلتر فعلی)
                 </p>
-                <p className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
+                <p className="text-lg sm:text-xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
                   - {formatPrice(txData.summary?.total_debit || 0)} تومان
                 </p>
               </div>
@@ -1671,7 +1671,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
 
                             <td className="py-3.5 px-4 text-left whitespace-nowrap">
                               <p
-                                className={`font-black tabular-nums ${
+                                className={`font-bold tabular-nums ${
                                   isCredit
                                     ? 'text-emerald-600 dark:text-emerald-400'
                                     : 'text-rose-600 dark:text-rose-400'
@@ -1719,7 +1719,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
 
                         <div className="text-left shrink-0 tabular-nums">
                           <p
-                            className={`text-sm font-black ${
+                            className={`text-sm font-bold ${
                               isCredit
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
@@ -1820,10 +1820,10 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-black text-slate-400 tabular-nums">
+                          <span className="text-xs font-bold text-slate-400 tabular-nums">
                             اختلاف #{d.id}
                           </span>
-                          <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                             {d.campaign_name}
                           </h4>
                           <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusBadge}`}>

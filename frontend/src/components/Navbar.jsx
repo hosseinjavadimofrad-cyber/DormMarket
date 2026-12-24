@@ -25,6 +25,7 @@ import {
   Calculator,
   SlidersHorizontal,
   Code2,
+  MessageCircle,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -42,6 +43,7 @@ export default function Navbar({
   onOpenCalculator,
   onOpenAppearanceSettings,
   onOpenCommandPalette,
+  onOpenAssistant,
   darkMode,
   setDarkMode,
   accentTheme = 'indigo',
@@ -127,7 +129,17 @@ export default function Navbar({
 
   const runDrawerAction = (fn) => {
     setDrawerOpen(false);
+    setShowNotifs(false);
+    setProfileMenuOpen(false);
     fn?.();
+  };
+
+  const goToExplore = () => {
+    setDrawerOpen(false);
+    setShowNotifs(false);
+    setProfileMenuOpen(false);
+    setActiveTab('explore');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const drawerPrimaryItems = [
@@ -138,7 +150,7 @@ export default function Navbar({
       isActive: activeTab === 'explore',
       iconBg:
         'bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border-[var(--brand-soft-border)]',
-      onClick: () => runDrawerAction(() => setActiveTab('explore')),
+      onClick: goToExplore,
     },
     ...(user
       ? [
@@ -208,6 +220,19 @@ export default function Navbar({
             : []),
         ]
       : []),
+    ...(onOpenAssistant
+      ? [
+          {
+            id: 'assistant',
+            label: 'پشتیبانی و راهنما',
+            icon: MessageCircle,
+            isActive: false,
+            iconBg:
+              'bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-200/70 dark:border-sky-500/30',
+            onClick: () => runDrawerAction(onOpenAssistant),
+          },
+        ]
+      : []),
     ...(admin
       ? [
           {
@@ -225,8 +250,8 @@ export default function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full overflow-x-clip backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/70 dark:border-slate-800/70 transition-colors">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+      <header className="sticky top-0 z-40 w-full max-w-full overflow-x-clip backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/70 dark:border-slate-800/70 transition-colors">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
           {/* دکمه همبرگری ظریف + لوگو */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
@@ -256,13 +281,13 @@ export default function Navbar({
 
             <button
               type="button"
-              onClick={() => setActiveTab('explore')}
+              onClick={goToExplore}
               className="flex items-center gap-2 cursor-pointer shrink-0 text-right group whitespace-nowrap"
             >
               <div className="w-8 h-8 rounded-xl bg-[image:var(--brand-gradient)] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
-              <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-normal hidden sm:block">
+              <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-normal hidden sm:block">
                 DormMarket
               </span>
             </button>
@@ -272,7 +297,7 @@ export default function Navbar({
           <nav className="hidden md:flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setActiveTab('explore')}
+              onClick={goToExplore}
               className={`whitespace-nowrap shrink-0 h-9 flex items-center gap-1.5 px-3.5 rounded-xl text-xs lg:text-sm font-bold border transition-all cursor-pointer ${
                 activeTab === 'explore'
                   ? 'bg-[image:var(--brand-gradient)] text-white border-transparent shadow-sm shadow-indigo-500/25'
@@ -329,7 +354,7 @@ export default function Navbar({
                 <span>مدیریت</span>
                 {openDisputesCount > 0 && (
                   <span
-                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-black flex items-center justify-center tabular-nums ${
+                    className={`min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums ${
                       activeTab === 'admin'
                         ? 'bg-white text-violet-700'
                         : 'bg-amber-500 text-white'
@@ -392,7 +417,7 @@ export default function Navbar({
                   type="button"
                   onClick={onOpenWallet}
                   title="شارژ و مدیریت کیف پول"
-                  className="whitespace-nowrap shrink-0 h-8 sm:h-9 max-w-[116px] sm:max-w-none flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] sm:text-sm shadow-xs transition-all cursor-pointer touch-manipulation select-none tabular-nums"
+                  className="whitespace-nowrap shrink-0 h-8 sm:h-9 max-w-[104px] sm:max-w-none flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px] sm:text-sm shadow-xs transition-all cursor-pointer touch-manipulation select-none tabular-nums"
                 >
                   <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">{formatPrice(user?.wallet_balance)}</span>
@@ -455,7 +480,7 @@ export default function Navbar({
                         : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black text-xs flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs flex items-center justify-center shrink-0">
                       {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
                     </div>
                     <span className="hidden xl:inline text-sm font-bold max-w-[92px] truncate">
@@ -479,7 +504,7 @@ export default function Navbar({
                       >
                         <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-black text-sm flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm flex items-center justify-center shrink-0">
                               {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
                             </div>
                             <div className="min-w-0 flex-1">
@@ -615,7 +640,7 @@ export default function Navbar({
                     <ShoppingBag className="w-4.5 h-4.5" />
                   </div>
                   <div>
-                    <p className="text-sm font-black text-slate-900 dark:text-white">DormMarket</p>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">DormMarket</p>
                     <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                       منوی سریع پلتفرم خوابگاهی
                     </p>
@@ -636,14 +661,14 @@ export default function Navbar({
                 {/* کارت جمع‌وجور کاربر یا دعوت ورود مهمان */}
                 {isGuest ? (
                   <div className="rounded-2xl ui-hero-banner p-4 text-white space-y-2.5">
-                    <p className="text-sm font-black">ورود به DormMarket</p>
+                    <p className="text-sm font-bold">ورود به DormMarket</p>
                     <p className="text-xs text-white/85 leading-relaxed">
                       برای رزرو سهم و مدیریت کیف پول وارد شوید.
                     </p>
                     <button
                       type="button"
                       onClick={() => runDrawerAction(onOpenLogin)}
-                      className="w-full h-9 rounded-full bg-white text-slate-900 hover:bg-slate-50 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      className="w-full h-9 rounded-full bg-white text-slate-900 hover:bg-slate-50 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <LogIn className="w-3.5 h-3.5" />
                       <span>ورود / ثبت‌نام</span>
@@ -652,7 +677,7 @@ export default function Navbar({
                 ) : (
                   <div className="rounded-2xl bg-slate-900 dark:bg-slate-950 p-3.5 text-white border border-slate-800 space-y-2.5">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-[image:var(--brand-gradient)] flex items-center justify-center font-black text-xs shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-[image:var(--brand-gradient)] flex items-center justify-center font-bold text-xs shrink-0">
                         {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -668,7 +693,7 @@ export default function Navbar({
                     </div>
 
                     <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
-                      <span className="text-sm font-black text-white tabular-nums">
+                      <span className="text-sm font-bold text-white tabular-nums">
                         {formatPrice(user?.wallet_balance)}{' '}
                         <span className="text-[11px] font-medium text-emerald-300">تومان</span>
                       </span>
@@ -801,7 +826,7 @@ export default function Navbar({
                   <button
                     type="button"
                     onClick={() => runDrawerAction(logout)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200/70 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 border border-rose-200/70 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>خروج از حساب کاربری</span>
@@ -833,8 +858,8 @@ export default function Navbar({
         <div className="max-w-md mx-auto flex items-center justify-around gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('explore')}
-            className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
+            onClick={goToExplore}
+            className={`flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors cursor-pointer ${
               activeTab === 'explore'
                 ? 'text-[var(--brand-primary-hex)] dark:text-white bg-[var(--brand-soft-bg)]'
                 : 'text-slate-500 dark:text-slate-400'

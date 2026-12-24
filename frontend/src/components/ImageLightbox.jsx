@@ -36,7 +36,7 @@ export default function ImageLightbox({ src, alt = 'تصویر کالا', captio
       {/* نوار کنترل زوم بالای صفحه */}
       <div className="w-full max-w-4xl flex items-center justify-between gap-3 text-white z-10">
         <div className="min-w-0">
-          <p className="text-xs sm:text-sm font-black truncate">{alt}</p>
+          <p className="text-xs sm:text-sm font-bold truncate">{alt}</p>
           {caption && <p className="text-[11px] text-slate-300 truncate">{caption}</p>}
         </div>
 

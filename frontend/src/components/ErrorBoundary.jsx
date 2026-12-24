@@ -45,7 +45,7 @@ export default class ErrorBoundary extends Component {
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-white">
               خطای غیرمنتظره‌ای در نمایش صفحه رخ داد
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">

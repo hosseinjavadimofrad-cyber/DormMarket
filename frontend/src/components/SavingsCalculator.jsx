@@ -50,10 +50,10 @@ export default function SavingsCalculator({ onOpenCreate }) {
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base sm:text-xl font-black text-slate-900 dark:text-white">
+              <h3 className="text-base sm:text-xl font-bold text-slate-900 dark:text-white">
                 ماشین‌حساب تعاملی صرفه‌جویی خوابگاهی
               </h3>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold tabular-nums">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold tabular-nums">
                 <TrendingDown className="w-3 h-3" />
                 {formatPrice(calc.discountPct)}٪ تخفیف عمده تخمینی
               </span>
@@ -100,7 +100,7 @@ export default function SavingsCalculator({ onOpenCreate }) {
               >
                 هزینه خرید ماهانه هر دانشجو
               </label>
-              <span className="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800/70 text-xs sm:text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+              <span className="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800/70 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
                 {formatPrice(monthlySpend)} تومان
               </span>
             </div>
@@ -132,7 +132,7 @@ export default function SavingsCalculator({ onOpenCreate }) {
                 <Users className="w-4 h-4 text-indigo-500" />
                 تعداد هم‌اتاقی‌ها و اعضای باکس
               </label>
-              <span className="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800/70 text-xs sm:text-sm font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
+              <span className="px-3 py-1 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800/70 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
                 {formatPrice(members)} نفر
               </span>
             </div>
@@ -157,7 +157,7 @@ export default function SavingsCalculator({ onOpenCreate }) {
 
           {/* نمودار مقایسه‌ای کوچک */}
           <div className="p-4 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-3 tabular-nums">
-            <p className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
               مقایسه پرداخت واقعی ماهانه شما:
             </p>
 
@@ -172,7 +172,7 @@ export default function SavingsCalculator({ onOpenCreate }) {
             </div>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">
+              <div className="flex justify-between text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                 <span>خرید عمده گروهی با DormMarket</span>
                 <span>{formatPrice(calc.dormMarketCost)} تومان</span>
               </div>
@@ -201,14 +201,14 @@ export default function SavingsCalculator({ onOpenCreate }) {
                   initial={{ scale: 0.96, opacity: 0.7 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ duration: 0.18 }}
-                  className="text-2xl sm:text-3xl font-black text-white mt-1.5"
+                  className="text-2xl sm:text-3xl font-bold text-white mt-1.5"
                 >
                   {formatPrice(calc.semesterSaving)}{' '}
                   <span className="text-xs sm:text-sm font-semibold text-amber-300">تومان</span>
                 </motion.p>
               </div>
 
-              <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-xs font-black text-amber-300 shrink-0">
+              <span className="px-3 py-1 rounded-full bg-white/12 border border-white/20 text-xs font-bold text-amber-300 shrink-0">
                 -{formatPrice(calc.discountPct)}٪
               </span>
             </div>
@@ -216,21 +216,21 @@ export default function SavingsCalculator({ onOpenCreate }) {
             <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
                 <p className="text-[11px] text-indigo-200">سود ماهانه شما</p>
-                <p className="text-sm font-black text-emerald-300 mt-1">
+                <p className="text-sm font-bold text-emerald-300 mt-1">
                   {formatPrice(calc.personalMonthlySaving)} ت
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
                 <p className="text-[11px] text-indigo-200">سود سال تحصیلی</p>
-                <p className="text-sm font-black text-amber-300 mt-1">
+                <p className="text-sm font-bold text-amber-300 mt-1">
                   {formatPrice(calc.yearlySaving)} ت
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
                 <p className="text-[11px] text-indigo-200">سود ماهانه کل باکس</p>
-                <p className="text-sm font-black text-cyan-200 mt-1">
+                <p className="text-sm font-bold text-cyan-200 mt-1">
                   {formatPrice(calc.groupMonthlySaving)} ت
                 </p>
               </div>
