@@ -14,8 +14,6 @@ import {
   User,
   ShieldCheck,
   ReceiptText,
-  Building2,
-  Star,
   ChevronLeft,
   ChevronDown,
   X,
@@ -23,12 +21,9 @@ import {
   Palette,
   Check,
   Compass,
-  Headphones,
-  Keyboard,
   Type,
   Calculator,
   SlidersHorizontal,
-  Smartphone,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -46,10 +41,6 @@ export default function Navbar({
   onOpenCalculator,
   onOpenAppearanceSettings,
   onOpenCommandPalette,
-  onJumpRedLines,
-  onOpenSupport,
-  onOpenShortcuts,
-  onOpenMobileQr,
   darkMode,
   setDarkMode,
   accentTheme = 'indigo',
@@ -138,27 +129,14 @@ export default function Navbar({
     fn?.();
   };
 
-  const currentAccentObj = ACCENT_THEMES.find((t) => t.id === accentTheme) || ACCENT_THEMES[0];
-
-  const drawerNavItems = [
-    {
-      id: 'command',
-      label: 'جستجو و فرمان سریع (Ctrl+K)',
-      sub: 'جستجوی زنده باکس‌ها و اجرای سریع دستورات',
-      icon: Search,
-      isActive: false,
-      iconBg:
-        'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/70',
-      onClick: () => runDrawerAction(onOpenCommandPalette),
-    },
+  const drawerPrimaryItems = [
     {
       id: 'explore',
       label: 'ویترین باکس‌ها',
-      sub: 'مشاهده و مقایسه خریدهای گروهی فعال',
       icon: Store,
       isActive: activeTab === 'explore',
       iconBg:
-        'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+        'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-200/70 dark:border-rose-500/30',
       onClick: () => runDrawerAction(() => setActiveTab('explore')),
     },
     ...(user
@@ -166,31 +144,35 @@ export default function Navbar({
           {
             id: 'dashboard',
             label: 'داشبورد من',
-            sub: 'باکس‌های ساخته‌شده، مشارکت‌ها و تراکنش‌ها',
             icon: LayoutDashboard,
             isActive: activeTab === 'dashboard',
             iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+              'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-500/30',
             onClick: () => runDrawerAction(() => setActiveTab('dashboard')),
           },
           {
             id: 'create',
             label: 'ساخت باکس جدید',
-            sub: 'راه‌اندازی خرید عمده به‌عنوان سرگروه',
             icon: Plus,
             isActive: false,
             iconBg:
-              'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+              'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-500/30',
             onClick: () => runDrawerAction(onOpenCreate),
           },
+        ]
+      : []),
+  ];
+
+  const drawerToolItems = [
+    ...(user
+      ? [
           {
             id: 'transactions',
             label: 'تراکنش‌های مالی',
-            sub: 'دفتر کل واریز، رزرو و تسویه امانی',
             icon: ReceiptText,
             isActive: false,
             iconBg:
-              'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/70',
+              'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-200/70 dark:border-amber-500/30',
             onClick: () =>
               runDrawerAction(() => {
                 if (onOpenTransactions) onOpenTransactions();
@@ -202,11 +184,10 @@ export default function Navbar({
                 {
                   id: 'calculator',
                   label: 'ماشین‌حساب صرفه‌جویی',
-                  sub: 'برآورد سود خرید گروهی نسبت به تک‌فروشی',
                   icon: Calculator,
                   isActive: false,
                   iconBg:
-                    'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/70',
+                    'bg-teal-50 dark:bg-teal-500/15 text-teal-600 dark:text-teal-300 border-teal-200/70 dark:border-teal-500/30',
                   onClick: () => runDrawerAction(onOpenCalculator),
                 },
               ]
@@ -216,11 +197,10 @@ export default function Navbar({
                 {
                   id: 'appearance-settings',
                   label: 'تنظیمات ظاهر',
-                  sub: 'رنگ اصلی، اندازه فونت و حالت روز/شب',
                   icon: SlidersHorizontal,
                   isActive: false,
                   iconBg:
-                    'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
+                    'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700',
                   onClick: () => runDrawerAction(onOpenAppearanceSettings),
                 },
               ]
@@ -232,82 +212,11 @@ export default function Navbar({
           {
             id: 'admin',
             label: 'پنل مدیریت',
-            sub: 'آمار، ممیزی مالی، مدیریت کاربران و باکس‌ها',
             icon: ShieldCheck,
             isActive: activeTab === 'admin',
             iconBg:
-              'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/70',
+              'bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-200/70 dark:border-violet-500/30',
             onClick: () => runDrawerAction(() => setActiveTab('admin')),
-          },
-        ]
-      : []),
-    ...(onJumpRedLines
-      ? [
-          {
-            id: 'guide',
-            label: 'راهنمای سامانه و چرخه امانی',
-            sub: 'نحوه خرید گروهی، حریم خصوصی و سوالات متداول',
-            icon: Compass,
-            isActive: activeTab === 'guide',
-            iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
-            onClick: () => runDrawerAction(() => setActiveTab('guide')),
-          },
-        ]
-      : []),
-    ...(onOpenSupport
-      ? [
-          {
-            id: 'support',
-            label: 'پشتیبانی و ثبت گزارش',
-            sub: 'ثبت تیکت پیگیری با کد رهگیری',
-            icon: Headphones,
-            isActive: false,
-            iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
-            onClick: () => runDrawerAction(onOpenSupport),
-          },
-        ]
-      : []),
-    ...(onOpenShortcuts
-      ? [
-          {
-            id: 'shortcuts',
-            label: 'میانبرهای کیبورد (?)',
-            sub: 'کلیدهای دسترسی سریع در صفحه',
-            icon: Keyboard,
-            isActive: false,
-            iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700',
-            onClick: () => runDrawerAction(onOpenShortcuts),
-          },
-        ]
-      : []),
-    ...(onOpenMobileQr
-      ? [
-          {
-            id: 'mobile-qr',
-            label: 'اتصال با موبایل (QR)',
-            sub: 'اسکن کد برای باز کردن روی گوشی',
-            icon: Smartphone,
-            isActive: false,
-            iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
-            onClick: () => runDrawerAction(onOpenMobileQr),
-          },
-        ]
-      : []),
-    ...(user
-      ? [
-          {
-            id: 'profile',
-            label: 'ویرایش پروفایل',
-            sub: 'خوابگاه، شماره اتاق و مشخصات فردی',
-            icon: User,
-            isActive: false,
-            iconBg:
-              'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700',
-            onClick: () => runDrawerAction(onOpenProfile),
           },
         ]
       : []),
@@ -722,161 +631,124 @@ export default function Navbar({
                 </button>
               </div>
 
-              <div className="p-4 space-y-4 flex-1">
-                {/* کارت خلاصه کاربر یا دعوت ورود مهمان */}
+              <div className="p-3.5 space-y-3 flex-1">
+                {/* کارت جمع‌وجور کاربر یا دعوت ورود مهمان */}
                 {isGuest ? (
-                  <div className="rounded-2xl bg-slate-900 p-4 text-white border border-slate-800 space-y-3">
-                    <p className="text-sm font-bold">ورود به حساب DormMarket</p>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      برای رزرو سهم، ساخت باکس جدید و دسترسی به کیف پول وارد شوید یا از حساب آزمایشی استفاده کنید.
+                  <div className="rounded-2xl ui-hero-banner p-4 text-white space-y-2.5">
+                    <p className="text-sm font-black">ورود به DormMarket</p>
+                    <p className="text-xs text-white/85 leading-relaxed">
+                      برای رزرو سهم و مدیریت کیف پول وارد شوید.
                     </p>
                     <button
                       type="button"
                       onClick={() => runDrawerAction(onOpenLogin)}
-                      className="btn-brand w-full h-10 rounded-xl text-xs font-bold"
+                      className="w-full h-9 rounded-full bg-white text-slate-900 hover:bg-slate-50 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                     >
-                      <LogIn className="w-4 h-4" />
+                      <LogIn className="w-3.5 h-3.5" />
                       <span>ورود / ثبت‌نام</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-slate-900 p-4 text-white border border-slate-800 space-y-3.5">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-black text-sm shrink-0">
+                  <div className="rounded-2xl bg-slate-900 dark:bg-slate-950 p-3.5 text-white border border-slate-800 space-y-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-full bg-[image:var(--brand-gradient)] flex items-center justify-center font-black text-xs shrink-0">
                         {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="font-bold text-sm truncate">
-                            {user?.first_name} {user?.last_name}
-                          </p>
-                          {user?.rating_count > 0 && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-200 text-[10px] font-bold tabular-nums shrink-0">
-                              <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
-                              {Number(user.rating_avg).toLocaleString('fa-IR')}
-                            </span>
-                          )}
+                        <p className="font-bold text-sm truncate">
+                          {user?.first_name} {user?.last_name}
+                        </p>
+                        <div className="flex items-center gap-2 text-[11px] text-slate-300 mt-0.5 truncate">
+                          <span>{user?.dormitory_name || 'خوابگاه'}</span>
+                          <span className="opacity-40">•</span>
+                          <span dir="ltr" className="tabular-nums">{user?.phone_number}</span>
                         </div>
-                        <p className="text-[11px] text-slate-300 flex items-center gap-1 truncate mt-0.5">
-                          <Building2 className="w-3 h-3 shrink-0" />
-                          <span className="truncate">
-                            {user?.dormitory_name || 'خوابگاه دانشجویی'}
-                            {user?.room_number ? ` • اتاق ${user.room_number}` : ''}
-                          </span>
-                        </p>
-                        <p className="text-[10px] text-slate-400 tabular-nums mt-0.5" dir="ltr">
-                          {user?.phone_number}
-                        </p>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] text-slate-300 block">موجودی کیف پول</span>
-                        <span className="text-base font-black text-white tabular-nums">
-                          {formatPrice(user?.wallet_balance)}{' '}
-                          <span className="text-[11px] font-medium text-emerald-300">تومان</span>
-                        </span>
-                      </div>
+                    <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+                      <span className="text-sm font-black text-white tabular-nums">
+                        {formatPrice(user?.wallet_balance)}{' '}
+                        <span className="text-[11px] font-medium text-emerald-300">تومان</span>
+                      </span>
                       <button
                         type="button"
                         onClick={() => runDrawerAction(onOpenWallet)}
-                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                       >
-                        <Plus className="w-3.5 h-3.5" />
-                        شارژ کیف پول
+                        <Plus className="w-3 h-3" />
+                        <span>شارژ</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* لینک‌های ناوبری با آیکون‌های رنگی لطیف */}
-                <div className="space-y-1.5">
-                  {drawerNavItems.map((item) => {
+                {/* گروه ۱: بخش اصلی */}
+                <div className="space-y-1">
+                  {drawerPrimaryItems.map((item) => {
                     const Icon = item.icon;
                     return (
                       <button
                         key={item.id}
                         type="button"
                         onClick={item.onClick}
-                        className={`w-full p-2.5 rounded-xl border text-right flex items-center justify-between gap-3 transition-all cursor-pointer group ${
+                        className={`w-full py-2.5 px-3 rounded-2xl border text-right flex items-center justify-between gap-2.5 transition-all cursor-pointer group ${
                           item.isActive
-                            ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800/80 shadow-2xs'
-                            : 'bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-slate-200/70 dark:hover:border-slate-700/70'
+                            ? 'bg-indigo-50/90 dark:bg-indigo-500/15 border-indigo-200/80 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-200'
+                            : 'bg-transparent border-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-100'
                         }`}
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${item.iconBg}`}
-                          >
-                            <Icon className="w-4.5 h-4.5" />
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${item.iconBg}`}>
+                            <Icon className="w-4 h-4" />
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
-                              {item.label}
-                            </p>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                              {item.sub}
-                            </p>
-                          </div>
+                          <span className="text-sm font-bold whitespace-nowrap">{item.label}</span>
                         </div>
-                        <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-indigo-500 group-hover:-translate-x-0.5 transition-all shrink-0" />
+                        <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-[var(--brand-primary-hex)] group-hover:-translate-x-0.5 transition-all shrink-0" />
                       </button>
                     );
                   })}
+                </div>
 
-                  {/* سوییچ اندازه نوشته‌ها (استاندارد / درشت) داخل منوی همبرگری */}
-                  {typeof setFontSizeMode === 'function' && (
-                    <div className="p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 mt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <Type className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                          اندازه نوشته‌ها
-                        </span>
-                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-300">
-                          {fontSizeMode === 'large' ? 'درشت' : 'استاندارد'}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
+                {/* گروه ۲: ابزارها */}
+                {drawerToolItems.length > 0 && (
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+                    <p className="px-3 pb-0.5 text-[11px] font-bold text-slate-400">ابزارها</p>
+                    {drawerToolItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
                         <button
+                          key={item.id}
                           type="button"
-                          onClick={() => setFontSizeMode('normal')}
-                          className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
-                            fontSizeMode === 'normal'
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+                          onClick={item.onClick}
+                          className={`w-full py-2.5 px-3 rounded-2xl border text-right flex items-center justify-between gap-2.5 transition-all cursor-pointer group ${
+                            item.isActive
+                              ? 'bg-violet-50/90 dark:bg-violet-500/15 border-violet-200/80 dark:border-violet-500/30 text-violet-700 dark:text-violet-200'
+                              : 'bg-transparent border-transparent hover:bg-slate-100/80 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-100'
                           }`}
                         >
-                          استاندارد
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${item.iconBg}`}>
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <span className="text-sm font-bold whitespace-nowrap">{item.label}</span>
+                          </div>
+                          <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-[var(--brand-primary-hex)] group-hover:-translate-x-0.5 transition-all shrink-0" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setFontSizeMode('large')}
-                          className={`py-2 px-3 rounded-xl text-sm font-extrabold border transition-all cursor-pointer ${
-                            fontSizeMode === 'large'
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
-                          }`}
-                        >
-                          درشت‌تر (+A)
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                      );
+                    })}
+                  </div>
+                )}
 
-                  {/* انتخاب رنگ برند داخل منوی همبرگری */}
+                {/* تنظیمات سریع ظاهر و تم */}
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
                   {typeof setAccentTheme === 'function' && (
-                    <div className="p-3 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 mt-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                          <Palette className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                          رنگ برند سایت
-                        </span>
-                        <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
-                          {currentAccentObj.label}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-4 gap-1.5">
+                    <div className="px-3 py-2 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                        <Palette className="w-3.5 h-3.5 text-[var(--brand-primary-hex)]" />
+                        رنگ برند
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         {ACCENT_THEMES.map((t) => {
                           const selected = accentTheme === t.id;
                           return (
@@ -884,21 +756,13 @@ export default function Navbar({
                               key={t.id}
                               type="button"
                               onClick={() => setAccentTheme(t.id)}
-                              className={`py-1.5 px-1 rounded-lg border text-[10px] font-bold flex flex-col items-center gap-1 transition-all cursor-pointer ${
-                                selected
-                                  ? 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-600 shadow-2xs text-slate-900 dark:text-white'
-                                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-white/70 dark:hover:bg-slate-900/50'
+                              title={t.label}
+                              className={`w-6 h-6 rounded-full flex items-center justify-center text-white transition-transform cursor-pointer ${
+                                selected ? 'scale-110 ring-2 ring-offset-2 ring-slate-300 dark:ring-slate-600' : 'opacity-80 hover:opacity-100'
                               }`}
+                              style={{ backgroundImage: `linear-gradient(135deg, ${t.swatch}, ${t.secondary})` }}
                             >
-                              <span
-                                className="w-5 h-5 rounded-full flex items-center justify-center text-white shadow-xs"
-                                style={{
-                                  backgroundImage: `linear-gradient(135deg, ${t.swatch}, ${t.secondary})`,
-                                }}
-                              >
-                                {selected && <Check className="w-3 h-3" />}
-                              </span>
-                              <span>{t.label}</span>
+                              {selected && <Check className="w-3 h-3" />}
                             </button>
                           );
                         })}
@@ -906,29 +770,27 @@ export default function Navbar({
                     </div>
                   )}
 
-                  {/* سوییچ تم روشن و تاریک داخل منو */}
-                  <button
-                    type="button"
-                    onClick={() => setDarkMode(!darkMode)}
-                    className="w-full p-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer group mt-2"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl border border-amber-200/70 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-                        {darkMode ? <Sun className="w-4.5 h-4.5" /> : <Moon className="w-4.5 h-4.5" />}
-                      </div>
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">
-                          تم نمایش سایت
-                        </p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          فعلی: {darkMode ? 'حالت تاریک' : 'حالت روشن'}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200">
-                      تغییر تم
-                    </span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDarkMode(!darkMode)}
+                      className="h-9 px-3 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {darkMode ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-slate-500" />}
+                      <span>{darkMode ? 'حالت روشن' : 'حالت تاریک'}</span>
+                    </button>
+
+                    {typeof setFontSizeMode === 'function' && (
+                      <button
+                        type="button"
+                        onClick={() => setFontSizeMode(fontSizeMode === 'large' ? 'normal' : 'large')}
+                        className="h-9 px-3 rounded-full border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Type className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>{fontSizeMode === 'large' ? 'فونت عادی' : 'فونت درشت'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 

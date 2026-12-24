@@ -1282,8 +1282,8 @@ export default function App() {
                 {/* نوار باریک و هماهنگ جمله انگیزشی ۱۲ ساعته */}
                 <DailyQuoteStrip />
 
-                {/* نوار تب‌بندی آرام و یکدست برای جداسازی ویترین‌ها */}
-                <div className="ui-tab-rail flex items-center gap-1 overflow-x-auto no-scrollbar">
+                {/* نوار کپسولی هلالی تب‌های ویترین */}
+                <div className="inline-flex sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-full p-1.5 bg-white/90 dark:bg-[#10182B]/90 border border-slate-200/80 dark:border-slate-700/55 shadow-sm max-w-full">
                   {[
                     { id: 'all', label: 'همه باکس‌ها', icon: LayoutGrid },
                     { id: 'hot', label: 'پیشنهادهای داغ و ویژه', icon: Flame },
@@ -1298,17 +1298,17 @@ export default function App() {
                         key={t.id}
                         type="button"
                         onClick={() => setStorefrontTab(t.id)}
-                        className={`relative whitespace-nowrap shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer z-10 ${
+                        className={`relative whitespace-nowrap shrink-0 flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors cursor-pointer z-10 ${
                           active
-                            ? 'text-slate-900 dark:text-white'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'text-white'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-[var(--brand-primary-hex)] hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
                         }`}
                       >
                         {active && (
                           <motion.span
                             layoutId="storefrontTabPill"
                             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="pointer-events-none absolute inset-0 ui-tab-active -z-10"
+                            className="pointer-events-none absolute inset-0 rounded-full bg-[image:var(--brand-gradient)] shadow-sm -z-10"
                           />
                         )}
                         <Icon className="w-4 h-4 shrink-0" />
@@ -1400,12 +1400,12 @@ export default function App() {
 
                 {/* تب ۱ (پیش‌فرض): پنل جستجو و فیلتر + گرید تمیز محصولات */}
                 <div className={storefrontTab === 'all' ? 'space-y-5' : 'hidden'}>
-                {/* پنل یکپارچه و تراز ۲-ردیفه جستجو و فیلترها */}
+                {/* پنل یکپارچه و هلالی ۲-ردیفه جستجو و فیلترها */}
                 <section
                   id="storefront-grid"
-                  className="scroll-mt-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden"
+                  className="scroll-mt-24 rounded-3xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/55 shadow-sm overflow-hidden"
                 >
-                  {/* ردیف اول: دسته‌بندی‌های رنگی + جستجو */}
+                  {/* ردیف اول: دسته‌بندی‌های رنگی کپسولی + جستجو */}
                   <div className="p-3.5 sm:p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
                       {CATEGORIES.map((cat) => {
@@ -1417,7 +1417,7 @@ export default function App() {
                             type="button"
                             whileTap={{ scale: 0.95 }}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-extrabold border transition-all cursor-pointer ${
+                            className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-extrabold border transition-all cursor-pointer ${
                               isActive ? cat.activeClass : cat.idleClass
                             }`}
                           >
@@ -1429,20 +1429,20 @@ export default function App() {
                     </div>
 
                     <div className="relative w-full lg:w-72 shrink-0">
-                      <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-3" />
+                      <Search className="w-4 h-4 text-slate-400 absolute right-4 top-3" />
                       <input
                         type="text"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="جستجوی کالا یا برند..."
-                        className="w-full pr-10 pl-9 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full pr-10 pl-9 py-2.5 rounded-full bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 text-xs sm:text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                       />
                       {search && (
                         <button
                           type="button"
                           onClick={() => setSearch('')}
                           aria-label="پاک کردن جستجو"
-                          className="absolute left-2.5 top-2.5 p-0.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                          className="absolute left-3 top-2.5 p-0.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -1457,7 +1457,7 @@ export default function App() {
                         type="button"
                         whileTap={{ scale: 0.95 }}
                         onClick={() => setBookmarkedOnly((b) => !b)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer border ${
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer border ${
                           bookmarkedOnly
                             ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white border-transparent shadow-xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-600 dark:hover:text-rose-400'
@@ -1471,7 +1471,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setLeaderFilter(null)}
-                          className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer"
+                          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/70 hover:bg-amber-200/80 transition-colors cursor-pointer"
                         >
                           <Users className="w-3.5 h-3.5 shrink-0" />
                           <span>سرگروه: {leaderFilter.name}</span>
@@ -1489,7 +1489,7 @@ export default function App() {
                             key={st.id || 'all'}
                             type="button"
                             onClick={() => setStatusFilter(st.id)}
-                            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80'
                                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 border border-transparent'
@@ -1515,7 +1515,7 @@ export default function App() {
                             key={opt.id}
                             type="button"
                             onClick={() => setOrdering(opt.id)}
-                            className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                               active
                                 ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
                                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
@@ -1531,7 +1531,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={resetFilters}
-                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
+                          className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-950 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                           <span>پاک‌سازی</span>
@@ -1544,7 +1544,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setShowAdvancedFilters((v) => !v)}
-                        className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                        className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
                           showAdvancedFilters || advancedFiltersCount > 0
                             ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400'

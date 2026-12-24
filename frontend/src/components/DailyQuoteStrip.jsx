@@ -1,80 +1,61 @@
-import { useState, useMemo } from 'react';
-import { Quote, RefreshCw } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Quote } from 'lucide-react';
 
 const STUDENT_QUOTES = [
-  'پیشرفت واقعی در دانشگاه نتیجه کارهای کوچک و پیوسته‌ای است که هر روز تکرار می‌شوند.',
-  'مدیریت هوشمند هزینه‌ها در دوران دانشجویی، اولین تمرین استقلال مالی در آینده است.',
-  'کار گروهی درست نه تنها هزینه را کم می‌کند، بلکه مسیر رسیدن به هدف را هم کوتاه‌تر می‌سازد.',
-  'هر تصمیمی که امروز برای نظم و پس‌انداز می‌گیری، خیال فردایت را آسوده‌تر می‌کند.',
-  'بهترین شب‌های امتحان آن‌هایی هستند که با برنامه‌ریزی شروع شده‌اند، نه با عجله لحظه آخر.',
-  'سادگی در زندگی خوابگاهی یعنی تمرکز بیشتر روی یادگیری، دوستی‌های ماندگار و ساختن آینده.',
-  'موفقیت فقط نمره بالا نیست؛ یاد گرفتن مسئولیت‌پذیری، اعتمادسازی و کار تیمی هم بخشی از آن است.',
-  'اگر هدفت را به قدم‌های کوچک تقسیم کنی، حتی سخت‌ترین پروژه‌ها هم قابل انجام می‌شوند.',
-  'صرفه‌جویی هوشمندانه به معنای کمتر زندگی کردن نیست؛ به معنای بهتر خرج کردن است.',
-  'هر روزی که یک مهارت تازه یاد می‌گیری، یک قدم از دیروز خودت جلوتر هستی.',
-  'آرامش ذهنی دانشجو وقتی بیشتر است که هم وقتش مدیریت شده باشد و هم هزینه‌هایش شفاف باشد.',
-  'اعتماد در یک جمع خوابگاهی با شفافیت، خوش‌قولی و پایبندی به تعهدات ساخته می‌شود.',
-  'به‌جای منتظر ماندن برای شرایط بی‌نقص، با همان امکاناتی که امروز داری شروع کن.',
-  'تلاش‌های بی‌صدای امروز در کتابخانه و خوابگاه، نتایج چشمگیر فردا را رقم می‌زنند.',
-  'همکاری واقعی یعنی همه در سود، امنیت و راحتی یک تصمیم درست شریک باشند.',
-  'نظم کوچک در کارهای روزانه، تفاوت بزرگی بین خستگی و بهره‌وری ایجاد می‌کند.',
+  { text: 'مهم‌ترین چیز این است که هرگز از پرسیدن دست نکشیم.', author: 'آلبرت اینشتین' },
+  { text: 'بنی‌آدم اعضای یکدیگرند که در آفرینش ز یک گوهرند.', author: 'سعدی' },
+  { text: 'خوشبختی از کارهای کوچک و درست روزانه شکل می‌گیرد.', author: 'سنکا' },
+  { text: 'بهترین راه پیش‌بینی آینده، ساختن آن است.', author: 'پیتر دراکر' },
+  { text: 'سرمایه‌گذاری در دانش همیشه بیشترین سود را دارد.', author: 'بنجامین فرانکلین' },
+  { text: 'تنها راه انجام کارهای بزرگ این است که کارتان را دوست بدارید.', author: 'استیو جابز' },
+  { text: 'تا وقتی نتوانی هزینه‌های کوچک را مدیریت کنی، ثروت بزرگ هم نمی‌ماند.', author: 'وارن بافت' },
+  { text: 'توانا بود هر که دانا بود، ز دانش دل پیر برنا بود.', author: 'فردوسی' },
+  { text: 'موفقیت مجموع تلاش‌های کوچکی است که هر روز تکرار می‌شوند.', author: 'رابرت کالیر' },
+  { text: 'مراقب هزینه‌های کوچک باشید؛ یک سوراخ کوچک کشتی بزرگ را غرق می‌کند.', author: 'بنجامین فرانکلین' },
+  { text: 'هر کاری در ابتدا غیرممکن به نظر می‌رسد تا زمانی که انجام شود.', author: 'نلسون ماندلا' },
+  { text: 'کیفیت یک عمل اتفاقی نیست؛ بلکه نتیجه یک عادت درست است.', author: 'ارسطو' },
+  { text: 'ساده‌ترین راه برای جلو زدن، شروع کردن است.', author: 'مارک تواین' },
+  { text: 'آنچه به دست می‌آوریم با آنچه در مسیر آن یاد می‌گیریم قابل مقایسه نیست.', author: 'رالف والدو امرسون' },
+  { text: 'زمان باارزش‌ترین دارایی هر انسان است؛ آن را هوشمندانه خرج کنید.', author: 'سنکا' },
+  { text: 'تفاوت میان عادی و فوق‌العاده، همان تلاش کوچک اضافه است.', author: 'جیمی جانسون' },
 ];
 
-function getTehran12HourIndex() {
-  const tehranOffsetMs = 3.5 * 3600 * 1000;
-  const twelveHoursMs = 12 * 3600 * 1000;
-  return Math.floor((Date.now() + tehranOffsetMs) / twelveHoursMs) % STUDENT_QUOTES.length;
+const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
+
+function getCurrentQuoteIndex() {
+  return Math.floor(Date.now() / TWELVE_HOURS_MS) % STUDENT_QUOTES.length;
 }
 
 export default function DailyQuoteStrip() {
-  const baseIndex = useMemo(() => getTehran12HourIndex(), []);
-  const [manualOffset, setManualOffset] = useState(0);
-  const [spinning, setSpinning] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(() => getCurrentQuoteIndex());
 
-  const activeIndex = (baseIndex + manualOffset) % STUDENT_QUOTES.length;
-  const currentQuote = STUDENT_QUOTES[activeIndex];
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextIdx = getCurrentQuoteIndex();
+      setActiveIndex((prev) => (prev !== nextIdx ? nextIdx : prev));
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleNext = () => {
-    setSpinning(true);
-    setManualOffset((prev) => prev + 1);
-    setTimeout(() => setSpinning(false), 380);
-  };
+  const current = STUDENT_QUOTES[activeIndex];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white/90 dark:bg-[#10182B]/90 border border-slate-200/80 dark:border-slate-700/55 shadow-xs px-4 py-3 flex items-center justify-between gap-3">
-      {/* نوار کناری ظریف با گرادینت برند */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 right-0 w-1 bg-[image:var(--brand-gradient)]"
-      />
-
-      <div className="flex items-center gap-3 min-w-0 pr-1.5">
-        <div className="w-8 h-8 rounded-xl bg-[var(--brand-soft-bg)] border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] flex items-center justify-center shrink-0">
-          <Quote className="w-4 h-4" />
-        </div>
-
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2.5 gap-y-1 min-w-0">
-          <span className="shrink-0 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-extrabold whitespace-nowrap">
-            انگیزه امروز
-          </span>
-          <p
-            key={activeIndex}
-            className="animate-fade-up text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 leading-relaxed truncate sm:whitespace-normal"
-          >
-            {currentQuote}
-          </p>
-        </div>
+    <div className="relative overflow-hidden rounded-2xl sm:rounded-full bg-[linear-gradient(135deg,var(--brand-soft-bg),rgba(255,255,255,0.92))] dark:bg-[linear-gradient(135deg,var(--brand-soft-bg),rgba(16,24,43,0.92))] border border-[var(--brand-soft-border)] shadow-sm px-4 sm:px-5 py-2.5 flex items-center gap-3">
+      <div className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] flex items-center justify-center shrink-0 shadow-2xs">
+        <Quote className="w-3.5 h-3.5" />
       </div>
 
-      <button
-        type="button"
-        onClick={handleNext}
-        title="نمایش جمله انگیزشی بعدی"
-        aria-label="نمایش جمله انگیزشی بعدی"
-        className="w-8 h-8 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 hover:text-[var(--brand-primary-hex)] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+      <div
+        key={activeIndex}
+        className="animate-fade-up flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 flex-1"
       >
-        <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-300 ${spinning ? 'rotate-180' : ''}`} />
-      </button>
+        <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
+          «{current.text}»
+        </p>
+        <span className="shrink-0 text-xs font-extrabold text-[var(--brand-primary-hex)] whitespace-nowrap">
+          — {current.author}
+        </span>
+      </div>
     </div>
   );
 }
