@@ -428,3 +428,256 @@ class CampaignsEscrowPrivacyAndAdminAuditTests(APITestCase):
             self.assertIn('text/html', res['Content-Type'])
             body = b''.join(res.streaming_content).decode('utf-8') if res.streaming else res.content.decode('utf-8')
             self.assertIn('DormMarket', body)
+
+
+class EscrowDisputesSocialAndToolsTests(APITestCase):
+    """تست‌های خودکار کد تحویل ۶ رقمی، حل اختلاف امانی، کانال‌های گفتگو، امتیازدهی واقعی، Wishlist و صرفه‌جویی ماهانه."""
+
+    def setUp(self):
+        self.leader = Student.objects.create_user(
+            phone_number='09120011001',
+            password='LeaderPass1234',
+            first_name='علی',
+            last_name='رضایی',
+            dormitory_name='فرهیختگان',
+            room_number='201',
+            wallet_balance=300_000,
+        )
+        self.buyer = Student.objects.create_user(
+            phone_number='09120022002',
+            password='BuyerPass1234',
+            first_name='مریم',
+            last_name='کاظمی',
+            dormitory_name='صدف',
+            room_number='305',
+            wallet_balance=500_000,
+        )
+        self.outsider = Student.objects.create_user(
+            phone_number='09120033003',
+            password='OutsiderPass1234',
+            first_name='رضا',
+            last_name='موسوی',
+            dormitory_name='گلستان',
+            room_number='112',
+            wallet_balance=200_000,
+        )
+        self.admin = Student.objects.create_superuser(
+            phone_number='09120099009',
+            password='AdminPass1234',
+            first_name='مدیر',
+            last_name='سیستم',
+            dormitory_name='مدیریت',
+            room_number='100',
+            wallet_balance=1_000_000,
+        )
+        self.campaign = Campaign.objects.create(
+            leader=self.leader,
+            product_name='کارتن قهوه فوری خوابگاهی',
+            category='food',
+            total_capacity=2,
+            gross_price=200_000,
+            status='open',
+            deadline=timezone.now() + timedelta(hours=24),
+        )
+
+    def _fill_campaign_by_buyer(self):
+        self.client.force_authenticate(user=self.buyer)
+        res = self.client.post(
+            f'/api/campaigns/{self.campaign.id}/participate/',
+            {'reserved_shares': 2},
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        return Participation.objects.get(pk=res.data['id'])
+
+    def test_pickup_code_privacy_and_leader_verification(self):
+        part = self._fill_campaign_by_buyer()
+        self.assertEqual(len(part.pickup_code), 6)
+        self.assertTrue(part.pickup_code.isdigit())
+
+        # خریدار کد تحویل ۶ رقمی خودش را می‌بیند
+        self.client.force_authenticate(user=self.buyer)
+        buyer_detail = self.client.get(f'/api/campaigns/{self.campaign.id}/')
+        self.assertEqual(buyer_detail.data['my_participation']['pickup_code'], part.pickup_code)
+
+        # سرگروه نباید کد تحویل خریدار را در خروجی API ببیند
+        self.client.force_authenticate(user=self.leader)
+        leader_detail = self.client.get(f'/api/campaigns/{self.campaign.id}/')
+        for p in leader_detail.data['participants']:
+            self.assertIsNone(p['pickup_code'])
+
+        # کد اشتباه رد می‌شود
+        wrong = self.client.post(
+            f'/api/campaigns/{self.campaign.id}/verify-pickup/',
+            {'pickup_code': '000000' if part.pickup_code != '000000' else '111111'},
+            format='json',
+        )
+        self.assertEqual(wrong.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # کد صحیح تحویل را تایید کرده و چون تنها سهم باکس است، تسویه نهایی انجام می‌شود
+        ok = self.client.post(
+            f'/api/campaigns/{self.campaign.id}/verify-pickup/',
+            {'pickup_code': part.pickup_code},
+            format='json',
+        )
+        self.assertEqual(ok.status_code, status.HTTP_200_OK)
+        self.assertTrue(ok.data['settled'])
+        part.refresh_from_db()
+        self.assertTrue(part.is_received)
+        self.assertIsNotNone(part.pickup_verified_at)
+        self.leader.refresh_from_db()
+        self.assertEqual(self.leader.wallet_balance, 500_000)
+
+    def test_escrow_dispute_blocks_settlement_and_admin_refund(self):
+        part = self._fill_campaign_by_buyer()
+        self.client.force_authenticate(user=self.leader)
+        self.client.post(f'/api/campaigns/{self.campaign.id}/mark-ready/')
+
+        # خریدار گزارش اختلاف مالی باز ثبت می‌کند
+        self.client.force_authenticate(user=self.buyer)
+        d_res = self.client.post(
+            f'/api/participations/{part.id}/dispute/',
+            {'reason': 'کالا در زمان مقرر تحویل داده نشده است.'},
+            format='json',
+        )
+        self.assertEqual(d_res.status_code, status.HTTP_201_CREATED)
+        dispute_id = d_res.data['id']
+
+        # تسویه اضطراری مدیر به دلیل اختلاف باز مسدود می‌شود
+        self.client.force_authenticate(user=self.admin)
+        blocked = self.client.post(
+            f'/api/campaigns/{self.campaign.id}/confirm-delivery/',
+            {'admin_finalize': True},
+            format='json',
+        )
+        self.assertEqual(blocked.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # مدیر حکم بازگشت وجه به خریدار صادر می‌کند
+        resolve = self.client.post(
+            f'/api/admin/disputes/{dispute_id}/resolve/',
+            {'decision': 'refund_buyer', 'admin_note': 'عدم ارائه رسید تحویل'},
+            format='json',
+        )
+        self.assertEqual(resolve.status_code, status.HTTP_200_OK)
+        self.buyer.refresh_from_db()
+        self.assertEqual(self.buyer.wallet_balance, 500_000)
+        self.assertTrue(
+            WalletTransaction.objects.filter(
+                user=self.buyer, transaction_type='refund', reference_code=f'DISP-{dispute_id}'
+            ).exists()
+        )
+
+    def test_escrow_dispute_release_leader_auto_settles(self):
+        part = self._fill_campaign_by_buyer()
+        self.client.force_authenticate(user=self.leader)
+        self.client.post(f'/api/campaigns/{self.campaign.id}/mark-ready/')
+
+        self.client.force_authenticate(user=self.buyer)
+        d_res = self.client.post(
+            f'/api/participations/{part.id}/dispute/',
+            {'reason': 'ادعای اختلاف در تعداد بسته تحویلی.'},
+            format='json',
+        )
+        dispute_id = d_res.data['id']
+
+        self.client.force_authenticate(user=self.admin)
+        resolve = self.client.post(
+            f'/api/admin/disputes/{dispute_id}/resolve/',
+            {'decision': 'release_leader', 'admin_note': 'تحویل با شواهد تایید شد'},
+            format='json',
+        )
+        self.assertEqual(resolve.status_code, status.HTTP_200_OK)
+        self.assertTrue(resolve.data['campaign_settled'])
+        self.leader.refresh_from_db()
+        self.assertEqual(self.leader.wallet_balance, 500_000)
+
+    def test_public_qa_and_member_only_delivery_channel_privacy(self):
+        self._fill_campaign_by_buyer()
+
+        # خریدار در کانال عمومی و هماهنگی تحویل پیام می‌فرستد
+        self.client.force_authenticate(user=self.buyer)
+        self.assertEqual(
+            self.client.post(
+                f'/api/campaigns/{self.campaign.id}/comments/',
+                {'channel': 'PUBLIC_QA', 'text': 'آیا تاریخ مصرف جدید است؟'},
+                format='json',
+            ).status_code,
+            status.HTTP_201_CREATED,
+        )
+        self.assertEqual(
+            self.client.post(
+                f'/api/campaigns/{self.campaign.id}/comments/',
+                {'channel': 'DELIVERY_COORD', 'text': 'ساعت ۱۸ لابی خوابگاه'},
+                format='json',
+            ).status_code,
+            status.HTTP_201_CREATED,
+        )
+
+        # کاربر مهمان می‌تواند PUBLIC_QA را ببیند
+        self.client.force_authenticate(user=None)
+        guest_qa = self.client.get(f'/api/campaigns/{self.campaign.id}/comments/?channel=PUBLIC_QA')
+        self.assertEqual(guest_qa.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(guest_qa.data), 1)
+
+        # کاربر مهمان نباید DELIVERY_COORD را ببیند
+        guest_priv = self.client.get(f'/api/campaigns/{self.campaign.id}/comments/?channel=DELIVERY_COORD')
+        self.assertEqual(guest_priv.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # کاربر لاگین‌شده غیرعضو باید خطای 403 بگیرد
+        self.client.force_authenticate(user=self.outsider)
+        outsider_priv = self.client.get(f'/api/campaigns/{self.campaign.id}/comments/?channel=DELIVERY_COORD')
+        self.assertEqual(outsider_priv.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_real_leader_review_wishlist_vote_and_savings_analytics(self):
+        part = self._fill_campaign_by_buyer()
+        self.client.force_authenticate(user=self.leader)
+        self.client.post(f'/api/campaigns/{self.campaign.id}/mark-ready/')
+        self.client.post(
+            f'/api/campaigns/{self.campaign.id}/verify-pickup/',
+            {'pickup_code': part.pickup_code},
+            format='json',
+        )
+
+        # ثبت امتیاز واقعی از مسیر جدید مشارکت
+        self.client.force_authenticate(user=self.buyer)
+        rev_res = self.client.post(
+            f'/api/participations/{part.id}/review/',
+            {'rating': 5, 'comment': 'سرگروه بسیار منظم و خوش‌قول'},
+            format='json',
+        )
+        self.assertEqual(rev_res.status_code, status.HTTP_201_CREATED)
+
+        # مشاهده عمومی نظرات سرگروه
+        self.client.force_authenticate(user=None)
+        pub_rev = self.client.get(f'/api/leaders/{self.leader.id}/reviews/')
+        self.assertEqual(pub_rev.status_code, status.HTTP_200_OK)
+        self.assertEqual(pub_rev.data['rating_avg'], 5.0)
+        self.assertEqual(pub_rev.data['rating_count'], 1)
+
+        # ثبت پیشنهاد کالا و رای‌گیری Toggle
+        self.client.force_authenticate(user=self.buyer)
+        w_res = self.client.post(
+            '/api/wishlist/',
+            {'title': 'بسته ۱۰ عددی نودل تند', 'category': 'food', 'dormitory': 'صدف'},
+            format='json',
+        )
+        self.assertEqual(w_res.status_code, status.HTTP_201_CREATED)
+        w_id = w_res.data['id']
+        self.assertEqual(w_res.data['votes_count'], 1)
+
+        self.client.force_authenticate(user=self.outsider)
+        v_add = self.client.post(f'/api/wishlist/{w_id}/vote/')
+        self.assertEqual(v_add.data['votes_count'], 2)
+        self.assertTrue(v_add.data['has_voted'])
+
+        v_rem = self.client.post(f'/api/wishlist/{w_id}/vote/')
+        self.assertEqual(v_rem.data['votes_count'], 1)
+        self.assertFalse(v_rem.data['has_voted'])
+
+        # گزارش صرفه‌جویی ماهانه کاربر
+        self.client.force_authenticate(user=self.buyer)
+        s_res = self.client.get('/api/wallet/savings-analytics/')
+        self.assertEqual(s_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(s_res.data['total_participations'], 1)
+        self.assertGreater(s_res.data['total_term_savings'], 0)
+        self.assertEqual(len(s_res.data['monthly_series']), 6)

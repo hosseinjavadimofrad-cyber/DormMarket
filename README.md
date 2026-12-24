@@ -166,5 +166,29 @@ npm --prefix frontend run build
 | `GET` | `/api/admin/ledger-audit/` | مدیر | ممیزی سلامت مالی و ترازنامه امانی |
 | `GET` | `/api/admin/export/transactions/` | مدیر | خروجی CSV دفتر کل تراکنش‌ها (UTF-8 BOM) |
 | `GET` | `/api/admin/export/campaigns/` | مدیر | خروجی CSV گزارش باکس‌ها (UTF-8 BOM) |
+| `POST` | `/api/campaigns/<id>/verify-pickup/` | سرگروه / مدیر | تایید تحویل حضوری سهم با کد ۶ رقمی اختصاصی خریدار |
+| `POST` | `/api/participations/<id>/dispute/` | خریدار | ثبت گزارش اختلاف مالی امانی و قفل تسویه |
+| `GET` | `/api/disputes/` | کاربر / مدیر | فهرست اختلاف‌های مالی (کاربر: موارد خودش، مدیر: همه) |
+| `POST` | `/api/admin/disputes/<id>/resolve/` | مدیر | صدور حکم نهایی اختلاف (`refund_buyer` / `release_leader`) |
+| `GET/POST` | `/api/campaigns/<id>/comments/?channel=` | مهمان/کاربر | کانال `PUBLIC_QA` (عمومی) و `DELIVERY_COORD` (مخصوص اعضا) |
+| `POST` | `/api/participations/<id>/review/` | خریدار | ثبت امتیاز و نظر واقعی برای سرگروه پس از تحویل |
+| `GET` | `/api/leaders/<id>/reviews/` | عمومی | میانگین امتیاز و فهرست نظرات تاییدشده یک سرگروه |
+| `GET` | `/api/wallet/savings-analytics/` | کاربر | گزارش صرفه‌جویی ماهانه، ترمی و سری ۶ ماهه |
+| `GET/POST` | `/api/wishlist/` | مهمان (GET) / کاربر (POST) | فهرست و ثبت پیشنهاد کالای خوابگاهی |
+| `POST` | `/api/wishlist/<id>/vote/` | کاربر | ثبت یا برداشتن رای (Toggle) برای پیشنهاد کالا |
+
+---
+
+## اجرا با Docker و پایپ‌لاین CI
+
+پروژه دارای `Dockerfile` چندمرحله‌ای (`node:20-alpine` برای بیلد فرانت‌اند و `python:3.11-slim` برای اجرای Django + Gunicorn)، فایل `docker-compose.yml` با Volume دائمی و پایپ‌لاین خودکار GitHub Actions در مسیر `.github/workflows/ci.yml` است.
+
+```bash
+docker compose up --build
+```
+
+در هر `push` و `pull_request` روی شاخه‌های `main` و `master`، دو Job موازی اجرا می‌شوند:
+- `backend-check`: اجرای `check`، `makemigrations --check --dry-run`، اعتبارسنجی OpenAPI و تست‌های خودکار.
+- `frontend-check`: اجرای `npm ci`، `npm run lint` و `npm run build`.
 
 </div>
