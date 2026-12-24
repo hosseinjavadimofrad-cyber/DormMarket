@@ -6,7 +6,7 @@ from PIL import Image, UnidentifiedImageError
 from django.db.models import Avg, Count
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating, ProductRequest
 
 MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024  # 3MB
 ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
@@ -570,3 +570,64 @@ class EscrowDisputeSerializer(serializers.ModelSerializer):
 
     def get_disputed_amount(self, obj) -> int:
         return int(obj.participation.total_cost)
+
+
+class ProductRequestSerializer(serializers.ModelSerializer):
+    votes_count = serializers.SerializerMethodField()
+    has_voted = serializers.SerializerMethodField()
+    created_by_name = serializers.SerializerMethodField()
+    category_display = serializers.CharField(source='get_category_display', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+
+    title = serializers.CharField(
+        max_length=255,
+        error_messages={
+            'required': 'وارد کردن عنوان کالای پیشنهادی الزامی است.',
+            'blank': 'عنوان کالا نمی‌تواند خالی باشد.',
+        },
+    )
+    dormitory = serializers.CharField(
+        max_length=100,
+        error_messages={
+            'required': 'وارد کردن نام خوابگاه الزامی است.',
+            'blank': 'نام خوابگاه نمی‌تواند خالی باشد.',
+        },
+    )
+
+    class Meta:
+        model = ProductRequest
+        fields = [
+            'id',
+            'title',
+            'category',
+            'category_display',
+            'dormitory',
+            'estimated_unit_price',
+            'description',
+            'created_by',
+            'created_by_name',
+            'votes_count',
+            'has_voted',
+            'status',
+            'status_display',
+            'created_at',
+        ]
+        read_only_fields = ['created_by', 'status', 'created_at']
+
+    def get_votes_count(self, obj) -> int:
+        if hasattr(obj, 'votes_num'):
+            return obj.votes_num or 0
+        return obj.voters.count()
+
+    def get_has_voted(self, obj) -> bool:
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not user.is_authenticated:
+            return False
+        voted_ids = self.context.get('voted_request_ids')
+        if voted_ids is not None:
+            return obj.id in voted_ids
+        return obj.voters.filter(pk=user.id).exists()
+
+    def get_created_by_name(self, obj) -> str:
+        return f"{obj.created_by.first_name} {obj.created_by.last_name}".strip() or 'دانشجو'

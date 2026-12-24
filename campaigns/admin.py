@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating, ProductRequest
 
 
 @admin.register(Campaign)
@@ -56,3 +56,10 @@ class LeaderRatingAdmin(admin.ModelAdmin):
     list_display = ('id', 'campaign', 'rater', 'leader', 'score', 'created_at')
     list_filter = ('score', 'created_at')
     search_fields = ('rater__phone_number', 'leader__phone_number', 'campaign__product_name', 'comment')
+
+
+@admin.register(ProductRequest)
+class ProductRequestAdmin(admin.ModelAdmin):
+    list_display = ('id', 'title', 'category', 'dormitory', 'status', 'created_by', 'created_at')
+    list_filter = ('status', 'category', 'created_at')
+    search_fields = ('title', 'dormitory', 'created_by__phone_number')

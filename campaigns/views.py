@@ -18,7 +18,7 @@ from accounts.models import Student, PaymentTransaction, WalletTransaction
 from accounts.serializers import normalize_digits
 from accounts.views import IsPlatformAdmin, paginate_queryset
 from dorm_market.audit import log_audit_event
-from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating
+from .models import Campaign, Participation, EscrowDispute, Comment, Notification, Bookmark, LeaderRating, ProductRequest
 from .serializers import (
     CampaignSerializer,
     ParticipationSerializer,
@@ -26,6 +26,7 @@ from .serializers import (
     CommentSerializer,
     NotificationSerializer,
     LeaderRatingSerializer,
+    ProductRequestSerializer,
 )
 from .services import (
     OpenDisputeError,
@@ -1420,6 +1421,182 @@ class LeaderReviewsListView(APIView):
             'rating_avg': round(agg['avg'], 1) if agg['avg'] is not None else None,
             'rating_count': agg['count'] or 0,
             'reviews': LeaderRatingSerializer(reviews_qs[:50], many=True).data,
+        })
+
+
+@extend_schema(
+    tags=['Wallet'],
+    summary='گزارش تحلیلی صرفه‌جویی ماهانه و ترمی کاربر بر اساس مشارکت‌های واقعی',
+    responses={
+        200: inline_serializer(
+            name='WalletSavingsAnalyticsResponse',
+            fields={
+                'this_month_savings': serializers.IntegerField(),
+                'total_term_savings': serializers.IntegerField(),
+                'total_spent': serializers.IntegerField(),
+                'total_participations': serializers.IntegerField(),
+                'avg_discount_percent': serializers.FloatField(),
+                'monthly_series': serializers.ListField(child=serializers.DictField()),
+            },
+        )
+    },
+)
+class WalletSavingsAnalyticsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def _estimate_retail_unit_price(self, campaign):
+        # استخراج قیمت مرجع در صورت ثبت در لینک (#retail=...) یا برآورد محافظه‌کارانه ۲۵٪ تخفیف عمده
+        link = campaign.product_link or ''
+        match = re.search(r'[#&?]retail=(\d+)', link)
+        if match:
+            val = int(match.group(1))
+            if val > campaign.unit_price:
+                return val
+        return int(round(campaign.unit_price / 0.78)) if campaign.unit_price > 0 else 0
+
+    def get(self, request):
+        now = timezone.localtime(timezone.now())
+        participations = list(
+            Participation.objects.filter(user=request.user, is_refunded=False)
+            .select_related('campaign')
+            .order_by('joined_at')
+        )
+
+        # ساخت ۶ ماه اخیر
+        month_buckets = {}
+        ordered_keys = []
+        y, m = now.year, now.month
+        for _ in range(6):
+            key = (y, m)
+            ordered_keys.append(key)
+            month_buckets[key] = {'savings': 0, 'total_spent': 0, 'count': 0}
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        ordered_keys.reverse()
+
+        month_names_en_fa = {
+            1: 'ژانویه', 2: 'فوریه', 3: 'مارس', 4: 'آوریل', 5: 'مه', 6: 'ژوئن',
+            7: 'ژوئیه', 8: 'اوت', 9: 'سپتامبر', 10: 'اکتبر', 11: 'نوامبر', 12: 'دسامبر',
+        }
+
+        total_term_savings = 0
+        total_spent = 0
+        this_month_savings = 0
+        total_retail = 0
+
+        for p in participations:
+            cost = int(p.total_cost)
+            retail_unit = self._estimate_retail_unit_price(p.campaign)
+            retail_total = int(retail_unit * p.reserved_shares)
+            saving = max(0, retail_total - cost)
+
+            total_spent += cost
+            total_retail += retail_total
+            total_term_savings += saving
+
+            joined_local = timezone.localtime(p.joined_at)
+            key = (joined_local.year, joined_local.month)
+            if key == (now.year, now.month):
+                this_month_savings += saving
+            if key in month_buckets:
+                month_buckets[key]['savings'] += saving
+                month_buckets[key]['total_spent'] += cost
+                month_buckets[key]['count'] += 1
+
+        avg_discount_percent = (
+            round(((total_retail - total_spent) / total_retail) * 100, 1)
+            if total_retail > total_spent and total_retail > 0
+            else 0.0
+        )
+
+        monthly_series = [
+            {
+                'month_key': f'{ky:04d}-{km:02d}',
+                'label': month_names_en_fa.get(km, str(km)),
+                'savings': month_buckets[(ky, km)]['savings'],
+                'total_spent': month_buckets[(ky, km)]['total_spent'],
+                'count': month_buckets[(ky, km)]['count'],
+            }
+            for (ky, km) in ordered_keys
+        ]
+
+        return Response({
+            'this_month_savings': this_month_savings,
+            'total_term_savings': total_term_savings,
+            'total_spent': total_spent,
+            'total_participations': len(participations),
+            'avg_discount_percent': avg_discount_percent,
+            'monthly_series': monthly_series,
+        })
+
+
+class ProductRequestListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProductRequestSerializer
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        return (
+            ProductRequest.objects.select_related('created_by')
+            .annotate(votes_num=Count('voters', distinct=True))
+            .order_by('-votes_num', '-created_at')
+        )
+
+    def list(self, request, *args, **kwargs):
+        items = list(self.get_queryset())
+        voted_ids = set()
+        if request.user and request.user.is_authenticated:
+            voted_ids = set(
+                request.user.voted_product_requests.values_list('id', flat=True)
+            )
+        serializer = self.get_serializer(
+            items,
+            many=True,
+            context={'request': request, 'voted_request_ids': voted_ids},
+        )
+        return Response(serializer.data)
+
+    def perform_create(self, serializer):
+        obj = serializer.save(created_by=self.request.user)
+        # پیشنهاددهنده به صورت خودکار اولین رای را به نیاز خودش می‌دهد
+        obj.voters.add(self.request.user)
+
+
+@extend_schema(
+    tags=['Wishlist'],
+    summary='ثبت یا لغو رای برای پیشنهاد کالای خوابگاهی (Toggle)',
+    request=None,
+    responses={
+        200: inline_serializer(
+            name='ProductRequestVoteResponse',
+            fields={
+                'id': serializers.IntegerField(),
+                'votes_count': serializers.IntegerField(),
+                'has_voted': serializers.BooleanField(),
+                'detail': serializers.CharField(),
+            },
+        )
+    },
+)
+class ProductRequestVoteView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        item = get_object_or_404(ProductRequest, pk=pk)
+        if item.voters.filter(pk=request.user.id).exists():
+            item.voters.remove(request.user)
+            has_voted = False
+            msg = 'رای شما برداشته شد.'
+        else:
+            item.voters.add(request.user)
+            has_voted = True
+            msg = 'رای شما ثبت شد.'
+        return Response({
+            'id': item.id,
+            'votes_count': item.voters.count(),
+            'has_voted': has_voted,
+            'detail': msg,
         })
 
 

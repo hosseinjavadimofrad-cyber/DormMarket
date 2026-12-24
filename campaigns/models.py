@@ -192,3 +192,52 @@ class LeaderRating(models.Model):
 
     def __str__(self):
         return f"{self.rater.phone_number} -> {self.leader.phone_number}: {self.score}/5"
+
+
+class ProductRequest(models.Model):
+    STATUS_CHOICES = [
+        ('OPEN', 'در حال رای‌گیری'),
+        ('LAUNCHED', 'باکس ساخته شده'),
+    ]
+
+    title = models.CharField(max_length=255, verbose_name='عنوان کالای پیشنهادی')
+    category = models.CharField(
+        max_length=20,
+        choices=Campaign.CATEGORY_CHOICES,
+        default='other',
+        verbose_name='دسته‌بندی',
+    )
+    dormitory = models.CharField(max_length=100, verbose_name='نام خوابگاه')
+    estimated_unit_price = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='قیمت تقریبی هر سهم (تومان)',
+    )
+    description = models.TextField(blank=True, default='', verbose_name='توضیحات تکمیلی')
+    created_by = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        related_name='product_requests',
+        verbose_name='پیشنهاددهنده',
+    )
+    voters = models.ManyToManyField(
+        Student,
+        related_name='voted_product_requests',
+        blank=True,
+        verbose_name='رای‌دهندگان',
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='OPEN',
+        verbose_name='وضعیت پیشنهاد',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='تاریخ ثبت')
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'پیشنهاد کالای خوابگاهی'
+        verbose_name_plural = 'پیشنهادهای کالای خوابگاهی'
+
+    def __str__(self):
+        return f"{self.title} ({self.dormitory})"

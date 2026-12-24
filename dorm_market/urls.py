@@ -20,6 +20,9 @@ from campaigns.views import (
     AdminResolveDisputeView,
     ParticipationReviewCreateView,
     LeaderReviewsListView,
+    WalletSavingsAnalyticsView,
+    ProductRequestListCreateView,
+    ProductRequestVoteView,
 )
 
 
@@ -37,6 +40,9 @@ urlpatterns = [
     path('api/leaders/<int:pk>/reviews/', LeaderReviewsListView.as_view(), name='leader-reviews'),
     path('api/disputes/', EscrowDisputeListView.as_view(), name='escrow-disputes'),
     path('api/admin/disputes/<int:pk>/resolve/', AdminResolveDisputeView.as_view(), name='admin-resolve-dispute'),
+    path('api/wallet/savings-analytics/', WalletSavingsAnalyticsView.as_view(), name='wallet-savings-analytics'),
+    path('api/wishlist/', ProductRequestListCreateView.as_view(), name='wishlist-list-create'),
+    path('api/wishlist/<int:pk>/vote/', ProductRequestVoteView.as_view(), name='wishlist-vote'),
     path('api/admin/export/transactions/', AdminExportTransactionsCSVView.as_view(), name='admin-export-transactions-csv'),
     path('api/admin/export/campaigns/', AdminExportCampaignsCSVView.as_view(), name='admin-export-campaigns-csv'),
     path('api/admin/ledger-audit/', AdminLedgerAuditView.as_view(), name='admin-ledger-audit'),

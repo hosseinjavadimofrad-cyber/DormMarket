@@ -51,7 +51,7 @@ const MAX_FILE_SIZE = 3 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const SUPPORTED_OG_STORES = new Set(['digikala', 'basalam', 'torob', 'snappmarket']);
 
-export default function CreateCampaignModal({ onClose, onCreated }) {
+export default function CreateCampaignModal({ onClose, onCreated, initialDraft = null }) {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [fetchingPreview, setFetchingPreview] = useState(false);
@@ -68,13 +68,15 @@ export default function CreateCampaignModal({ onClose, onCreated }) {
   const fileInputRef = useRef(null);
 
   const [form, setForm] = useState({
-    product_name: '',
-    category: 'other',
+    product_name: initialDraft?.title || '',
+    category: initialDraft?.category || 'other',
     product_link: '',
     product_image_link: '',
     total_capacity: '',
     gross_price: '',
-    retail_price: '',
+    retail_price: initialDraft?.estimated_unit_price
+      ? String(Math.round(Number(initialDraft.estimated_unit_price) * 1.25))
+      : '',
   });
 
   useEffect(() => {

@@ -87,6 +87,20 @@ export default function Dashboard({
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeSubmitting, setDisputeSubmitting] = useState(false);
   const [copiedPickupId, setCopiedPickupId] = useState(null);
+  const [savingsAnalytics, setSavingsAnalytics] = useState(null);
+
+  const fetchSavingsAnalytics = useCallback(async () => {
+    try {
+      const res = await api.get('/wallet/savings-analytics/');
+      setSavingsAnalytics(res.data);
+    } catch {
+      // بدون خطای مزاحم
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(() => fetchSavingsAnalytics());
+  }, [fetchSavingsAnalytics]);
 
   const handleCopyPickupCode = async (id, code) => {
     try {
@@ -342,6 +356,107 @@ export default function Dashboard({
           </div>
         </div>
       </div>
+
+      {/* گزارش تحلیلی صرفه‌جویی ماهانه و ترمی (SVG سبک) */}
+      {savingsAnalytics && (
+        <div className="ui-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <PiggyBank className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                  گزارش صرفه‌جویی خریدهای گروهی شما
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  محاسبه‌شده بر اساس {formatPrice(savingsAnalytics.total_participations)} مشارکت فعال (میانگین تخفیف {Number(savingsAnalytics.avg_discount_percent || 0).toLocaleString('fa-IR')}٪)
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 shrink-0">
+              <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 px-4 py-2.5">
+                <p className="text-[11px] font-bold text-emerald-700/85 dark:text-emerald-300/85">
+                  صرفه‌جویی این ماه
+                </p>
+                <p className="text-base sm:text-lg font-black text-emerald-900 dark:text-emerald-100 tabular-nums whitespace-nowrap">
+                  {formatPrice(savingsAnalytics.this_month_savings)} ت
+                </p>
+              </div>
+              <div className="rounded-xl bg-indigo-50/90 dark:bg-indigo-500/15 border border-indigo-200/80 dark:border-indigo-500/30 px-4 py-2.5">
+                <p className="text-[11px] font-bold text-indigo-700/85 dark:text-indigo-300/85">
+                  کل صرفه‌جویی ترم
+                </p>
+                <p className="text-base sm:text-lg font-black text-indigo-900 dark:text-indigo-100 tabular-nums whitespace-nowrap">
+                  {formatPrice(savingsAnalytics.total_term_savings)} ت
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {Array.isArray(savingsAnalytics.monthly_series) && savingsAnalytics.monthly_series.length > 0 && (() => {
+            const series = savingsAnalytics.monthly_series;
+            const maxVal = Math.max(1, ...series.map((m) => Number(m.savings || 0)));
+            return (
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                <svg
+                  viewBox="0 0 600 135"
+                  className="w-full h-32 sm:h-36 overflow-visible"
+                  role="img"
+                  aria-label="نمودار روند صرفه‌جویی ۶ ماه اخیر"
+                >
+                  {series.map((m, idx) => {
+                    const barW = 54;
+                    const slotW = 600 / series.length;
+                    const cx = idx * slotW + slotW / 2;
+                    const val = Number(m.savings || 0);
+                    const barH = Math.max(val > 0 ? 10 : 4, Math.round((val / maxVal) * 78));
+                    const y = 96 - barH;
+                    const isLast = idx === series.length - 1;
+                    return (
+                      <g key={m.month_key}>
+                        <rect
+                          x={cx - barW / 2}
+                          y={y}
+                          width={barW}
+                          height={barH}
+                          rx={10}
+                          className={
+                            val > 0
+                              ? isLast
+                                ? 'fill-emerald-500 dark:fill-emerald-400'
+                                : 'fill-indigo-500/80 dark:fill-indigo-400/75'
+                              : 'fill-slate-200 dark:fill-slate-800'
+                          }
+                        />
+                        {val > 0 && (
+                          <text
+                            x={cx}
+                            y={y - 6}
+                            textAnchor="middle"
+                            className="fill-slate-700 dark:fill-slate-200 text-[10px] font-bold"
+                          >
+                            {Math.round(val / 1000).toLocaleString('fa-IR')} هزار
+                          </text>
+                        )}
+                        <text
+                          x={cx}
+                          y={118}
+                          textAnchor="middle"
+                          className="fill-slate-500 dark:fill-slate-400 text-[11px] font-bold"
+                        >
+                          {m.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+            );
+          })()}
+        </div>
+      )}
 
       {/* تب‌های آرام و یکدست داشبورد (Segmented Control) */}
       <div className="ui-tab-rail flex items-center gap-1 overflow-x-auto no-scrollbar">

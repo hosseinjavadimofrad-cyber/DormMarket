@@ -9,9 +9,11 @@ from campaigns.models import (
     Bookmark,
     Campaign,
     Comment,
+    EscrowDispute,
     LeaderRating,
     Notification,
     Participation,
+    ProductRequest,
 )
 
 
@@ -556,6 +558,9 @@ class Command(BaseCommand):
             if is_fresh_seed:
                 created_notifications = self._seed_notifications(users_by_key, now)
 
+            # داده‌های تکمیلی (کدهای تحویل ۶ رقمی، پرسش‌وپاسخ عمومی، اختلاف امانی و لیست پیشنهاد کالا)
+            self._seed_extended_demo_data(users_by_key, campaigns_by_code, now)
+
         self._print_summary(
             reset_mode=reset_mode,
             is_fresh_seed=is_fresh_seed,
@@ -849,5 +854,124 @@ class Command(BaseCommand):
         self.stdout.write(f"    - Verified Ratings     : +{stats['created_ratings']} / {stats['total_ratings']}")
         self.stdout.write(f"    - Bookmarks            : +{stats['created_bookmarks']} / {stats['total_bookmarks']}")
         self.stdout.write(f"    - Notifications        : +{stats['created_notifications']} / {stats['total_notifications']}")
+        self.stdout.write(f"    - Escrow Disputes      : {EscrowDispute.objects.count()} (Open: {EscrowDispute.objects.filter(status='OPEN').count()})")
+        self.stdout.write(f"    - Product Requests     : {ProductRequest.objects.count()}")
         self.stdout.write(self.style.SUCCESS('=' * 74))
         self.stdout.write('')
+
+    def _seed_extended_demo_data(self, users_by_key, campaigns_by_code, now):
+        # ۱. اطمینان از وجود کد تحویل ۶ رقمی برای همه مشارکت‌های موجود
+        for p in Participation.objects.filter(pickup_code=''):
+            p.save()
+
+        # ۲. پرسش‌وپاسخ عمومی (PUBLIC_QA) نمونه برای باکس‌های باز
+        qa_samples = [
+            ('notebook_pack', 'sara', 'آیا تحویل در لابی خوابگاه صدف هم انجام می‌شود؟'),
+            ('notebook_pack', 'amir', 'بله، پس از تکمیل ظرفیت با همه اعضا در کانال هماهنگی زمان تحویل را تنظیم می‌کنیم.'),
+            ('power_strip', 'mahdi', 'گارانتی محافظ برق معتبر است و فاکتور فروشگاه ارائه می‌شود؟'),
+            ('power_strip', 'negin', 'بله، فاکتور رسمی خرید و گارانتی ۲۴ ماهه شرکتی همراه کالا است.'),
+        ]
+        for c_code, u_key, text in qa_samples:
+            camp = campaigns_by_code.get(c_code)
+            user = users_by_key.get(u_key)
+            if camp and user:
+                Comment.objects.get_or_create(
+                    campaign=camp,
+                    user=user,
+                    channel='PUBLIC_QA',
+                    text=text,
+                )
+
+        # ۳. دو نمونه اختلاف مالی امانی (یکی باز برای تست حکم مدیر و یکی حل‌شده)
+        drinks_camp = campaigns_by_code.get('drinks_escrow')
+        if drinks_camp and not EscrowDispute.objects.filter(campaign=drinks_camp, status='OPEN').exists():
+            buyer_part = Participation.objects.filter(
+                campaign=drinks_camp, user=users_by_key['sara'], is_refunded=False
+            ).first()
+            if buyer_part:
+                EscrowDispute.objects.create(
+                    campaign=drinks_camp,
+                    participation=buyer_part,
+                    opened_by=users_by_key['sara'],
+                    reason='دو روز از تکمیل ظرفیت گذشته و هنوز زمان دقیق تحویل آبمیوه‌ها اعلام نشده است. لطفاً موضوع پیگیری شود.',
+                    status='OPEN',
+                )
+
+        oil_camp = campaigns_by_code.get('oil_expired')
+        if oil_camp and not EscrowDispute.objects.filter(campaign=oil_camp).exists():
+            old_part = Participation.objects.filter(campaign=oil_camp).first()
+            if old_part:
+                d = EscrowDispute.objects.create(
+                    campaign=oil_camp,
+                    participation=old_part,
+                    opened_by=old_part.user,
+                    reason='تاخیر در ارسال و عدم تکمیل ظرفیت در مهلت مقرر.',
+                    status='REFUNDED_BUYER',
+                    admin_note='با توجه به پایان مهلت و عدم خرید کالا، مبلغ کامل به کیف پول خریدار بازگردانده شد.',
+                    resolved_by=users_by_key['admin'],
+                    resolved_at=now - timedelta(days=1),
+                )
+                EscrowDispute.objects.filter(pk=d.pk).update(created_at=now - timedelta(days=2))
+
+        # ۴. پنج پیشنهاد کالای محبوب خوابگاهی (Wishlist) با رای‌های اولیه
+        wishlist_specs = [
+            {
+                'title': 'کارتن ۱۰ عددی نودل تند و سبزیجات آماده',
+                'category': 'food',
+                'dormitory': 'فرهیختگان',
+                'estimated_unit_price': 48000,
+                'description': 'مناسب شام سریع شب‌های امتحان، خرید مستقیم به صورت کارتن عمده.',
+                'creator': 'ali',
+                'voters': ['ali', 'sara', 'amir', 'negin', 'mahdi'],
+            },
+            {
+                'title': 'گالن ۴ لیتری مایع ظرفشویی و دستشویی اقتصادی',
+                'category': 'cleaning',
+                'dormitory': 'کوی دانشگاه',
+                'estimated_unit_price': 65000,
+                'description': 'تقسیم بین ۴ تا ۶ اتاق با صرفه‌جویی حدود ۳۵ درصد نسبت به بطری کوچک.',
+                'creator': 'sara',
+                'voters': ['sara', 'ali', 'negin', 'mahdi'],
+            },
+            {
+                'title': 'بسته ۵۰ عددی قهوه فوری ۳ در ۱ کلاسیک',
+                'category': 'food',
+                'dormitory': 'شهید بهشتی',
+                'estimated_unit_price': 92000,
+                'description': 'پیشنهاد برای ایام امتحانات، ترجیحاً برند معتبر و تاریخ مصرف جدید.',
+                'creator': 'amir',
+                'voters': ['amir', 'ali', 'sara'],
+            },
+            {
+                'title': 'بسته ۶ رول دستمال حوله‌ای آشپزخانه دو لایه',
+                'category': 'cleaning',
+                'dormitory': 'صدف',
+                'estimated_unit_price': 74000,
+                'description': 'کیفیت جذب بالا و قیمت خیلی بهتر در خرید عمده ۶ یا ۱۲ رول.',
+                'creator': 'negin',
+                'voters': ['negin', 'sara', 'mahdi'],
+            },
+            {
+                'title': 'پک ۵۰۰ برگی کاغذ A4 ۷۰ گرم مخصوص پرینت جزوه',
+                'category': 'stationery',
+                'dormitory': 'گلستان',
+                'estimated_unit_price': 115000,
+                'description': 'تقسیم بین دانشجویان هم‌رشته برای پرینت پروژه‌ها و جزوه‌های پایان ترم.',
+                'creator': 'mahdi',
+                'voters': ['mahdi', 'amir'],
+            },
+        ]
+        for spec in wishlist_specs:
+            item, created = ProductRequest.objects.get_or_create(
+                title=spec['title'],
+                dormitory=spec['dormitory'],
+                defaults={
+                    'category': spec['category'],
+                    'estimated_unit_price': spec['estimated_unit_price'],
+                    'description': spec['description'],
+                    'created_by': users_by_key[spec['creator']],
+                    'status': 'OPEN',
+                },
+            )
+            if created:
+                item.voters.add(*[users_by_key[k] for k in spec['voters'] if k in users_by_key])

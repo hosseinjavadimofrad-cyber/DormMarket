@@ -49,6 +49,7 @@ import Dashboard from './components/Dashboard';
 import WalletModal from './components/WalletModal';
 import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
+import WishlistSection from './components/WishlistSection';
 import AdminDashboard from './components/AdminDashboard';
 import PaymentResultModal from './components/PaymentResultModal';
 import CommandPalette from './components/CommandPalette';
@@ -254,6 +255,22 @@ export default function App() {
   const [qrCampaign, setQrCampaign] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createDraft, setCreateDraft] = useState(null);
+  const [openDisputesCount, setOpenDisputesCount] = useState(0);
+
+  useEffect(() => {
+    if (!isAdminUser(user)) {
+      Promise.resolve().then(() => setOpenDisputesCount(0));
+      return;
+    }
+    api
+      .get('/disputes/?status=OPEN')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.results || [];
+        setOpenDisputesCount(list.length);
+      })
+      .catch(() => {});
+  }, [user, activeTab]);
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [suggestedTopUp, setSuggestedTopUp] = useState(200000);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -1039,6 +1056,7 @@ export default function App() {
             setAccentTheme={setAccentTheme}
             fontSizeMode={fontSizeMode}
             setFontSizeMode={setFontSizeMode}
+            openDisputesCount={openDisputesCount}
           />
 
           <div className="flex-1">
@@ -1219,6 +1237,7 @@ export default function App() {
                   {[
                     { id: 'all', label: 'همه باکس‌ها', icon: LayoutGrid },
                     { id: 'hot', label: 'پیشنهادهای داغ و ویژه', icon: Flame },
+                    { id: 'wishlist', label: 'پیشنهاد کالا', icon: Plus },
                     { id: 'leaders', label: 'سرگروه‌های برتر', icon: Trophy },
                     { id: 'recent', label: `بازدیدهای اخیر (${formatPrice(hydratedRecentItems.length)})`, icon: History },
                   ].map((t) => {
@@ -1248,6 +1267,19 @@ export default function App() {
                     );
                   })}
                 </div>
+
+                {/* تب پیشنهاد کالا و رای‌گیری خوابگاهی */}
+                {storefrontTab === 'wishlist' && (
+                  <WishlistSection
+                    onRequireAuth={() => requireAuth(() => {}, 'explore')}
+                    onLaunchCampaign={(wishItem) =>
+                      requireAuth(() => {
+                        setCreateDraft(wishItem);
+                        setShowCreateModal(true);
+                      }, 'explore')
+                    }
+                  />
+                )}
 
                 {/* تب ۲: پیشنهادهای داغ و ویژه */}
                 {storefrontTab === 'hot' && (
@@ -1949,12 +1981,17 @@ export default function App() {
             )}
             {showCreateModal && (
               <CreateCampaignModal
-                key="create-modal"
-                onClose={() => setShowCreateModal(false)}
+                key={createDraft ? `create-draft-${createDraft.id}` : 'create-modal'}
+                initialDraft={createDraft}
+                onClose={() => {
+                  setShowCreateModal(false);
+                  setCreateDraft(null);
+                }}
                 onCreated={(createdCamp) => {
                   if (createdCamp?.id) {
                     recordRecentlyViewed(createdCamp);
                   }
+                  setCreateDraft(null);
                   fetchCampaigns();
                 }}
               />
