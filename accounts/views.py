@@ -1,6 +1,4 @@
-import ipaddress
 import math
-from urllib.parse import quote, urlparse
 import requests
 from django.conf import settings
 from django.db import transaction
@@ -8,6 +6,7 @@ from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import Coalesce
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -66,48 +65,18 @@ ZP_API_STARTPAY = f"https://{_ZP_SUBDOMAIN}.zarinpal.com/pg/StartPay/{{authority
 
 MIN_TOPUP_AMOUNT = 10_000
 MAX_TOPUP_AMOUNT = 50_000_000
-ALLOWED_FRONTEND_HOSTS = {'dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1'}
 
 
-def _sanitize_frontend_origin(raw_origin):
-    """اعتبارسنجی امن مبدا فرانت‌اند برای ریدایرکت بازگشت از زرین‌پال (جلوگیری از Open Redirect)."""
-    default_origin = getattr(settings, 'FRONTEND_URL', 'http://localhost:5173').rstrip('/')
-    if not raw_origin:
-        return default_origin
-    try:
-        parsed = urlparse(str(raw_origin).strip())
-        if parsed.scheme not in ('http', 'https') or not parsed.hostname:
-            return default_origin
-        host = parsed.hostname.lower()
-        configured_hosts = {
-            h.strip().lstrip('.').lower()
-            for h in getattr(settings, 'ALLOWED_HOSTS', [])
-            if h and h.strip() != '*'
-        }
-        is_allowed = host in ALLOWED_FRONTEND_HOSTS or host in configured_hosts or any(
-            host.endswith(f'.{allowed}') for allowed in configured_hosts if allowed
-        )
-        if not is_allowed:
-            try:
-                ip_obj = ipaddress.ip_address(host)
-                is_allowed = ip_obj.is_private or ip_obj.is_loopback
-            except ValueError:
-                is_allowed = False
-        if not is_allowed:
-            return default_origin
-        port_part = f":{parsed.port}" if parsed.port else ""
-        return f"{parsed.scheme}://{host}{port_part}"
-    except ValueError:
-        return default_origin
-
-
-def _detect_request_frontend_origin(request):
-    candidate = (
-        request.data.get('frontend_origin')
-        or request.headers.get('Origin')
-        or request.headers.get('Referer')
-    )
-    return _sanitize_frontend_origin(candidate)
+def _build_payment_callback_url(request, payment_id: int) -> str:
+    """ساخت پویا و امن آدرس کالبک پرداخت از روی دامنه واقعی درخواست فعلی (یا متغیر محیطی صریح)."""
+    verify_path = reverse('wallet-verify')
+    explicit_base = (
+        getattr(settings, 'PAYMENT_CALLBACK_BASE_URL', '')
+        or getattr(settings, 'FRONTEND_URL', '')
+    ).strip().rstrip('/')
+    if explicit_base:
+        return f"{explicit_base}{verify_path}?payment_id={payment_id}"
+    return f"{request.build_absolute_uri(verify_path)}?payment_id={payment_id}"
 
 
 class RegisterView(generics.CreateAPIView):
@@ -178,12 +147,7 @@ class WalletTopUpRequestView(APIView):
         # ثبت اولیه تراکنش در دیتابیس
         payment_record = PaymentTransaction.objects.create(user=request.user, amount=amount)
 
-        return_origin = _detect_request_frontend_origin(request)
-        encoded_origin = quote(return_origin, safe='')
-        callback_url = (
-            f"{return_origin}/api/accounts/wallet/verify/"
-            f"?payment_id={payment_record.id}&return_origin={encoded_origin}"
-        )
+        callback_url = _build_payment_callback_url(request, payment_record.id)
 
         req_data = {
             "merchant_id": MERCHANT,
@@ -246,12 +210,8 @@ class WalletTopUpVerifyView(APIView):
         authority = (request.GET.get('Authority') or '').strip()
         payment_status = request.GET.get('Status')
 
-        return_origin = _sanitize_frontend_origin(
-            request.GET.get('return_origin')
-            or request.headers.get('Origin')
-            or request.headers.get('Referer')
-        )
-        frontend_redirect_url = f"{return_origin}/?payment="
+        # ریدایرکت نسبی تمیز به ریشه دامنه فعلی تا روی هر دامنه‌ای بدون خطای DNS عمل کند
+        frontend_redirect_url = "/?payment="
 
         if payment_status != 'OK' or not payment_id_raw or not authority:
             return HttpResponseRedirect(f"{frontend_redirect_url}failed")

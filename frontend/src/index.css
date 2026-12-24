@@ -115,6 +115,8 @@
     font-family: var(--font-sans);
     letter-spacing: 0;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    max-width: 100%;
     background-color: #f3f5fa;
     background-image: radial-gradient(
       ellipse 80% 420px at 50% -60px,

@@ -74,11 +74,15 @@ SECRET_KEY = os.environ.get(
 DEBUG = _env_bool('DEBUG', True)
 
 _default_allowed_hosts = (
-    ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1', '*']
+    ['localhost', '127.0.0.1', '*']
     if DEBUG
-    else ['dormmarket.local', 'www.dormmarket.local', 'localhost', '127.0.0.1']
+    else ['localhost', '127.0.0.1']
 )
 ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS', _default_allowed_hosts)
+
+# تشخیص صحیح دامنه و پروتکل HTTPS پشت Reverse Proxy هاست (DirectAdmin / Nginx)
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -290,7 +294,8 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://dormmarket.local:5173')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', '').strip()
+PAYMENT_CALLBACK_BASE_URL = os.environ.get('PAYMENT_CALLBACK_BASE_URL', '').strip()
 
 # تنظیمات درگاه پرداخت زرین‌پال (خوانش امن از متغیرهای محیطی با پیش‌فرض Sandbox)
 ZARINPAL_MERCHANT_ID = os.environ.get(
@@ -301,10 +306,6 @@ ZARINPAL_SANDBOX = _env_bool('ZARINPAL_SANDBOX', True)
 ZARINPAL_ALLOW_LOCAL_FALLBACK = _env_bool('ZARINPAL_ALLOW_LOCAL_FALLBACK', True)
 
 _default_cors_origins = [
-    'http://dormmarket.local',
-    'http://www.dormmarket.local',
-    'http://dormmarket.local:5173',
-    'http://www.dormmarket.local:5173',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 ]
@@ -312,10 +313,6 @@ CORS_ALLOWED_ORIGINS = _env_list('CORS_ALLOWED_ORIGINS', _default_cors_origins)
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 _default_csrf_origins = [
-    'http://dormmarket.local',
-    'http://www.dormmarket.local',
-    'http://dormmarket.local:5173',
-    'http://www.dormmarket.local:5173',
     'http://localhost:5173',
     'http://127.0.0.1:5173',
 ] + (

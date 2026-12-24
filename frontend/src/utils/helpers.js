@@ -219,7 +219,7 @@ export const getCategoryMeta = (category) =>
 
 /**
  * تبدیل آدرس‌های مدیای محلی به مسیر نسبی /media/... تا روی هر دامنه یا IP شبکه
- * (dormmarket.local، localhost:5173 یا گوشی روی Wi-Fi) از طریق پراکسی Vite بدون خطا لود شود.
+ * (روی دامنه اصلی، localhost یا گوشی روی شبکه) بدون خطا لود شود.
  */
 export const resolveMediaUrl = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== 'string') return '';

@@ -141,7 +141,6 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
     try {
       const { data } = await api.post('/accounts/wallet/request/', {
         amount: numericAmount,
-        frontend_origin: window.location.origin,
       });
       window.location.href = data.payment_url;
     } catch (err) {
@@ -199,17 +198,17 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto"
     >
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl max-h-[92vh] overflow-y-auto my-auto tracking-normal"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden my-auto tracking-normal"
       >
         {/* هدر مودال */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-l from-amber-50/70 via-white to-indigo-50/60 dark:from-amber-950/20 dark:via-slate-900 dark:to-indigo-950/30">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-gradient-to-l from-amber-50/70 via-white to-indigo-50/60 dark:from-amber-950/20 dark:via-slate-900 dark:to-indigo-950/30">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25 flex items-center justify-center">
               <Wallet className="w-4.5 h-4.5" />
@@ -233,7 +232,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className="p-4 sm:p-5 space-y-4 sm:space-y-5">
           {/* کارت کیف پول دانشجویی */}
           <div className="rounded-2xl bg-slate-900 p-5 text-white border border-slate-800">
             <div>

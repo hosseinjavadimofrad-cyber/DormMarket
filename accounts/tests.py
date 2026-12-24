@@ -1,8 +1,10 @@
+from unittest.mock import MagicMock, patch
+
 from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from accounts.models import Student, WalletTransaction
+from accounts.models import PaymentTransaction, Student, WalletTransaction
 
 
 class AccountsAuthSecurityAndHealthTests(APITestCase):
@@ -225,3 +227,71 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
             self.client.get('/api/campaigns/admin-stats/').status_code,
             status.HTTP_200_OK,
         )
+
+    @override_settings(ALLOWED_HOSTS=['hw.sandalitebi.ir', 'testserver', 'localhost', '127.0.0.1'], FRONTEND_URL='', PAYMENT_CALLBACK_BASE_URL='')
+    @patch('accounts.views.requests.post')
+    def test_11_wallet_topup_dynamic_https_callback_and_no_double_credit(self, mock_post):
+        self.client.force_authenticate(user=self.student)
+
+        req_resp = MagicMock()
+        req_resp.json.return_value = {
+            'data': {'code': 100, 'authority': 'A00000000000000000000000000000123456'}
+        }
+        mock_post.return_value = req_resp
+
+        topup_res = self.client.post(
+            '/api/accounts/wallet/request/',
+            {'amount': 150_000},
+            format='json',
+            HTTP_HOST='hw.sandalitebi.ir',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(topup_res.status_code, status.HTTP_200_OK)
+        self.assertIn('payment_url', topup_res.data)
+        self.assertNotIn('dormmarket.local', topup_res.data['payment_url'])
+        self.assertNotIn('localhost', topup_res.data['payment_url'])
+
+        sent_payload = mock_post.call_args.kwargs['json']
+        callback_url = sent_payload['callback_url']
+        self.assertTrue(callback_url.startswith('https://hw.sandalitebi.ir/api/accounts/wallet/verify/?payment_id='))
+        self.assertNotIn('dormmarket.local', callback_url)
+        self.assertNotIn('localhost', callback_url)
+
+        payment = PaymentTransaction.objects.get(authority='A00000000000000000000000000000123456')
+
+        verify_resp = MagicMock()
+        verify_resp.json.return_value = {'data': {'code': 100, 'ref_id': 987654321}}
+        mock_post.return_value = verify_resp
+
+        verify_url = f"/api/accounts/wallet/verify/?payment_id={payment.id}&Authority={payment.authority}&Status=OK"
+        res_verify = self.client.get(
+            verify_url,
+            HTTP_HOST='hw.sandalitebi.ir',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(res_verify.status_code, status.HTTP_302_FOUND)
+        self.assertEqual(res_verify['Location'], '/?payment=success&ref_id=987654321')
+        self.assertNotIn('dormmarket.local', res_verify['Location'])
+
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.wallet_balance, 350_000)
+        self.assertTrue(
+            WalletTransaction.objects.filter(
+                user=self.student,
+                transaction_type='topup',
+                direction='credit',
+                amount=150_000,
+                reference_code='987654321',
+            ).exists()
+        )
+
+        # رفرش مجدد لینک کالبک نباید باعث شارژ تکراری شود
+        res_repeat = self.client.get(
+            verify_url,
+            HTTP_HOST='hw.sandalitebi.ir',
+            HTTP_X_FORWARDED_PROTO='https',
+        )
+        self.assertEqual(res_repeat.status_code, status.HTTP_302_FOUND)
+        self.assertEqual(res_repeat['Location'], '/?payment=already_paid')
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.wallet_balance, 350_000)

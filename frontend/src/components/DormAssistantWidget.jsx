@@ -154,7 +154,7 @@ export default function DormAssistantWidget({
   };
 
   return (
-    <div className="fixed left-4 sm:left-5 bottom-20 md:bottom-5 z-40 tracking-normal">
+    <div className="fixed left-3 sm:left-5 bottom-20 md:bottom-5 z-40 tracking-normal max-w-[calc(100vw-1.5rem)]">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -162,7 +162,7 @@ export default function DormAssistantWidget({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.97 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[365px] h-[480px] max-h-[72vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col overflow-hidden"
+            className="mb-3 w-[calc(100vw-1.5rem)] sm:w-[365px] max-w-[365px] h-[480px] max-h-[72vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col overflow-hidden"
           >
             {/* هدر ساده و جدی */}
             <div className="px-4 py-3 bg-slate-900 dark:bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">

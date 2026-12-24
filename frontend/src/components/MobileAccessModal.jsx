@@ -24,9 +24,7 @@ function isLocalOnlyUrl(urlStr) {
     return (
       host === 'localhost' ||
       host === '127.0.0.1' ||
-      host === '::1' ||
-      host === 'dormmarket.local' ||
-      host === 'www.dormmarket.local'
+      host === '::1'
     );
   } catch {
     return true;
