@@ -292,9 +292,143 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dm-ticker-track {
-    animation: none;
+  .dm-ticker-track,
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-fade-up,
+  .animate-progress-sheen,
+  .btn-shimmer-hover::after {
+    animation: none !important;
+    transition: none !important;
   }
+}
+
+/* جلوگیری کامل از پس‌زمینه آبی/زرد ناهماهنگ Browser Autofill در Chrome و Edge */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0 1000px #f8fafc inset !important;
+  box-shadow: 0 0 0 1000px #f8fafc inset !important;
+  transition: background-color 99999s ease-in-out 0s;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #1e293b inset !important;
+  box-shadow: 0 0 0 1000px #1e293b inset !important;
+}
+
+/* انیمیشن‌های سبک ۶۰ فریم بر ثانیه */
+@keyframes dmFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(14px, -16px, 0) scale(1.06);
+  }
+}
+
+@keyframes dmFloatDelayed {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-16px, 14px, 0) scale(1.05);
+  }
+}
+
+@keyframes dmFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmProgressSheen {
+  0% {
+    transform: translateX(120%);
+  }
+  100% {
+    transform: translateX(-180%);
+  }
+}
+
+@keyframes dmEscrowProgress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.animate-float-slow {
+  animation: dmFloatSlow 11s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-delayed {
+  animation: dmFloatDelayed 13s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-fade-up {
+  animation: dmFadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-progress-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-progress-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: dmProgressSheen 2.4s ease-in-out infinite;
+}
+
+.animate-escrow-progress {
+  animation: dmEscrowProgress 3.5s linear both;
+}
+
+/* افکت درخشش لطیف روی دکمه اصلی در Hover */
+.btn-shimmer-hover {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer-hover::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70%;
+  width: 55%;
+  background: linear-gradient(
+    110deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-shimmer-hover:hover::after {
+  left: 130%;
 }
 
 .no-scrollbar::-webkit-scrollbar {

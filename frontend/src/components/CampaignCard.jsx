@@ -312,8 +312,15 @@ export default function CampaignCard({
                 {formatPrice(discountPct)}٪ صرفه‌جویی
               </span>
             ) : (
-              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${statusMeta.badgeClass}`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md shadow-xs ${statusMeta.badgeClass}`}>
+                {status === 'open' ? (
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  </span>
+                ) : (
+                  <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                )}
                 {statusMeta.label}
               </span>
             )}
@@ -348,7 +355,7 @@ export default function CampaignCard({
               }}
               title={campaign.is_bookmarked ? 'حذف از نشان‌شده‌ها' : 'نشان‌کردن'}
               aria-label={campaign.is_bookmarked ? 'حذف از نشان‌شده‌ها' : 'نشان‌کردن'}
-              className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border shadow-sm transition-all cursor-pointer ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border shadow-sm transition-all active:scale-90 cursor-pointer ${
                 campaign.is_bookmarked
                   ? 'bg-rose-500 border-rose-400 text-white'
                   : 'bg-white/90 dark:bg-slate-900/80 border-white/60 dark:border-slate-700/70 text-slate-600 dark:text-slate-200 hover:bg-rose-50 hover:text-rose-600'
@@ -366,7 +373,7 @@ export default function CampaignCard({
             }}
             title="نمای سریع"
             aria-label="نمای سریع"
-            className="w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/80 border border-white/60 dark:border-slate-700/70 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-200 flex items-center justify-center backdrop-blur-md shadow-sm transition-all cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white/90 dark:bg-slate-900/80 border border-white/60 dark:border-slate-700/70 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:text-indigo-400 text-slate-600 dark:text-slate-200 flex items-center justify-center backdrop-blur-md shadow-sm transition-all active:scale-90 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
@@ -459,7 +466,7 @@ export default function CampaignCard({
               initial={{ width: 0 }}
               animate={{ width: `${Math.max(percent, isOpen ? 6 : percent)}%` }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
-              className={`h-full rounded-full ${progressBarClass}`}
+              className={`h-full rounded-full ${progressBarClass} ${isOpen ? 'animate-progress-sheen' : ''}`}
             />
           </div>
         </div>

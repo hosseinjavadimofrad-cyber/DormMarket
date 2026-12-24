@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
@@ -52,9 +52,24 @@ const DORM_PRESETS = [
 ];
 
 const ESCROW_FLOW_PILLS = [
-  { step: '۱', title: 'انتخاب یا ساخت باکس', sub: 'مقایسه قیمت عمده' },
-  { step: '۲', title: 'قفل امانی زرین‌پال', sub: 'تضمین ۱۰۰٪ سرمایه' },
-  { step: '۳', title: 'تحویل و تسویه آنی', sub: 'صرفه‌جویی تا ۴۰٪' },
+  {
+    step: '۱',
+    title: 'انتخاب یا ساخت باکس',
+    sub: 'مقایسه قیمت عمده و عضویت هم‌خوابگاهی‌ها',
+    icon: ShoppingBag,
+  },
+  {
+    step: '۲',
+    title: 'قفل امانی وجه در کیف پول',
+    sub: 'مبلغ تا زمان تایید تحویل محفوظ می‌ماند',
+    icon: Lock,
+  },
+  {
+    step: '۳',
+    title: 'تحویل با کد ۶ رقمی و تسویه آنی',
+    sub: 'تایید حضوری امن و آزادسازی خودکار وجه',
+    icon: ShieldCheck,
+  },
 ];
 
 const evaluatePasswordStrength = (password = '') => {
@@ -100,6 +115,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [activeShowcaseStep, setActiveShowcaseStep] = useState(0);
+  const [phoneUnlocked, setPhoneUnlocked] = useState(false);
+  const [passwordUnlocked, setPasswordUnlocked] = useState(false);
   const [form, setForm] = useState({
     first_name: '',
     last_name: '',
@@ -110,12 +128,27 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     password_confirm: '',
   });
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveShowcaseStep((prev) => (prev + 1) % ESCROW_FLOW_PILLS.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [activeShowcaseStep]);
+
   const passwordStrength = useMemo(() => evaluatePasswordStrength(form.password), [form.password]);
 
   const switchMode = (loginMode) => {
     setIsLogin(loginMode);
     setErrors({});
     setFormError('');
+    setPhoneUnlocked(false);
+    setPasswordUnlocked(false);
+    setForm((prev) => ({
+      ...prev,
+      phone_number: '',
+      password: '',
+      password_confirm: '',
+    }));
   };
 
   const handleChange = (e) => {
@@ -400,16 +433,26 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
           </div>
         </div>
 
-        {/* ستون معرفی دسکتاپ */}
-        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-8 text-white ui-hero-banner">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+        {/* ستون معرفی دسکتاپ با نمایشگر متحرک ۳ مرحله امانی */}
+        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-7 text-white ui-hero-banner overflow-hidden">
+          {/* هاله‌های نوری ملایم و شناور */}
+          <div
+            aria-hidden="true"
+            className="animate-float-slow pointer-events-none absolute -top-20 -right-16 w-60 h-60 rounded-full bg-white/15 blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="animate-float-delayed pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-emerald-300/15 blur-2xl"
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0">
                 <ShoppingBag className="w-5 h-5 text-white shrink-0" />
               </div>
-              <div>
-                <p className="text-lg font-black leading-tight">DormMarket</p>
-                <p className="text-xs text-slate-300 font-medium mt-0.5">خرید گروهی خوابگاه</p>
+              <div className="min-w-0">
+                <p className="text-lg font-black leading-tight truncate">DormMarket</p>
+                <p className="text-xs text-white/80 font-medium mt-0.5 truncate">خرید گروهی خوابگاه</p>
               </div>
             </div>
 
@@ -419,59 +462,94 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                 onClick={() => setDarkMode(!darkMode)}
                 title={darkMode ? 'حالت روشن' : 'حالت تاریک'}
                 aria-label="تغییر تم نمایش"
-                className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0"
+                className="h-9 px-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/20 text-white flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer shrink-0"
               >
                 {darkMode ? (
                   <Sun className="w-4 h-4 text-amber-300 shrink-0" />
                 ) : (
-                  <Moon className="w-4 h-4 text-slate-200 shrink-0" />
+                  <Moon className="w-4 h-4 text-white shrink-0" />
                 )}
                 <span>{darkMode ? 'روشن' : 'تاریک'}</span>
               </button>
             )}
           </div>
 
-          <div className="space-y-6 my-8">
-            <h1 className="text-2xl font-extrabold leading-snug">
-              خرید عمده گروهی خوابگاه با پرداخت امانی
-            </h1>
+          <div className="relative z-10 space-y-4 my-5">
+            <div className="space-y-1.5">
+              <h1 className="text-xl xl:text-2xl font-black leading-snug">
+                خرید عمده گروهی خوابگاه با پرداخت امانی
+              </h1>
+              <p className="text-xs text-white/80 leading-relaxed">
+                هر مرحله خرید با قفل امانی و کد تحویل ۶ رقمی محافظت می‌شود.
+              </p>
+            </div>
 
-            <div className="rounded-xl bg-white/6 border border-white/12 p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-white">چرخه امانی (Escrow)</p>
-                    <p className="text-xs text-slate-300">تسویه فقط پس از تایید تحویل</p>
-                  </div>
-                </div>
-                <ZarinpalLogo className="w-8 h-8 rounded-lg shrink-0" />
-              </div>
-
-              <div className="space-y-3">
-                {ESCROW_FLOW_PILLS.map((item) => (
-                  <div key={item.step} className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-white/10 border border-white/15 text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">
-                      {item.step}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-white leading-tight">{item.title}</p>
-                      <p className="text-xs text-slate-300 mt-0.5">{item.sub}</p>
+            {/* نمایشگر متحرک ۳ مرحله چرخه امانی (کلیک‌پذیر + چرخش خودکار هر ۳.۵ ثانیه) */}
+            <div className="space-y-2.5">
+              {ESCROW_FLOW_PILLS.map((item, idx) => {
+                const Icon = item.icon;
+                const isActive = activeShowcaseStep === idx;
+                return (
+                  <button
+                    key={item.step}
+                    type="button"
+                    onClick={() => setActiveShowcaseStep(idx)}
+                    className={`w-full text-right rounded-2xl p-3.5 border transition-all duration-300 cursor-pointer relative overflow-hidden ${
+                      isActive
+                        ? 'bg-white/20 border-white/45 shadow-lg shadow-slate-950/15 scale-[1.01]'
+                        : 'bg-white/8 border-white/12 hover:bg-white/14 opacity-80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                          isActive
+                            ? 'bg-white text-[var(--brand-primary-hex)] shadow-sm'
+                            : 'bg-white/12 text-white border border-white/15'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-extrabold text-white leading-tight flex items-center gap-1.5">
+                          <span className="text-[11px] opacity-80 tabular-nums">{item.step}.</span>
+                          <span className="truncate">{item.title}</span>
+                        </p>
+                        <p className="text-[11px] text-white/80 mt-0.5 truncate">{item.sub}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+
+                    {isActive && (
+                      <div className="h-0.5 w-full bg-white/20 rounded-full mt-2.5 overflow-hidden">
+                        <div
+                          key={`showcase-bar-${activeShowcaseStep}`}
+                          className="h-full bg-white rounded-full animate-escrow-progress"
+                        />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* کارت شیشه‌ای نشانگر امنیت زنده */}
+            <div className="rounded-xl bg-white/12 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-2 text-white min-w-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span className="truncate">کد تحویل ۶ رقمی اختصاصی</span>
+              </span>
+              <span className="text-emerald-200 whitespace-nowrap shrink-0">
+                ضمانت بازگشت وجه
+              </span>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10">
+          <div className="relative z-10 pt-3.5 border-t border-white/15">
             <div className="grid grid-cols-2 gap-2">
               {STORE_BRAND_LIST.map((store) => (
                 <span
                   key={store.id}
-                  className="inline-flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl bg-white/8 border border-white/12 text-xs font-semibold text-slate-200"
+                  className="inline-flex items-center justify-center gap-2 py-2 px-2.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold text-white/95"
                 >
                   <StoreLogo storeId={store.id} className="w-4 h-4 rounded shrink-0" />
                   <span className="truncate">{store.name}</span>
@@ -482,7 +560,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
         </div>
 
         {/* ستون فرم ورود و ثبت‌نام */}
-        <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center">
+        <div className="lg:col-span-7 p-5 sm:p-6 lg:p-8 flex flex-col justify-center">
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
@@ -550,7 +628,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3" noValidate>
             <AnimatePresence initial={false}>
               {!isLogin && (
                 <motion.div
@@ -559,7 +637,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.22 }}
-                  className="space-y-4 overflow-hidden"
+                  className="space-y-3 overflow-hidden"
                 >
                   {/* نام و نام خانوادگی */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -678,9 +756,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
               )}
             </AnimatePresence>
 
-            {/* شماره موبایل (نرمال‌سازی خودکار اعداد فارسی/عربی + بدون زوم موبایل) */}
+            {/* شماره موبایل (ضد Autofill مرورگر + نرمال‌سازی خودکار اعداد فارسی/عربی) */}
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1">
                 شماره موبایل
               </label>
               <div className="relative">
@@ -689,11 +767,14 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   type="tel"
                   inputMode="tel"
                   dir="ltr"
-                  name="phone_number"
+                  name="dm_auth_mobile_input"
                   value={form.phone_number}
                   onChange={handlePhoneChange}
+                  readOnly={!phoneUnlocked}
+                  onFocus={() => setPhoneUnlocked(true)}
+                  onPointerDown={() => setPhoneUnlocked(true)}
                   placeholder="09123456789"
-                  autoComplete="tel"
+                  autoComplete="off"
                   className={`${inputClass(errors.phone_number)} pr-10 pl-4 text-left tabular-nums`}
                 />
               </div>
@@ -704,9 +785,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
               )}
             </div>
 
-            {/* رمز عبور */}
+            {/* رمز عبور (ضد Autofill مرورگر) */}
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 mb-1">
                 رمز عبور
               </label>
               <div className="relative">
@@ -714,11 +795,14 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                 <input
                   type={showPassword ? 'text' : 'password'}
                   dir="ltr"
-                  name="password"
+                  name="dm_auth_secret_input"
                   value={form.password}
                   onChange={handleChange}
+                  readOnly={!passwordUnlocked}
+                  onFocus={() => setPasswordUnlocked(true)}
+                  onPointerDown={() => setPasswordUnlocked(true)}
                   placeholder="••••••••"
-                  autoComplete={isLogin ? 'current-password' : 'new-password'}
+                  autoComplete="new-password"
                   className={`${inputClass(errors.password)} pr-10 pl-12 text-left`}
                 />
                 <button
@@ -751,7 +835,7 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                     {[1, 2, 3, 4].map((lvl) => (
                       <div
                         key={lvl}
-                        className={`h-1.5 rounded-full transition-colors ${
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
                           passwordStrength.score >= lvl
                             ? passwordStrength.barClass
                             : 'bg-slate-200 dark:bg-slate-700'

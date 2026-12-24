@@ -50,6 +50,43 @@ import WalletModal from './components/WalletModal';
 import ProfileModal from './components/ProfileModal';
 import CampaignDetailModal from './components/CampaignDetailModal';
 import WishlistSection from './components/WishlistSection';
+import DailyQuoteStrip from './components/DailyQuoteStrip';
+
+function CountUpNumber({ target, duration = 700, format = (v) => v.toLocaleString('fa-IR') }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const end = Number(target || 0);
+    if (end <= 0) {
+      Promise.resolve().then(() => setDisplay(0));
+      return undefined;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      Promise.resolve().then(() => setDisplay(end));
+      return undefined;
+    }
+    let startTime = null;
+    let rafId = null;
+    const step = (timestamp) => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min(1, (timestamp - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(end * eased));
+      if (progress < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [target, duration]);
+
+  return <>{format(display)}</>;
+}
 import AdminDashboard from './components/AdminDashboard';
 import PaymentResultModal from './components/PaymentResultModal';
 import CommandPalette from './components/CommandPalette';
@@ -1152,6 +1189,16 @@ export default function App() {
               >
                 {/* بنر هیرو جمع‌وجور و پرانرژی ویترین */}
                 <section className="ui-hero-banner rounded-[28px] p-6 sm:p-7 text-white relative overflow-hidden">
+                  {/* هاله‌های نوری بسیار ملایم و شناور داخل کادر بنر */}
+                  <div
+                    aria-hidden="true"
+                    className="animate-float-slow pointer-events-none absolute -top-20 -right-12 w-64 h-64 rounded-full bg-white/15 blur-2xl"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="animate-float-delayed pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-emerald-300/15 blur-2xl"
+                  />
+
                   <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div className="space-y-3 min-w-0 max-w-2xl">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-bold text-white/95">
@@ -1169,7 +1216,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => requireAuth(() => setShowCreateModal(true), 'explore')}
-                          className="inline-flex items-center justify-center gap-2 whitespace-nowrap h-10 px-5 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-sm font-black shadow-lg shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                          className="btn-shimmer-hover inline-flex items-center justify-center gap-2 whitespace-nowrap h-10 px-5 rounded-xl bg-white text-slate-900 hover:bg-slate-50 text-sm font-black shadow-lg shadow-slate-950/15 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                         >
                           <Plus className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
                           <span>ساخت باکس جدید</span>
@@ -1185,7 +1232,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* ۳ کارت شیشه‌ای آمار زنده */}
+                    {/* ۳ کارت شیشه‌ای آمار زنده با شمارنده متحرک (Count-Up) */}
                     <div className="grid grid-cols-3 lg:grid-cols-1 gap-2.5 lg:w-56 shrink-0">
                       <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3.5 py-2.5 flex items-center gap-2.5">
                         <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0 hidden sm:flex">
@@ -1193,7 +1240,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
-                            {formatPrice(activeCount)}
+                            <CountUpNumber target={activeCount} format={(v) => formatPrice(v)} />
                           </p>
                           <p className="text-[11px] font-semibold text-white/80 truncate">
                             باکس فعال
@@ -1207,7 +1254,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-base sm:text-lg font-black text-white leading-tight tabular-nums">
-                            تا {avgSavingPct.toLocaleString('fa-IR')}٪
+                            تا <CountUpNumber target={avgSavingPct} />٪
                           </p>
                           <p className="text-[11px] font-semibold text-white/80 truncate">
                             میانگین صرفه‌جویی
@@ -1221,7 +1268,7 @@ export default function App() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm sm:text-base font-black text-white leading-tight tabular-nums truncate">
-                            ۱۰۰٪ امانی
+                            <CountUpNumber target={100} />٪ امانی
                           </p>
                           <p className="text-[11px] font-semibold text-white/80 truncate">
                             تضمین زرین‌پال
@@ -1231,6 +1278,9 @@ export default function App() {
                     </div>
                   </div>
                 </section>
+
+                {/* نوار باریک و هماهنگ جمله انگیزشی ۱۲ ساعته */}
+                <DailyQuoteStrip />
 
                 {/* نوار تب‌بندی آرام و یکدست برای جداسازی ویترین‌ها */}
                 <div className="ui-tab-rail flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -1400,9 +1450,9 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* ردیف دوم: تراز و بدون شکستن دکمه پاک‌سازی به خط سوم */}
-                  <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
+                  {/* ردیف دوم: بدون هم‌پوشانی در تمام عرض‌های ۱۲۸۰px تا ۱۹۲۰px و موبایل */}
+                  <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <motion.button
                         type="button"
                         whileTap={{ scale: 0.95 }}
@@ -1452,7 +1502,7 @@ export default function App() {
                       })}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 flex-nowrap overflow-x-auto no-scrollbar pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-200/60 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800">
                       <span className="shrink-0 text-[11px] font-bold text-slate-400 dark:text-slate-500 inline-flex items-center gap-1 whitespace-nowrap">
                         <ArrowUpDown className="w-3 h-3" />
                         مرتب‌سازی:

@@ -154,7 +154,7 @@ export default function DormAssistantWidget({
   };
 
   return (
-    <div className="fixed right-4 bottom-20 md:bottom-6 z-40 tracking-normal">
+    <div className="fixed left-4 sm:left-5 bottom-20 md:bottom-5 z-40 tracking-normal">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -348,12 +348,15 @@ export default function DormAssistantWidget({
           onClick={() => setOpen((prev) => !prev)}
           aria-label={open ? 'بستن پشتیبانی و راهنما' : 'باز کردن پشتیبانی و راهنما'}
           title="پشتیبانی و راهنما"
-          className="h-11 px-4 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-md flex items-center gap-2 font-bold text-xs sm:text-sm cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="h-11 px-4 rounded-2xl bg-white/90 dark:bg-[#10182B]/90 backdrop-blur-md text-slate-800 dark:text-slate-100 border border-slate-200/85 dark:border-slate-700/70 shadow-lg shadow-slate-900/10 hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-2 font-bold text-xs sm:text-sm cursor-pointer transition-all"
         >
           {open ? (
             <X className="w-4 h-4 shrink-0" />
           ) : (
-            <MessageCircle className="w-4 h-4 shrink-0 text-slate-600 dark:text-slate-300" />
+            <span className="relative flex items-center justify-center">
+              <MessageCircle className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#10182B] animate-pulse" />
+            </span>
           )}
           <span className="hidden sm:inline">{open ? 'بستن' : 'پشتیبانی و راهنما'}</span>
         </button>
