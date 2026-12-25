@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
+  UserRound,
   ShoppingBag,
   Phone,
   CheckCircle2,
@@ -297,12 +298,6 @@ export default function Dashboard({
     };
   }, [data.my_participations, data.created_campaigns]);
 
-  const userInitials = useMemo(() => {
-    const first = (user?.first_name || '').trim().charAt(0);
-    const last = (user?.last_name || '').trim().charAt(0);
-    return `${first}${last}`.trim() || 'د';
-  }, [user]);
-
   if (loading) {
     return <DashboardSkeleton />;
   }
@@ -320,8 +315,8 @@ export default function Dashboard({
       {/* کارت پروفایل و کیف پول */}
       <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0 bg-[linear-gradient(135deg,var(--brand-soft-bg),transparent_55%)]">
         <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[var(--brand-soft-bg)] text-[var(--brand-primary-hex)] border border-[var(--brand-soft-border)] flex items-center justify-center text-lg sm:text-xl font-bold shrink-0">
-            {userInitials}
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+            <UserRound className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">

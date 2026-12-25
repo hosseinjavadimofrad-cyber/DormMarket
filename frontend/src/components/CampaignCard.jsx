@@ -12,6 +12,7 @@ import {
   Star,
   ArrowLeft,
   BadgePercent,
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -34,13 +35,6 @@ const AVATAR_PALETTES = [
   'bg-sky-100 text-sky-700 dark:bg-sky-950/80 dark:text-sky-300',
   'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300',
 ];
-
-function getInitials(name = '') {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'س';
-  if (parts.length === 1) return parts[0].slice(0, 1);
-  return `${parts[0][0]}${parts[1][0]}`;
-}
 
 export default function CampaignCard({
   campaign,
@@ -168,8 +162,8 @@ export default function CampaignCard({
         <div className="flex-1 min-w-0 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${avatarClass}`}>
-                {getInitials(campaign.leader_name)}
+              <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${avatarClass}`}>
+                <UserRound className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
               </span>
               <span className="font-bold text-slate-700 dark:text-slate-200 truncate">
                 {campaign.leader_name || 'سرگروه خوابگاه'}
@@ -411,8 +405,8 @@ export default function CampaignCard({
         {/* ردیف سرگروه و تایمر باقی‌مانده */}
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${avatarClass}`}>
-              {getInitials(campaign.leader_name)}
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${avatarClass}`}>
+              <UserRound className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} />
             </span>
             <span className="font-semibold text-slate-600 dark:text-slate-300 truncate">
               {campaign.leader_name || 'سرگروه خوابگاه'}

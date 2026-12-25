@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Trophy, Star, Building2, Package, CheckCircle2, Filter, X } from 'lucide-react';
+import { Trophy, Star, Building2, Package, CheckCircle2, Filter, X, UserRound } from 'lucide-react';
 import { formatPrice } from '../utils/helpers';
 
 const MEDAL_STYLES = [
@@ -122,11 +122,6 @@ export default function TopLeadersSection({
             avatarGrad: 'from-indigo-500 to-violet-600',
           };
           const isSelected = selectedLeaderId === leader.id;
-          const initials = (leader.name || 'س')
-            .split(' ')
-            .slice(0, 2)
-            .map((p) => p[0])
-            .join('');
 
           return (
             <motion.article
@@ -143,9 +138,9 @@ export default function TopLeadersSection({
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${medal.avatarGrad} text-white font-bold text-xs flex items-center justify-center shrink-0 ring-2 ${medal.ringClass}`}
+                      className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${medal.avatarGrad} text-white flex items-center justify-center shrink-0 ring-2 ${medal.ringClass}`}
                     >
-                      {initials || 'س'}
+                      <UserRound className="w-5 h-5 shrink-0" strokeWidth={2.1} />
                     </div>
                     <div className="min-w-0">
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">

@@ -12,6 +12,7 @@ import {
   Wallet,
   Bell,
   User,
+  UserRound,
   ShieldCheck,
   ReceiptText,
   ChevronLeft,
@@ -484,8 +485,8 @@ export default function Navbar({
                         : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs flex items-center justify-center shrink-0">
-                      {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                    <div className="w-7 h-7 rounded-lg bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-xs shrink-0">
+                      <UserRound className="w-4 h-4 shrink-0" strokeWidth={2.2} />
                     </div>
                     <span className="hidden xl:inline text-sm font-bold max-w-[92px] truncate">
                       {user?.first_name || 'پروفایل'}
@@ -508,8 +509,8 @@ export default function Navbar({
                       >
                         <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-sm flex items-center justify-center shrink-0">
-                              {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                            <div className="w-10 h-10 rounded-xl bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-sm shrink-0">
+                              <UserRound className="w-5 h-5 shrink-0" strokeWidth={2.1} />
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
@@ -681,8 +682,8 @@ export default function Navbar({
                 ) : (
                   <div className="rounded-2xl bg-slate-900 dark:bg-slate-950 p-3.5 text-white border border-slate-800 space-y-2.5">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-[image:var(--brand-gradient)] flex items-center justify-center font-bold text-xs shrink-0">
-                        {(user?.first_name?.[0] || 'د') + (user?.last_name?.[0] || '')}
+                      <div className="w-9 h-9 rounded-full bg-[image:var(--brand-gradient)] text-white flex items-center justify-center shadow-sm shrink-0">
+                        <UserRound className="w-4.5 h-4.5 shrink-0" strokeWidth={2.2} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm truncate">
