@@ -451,6 +451,8 @@
   .dm-promo-ray,
   .dm-promo-particle,
   .dm-speed-line,
+  .dm-van-suspension,
+  .dm-delivery-pulse,
   .dm-eq-bar-1,
   .dm-eq-bar-2,
   .dm-eq-bar-3,
@@ -695,6 +697,36 @@ input:-webkit-autofill:active {
 
 .dm-speed-line {
   animation: dmSpeedLine 0.55s linear infinite;
+}
+
+/* لرزش بسیار ظریف و واقعی تعلیق ون تحویل روی آسفالت */
+@keyframes dmVanSuspension {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-1.8px);
+  }
+}
+
+.dm-van-suspension {
+  animation: dmVanSuspension 0.34s ease-in-out infinite;
+}
+
+/* موج نورانی تحویل موفق هنگام توقف جلوی درب خوابگاه */
+@keyframes dmDeliveryPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.dm-delivery-pulse {
+  animation: dmDeliveryPulse 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* میله‌های اکولایزر صوتی زنده در کنترل پلیر تیزر */
