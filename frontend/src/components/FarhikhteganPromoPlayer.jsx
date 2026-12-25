@@ -33,6 +33,17 @@ const TOTAL_DURATION_MS = 24000;
 const SCENE_DURATION_MS = 6000;
 const OPTIONAL_VIDEO_URL = '/videos/farhikhtegan-promo.mp4';
 const OPTIONAL_DORM_PHOTO_URL = '/images/farhikhtegan-dorm.jpg';
+const REAL_DORM_FRAME_URL = '/images/farhikhtegan-dorm-real.jpg';
+const MAGIC_3D_FRAME_URL = '/images/farhikhtegan-dorm-3d.jpg';
+
+const WAVE_SPARKS = [
+  { top: '16%', offset: 14, size: 7, color: '#22d3ee' },
+  { top: '30%', offset: 26, size: 5, color: '#c084fc' },
+  { top: '44%', offset: 18, size: 8, color: '#67e8f9' },
+  { top: '58%', offset: 30, size: 6, color: '#a855f7' },
+  { top: '72%', offset: 16, size: 7, color: '#38bdf8' },
+  { top: '84%', offset: 24, size: 5, color: '#e879f9' },
+];
 
 const SCENES = [
   { id: 0, startMs: 0, label: '۱. خوابگاه فرهیختگان' },
@@ -324,12 +335,27 @@ function GoldenHourDormArt({ litCount = GOLDEN_WINDOWS.length, compact = false }
   );
 }
 
-/* سکانس ۱: نمای سینمایی ساعت طلایی خوابگاه برادران فرهیختگان دانشگاه سمنان */
+/* سکانس ۱: تحول سینمایی نمای واقعی خوابگاه سمنان و ون سفید به انیمیشن سه‌بعدی پیکساری با موج انرژی بنفش-فیروزه‌ای */
 function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
+  const [imgError, setImgError] = useState(false);
+
   const litCount = Math.min(
     GOLDEN_WINDOWS.length,
     Math.floor(sceneProgress * (GOLDEN_WINDOWS.length + 5)) + 4
   );
+
+  // موج انرژی بنفش-فیروزه‌ای از ثانیه ۱.۳ تا ۴.۷ به‌نرمی از راست به چپ قاب عبور می‌کند
+  const rawWaveT = Math.min(1, Math.max(0, (sceneProgress - 0.22) / 0.56));
+  const easedWaveT =
+    rawWaveT < 0.5
+      ? 4 * rawWaveT * rawWaveT * rawWaveT
+      : 1 - Math.pow(-2 * rawWaveT + 2, 3) / 2;
+  const waveLeftPct = 104 - easedWaveT * 114; // از ۱۰۴٪ (راست) تا -۱۰٪ (چپ)
+  const clipLeftPct = Math.max(0, Math.min(100, waveLeftPct));
+  const showWaveBeam = rawWaveT > 0.01 && rawWaveT < 0.99;
+  const morphedPastHalf = rawWaveT >= 0.52;
+
+  const realFrameSrc = hasRealPhoto ? OPTIONAL_DORM_PHOTO_URL : REAL_DORM_FRAME_URL;
 
   return (
     <motion.div
@@ -338,52 +364,101 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
-      className="relative w-full h-full overflow-hidden select-none"
+      className="relative w-full h-full overflow-hidden select-none bg-slate-950"
     >
-      {/* تصویر واقعی خوابگاه (در صورت وجود) یا تصویرسازی معماری ساعت طلایی با افکت Ken Burns */}
-      <div className="w-full h-full dm-ken-burns">
-        {hasRealPhoto ? (
-          <img
-            src={OPTIONAL_DORM_PHOTO_URL}
-            alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
-            className="w-full h-full object-cover"
-          />
-        ) : (
+      {imgError ? (
+        <div className="w-full h-full dm-ken-burns">
           <GoldenHourDormArt litCount={litCount} />
-        )}
-      </div>
+        </div>
+      ) : (
+        /* هر دو فریم هم‌زاویه داخل یک ظرف مشترک Ken Burns تا در تمام فریم‌ها پیکسل‌به‌پیکسل هم‌تراز بمانند */
+        <div className="relative w-full h-full dm-ken-burns">
+          {/* لایه زیرین: نمای سینمایی واقعی غروب طلایی خوابگاه دانشگاه سمنان و ون سفید */}
+          <img
+            src={realFrameSrc}
+            alt="نمای واقعی غروب طلایی خوابگاه برادران فرهیختگان دانشگاه سمنان"
+            onError={() => setImgError(true)}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
 
-      {/* لایه نورپردازی گرم برای خوانایی روی عکس واقعی */}
-      {hasRealPhoto && (
-        <>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-violet-950/25 to-slate-950/35" />
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.45 }}
-            className="absolute top-4 inset-x-0 flex justify-center px-4"
-          >
-            <span
-              className="px-4 py-1.5 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-xl border border-white/30 backdrop-blur-md"
-              style={{ backgroundImage: 'var(--brand-gradient)' }}
+          {/* لایه رویی هم‌زاویه: نسخه سه‌بعدی پیکساری با باکس‌های شناور و رد نور بنفش-فیروزه‌ای */}
+          {!hasRealPhoto && (
+            <img
+              src={MAGIC_3D_FRAME_URL}
+              alt="تحول سه‌بعدی پیکساری خوابگاه فرهیختگان سمنان با باکس‌های شناور"
+              onError={() => setImgError(true)}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{
+                clipPath: `inset(0 0 0 ${clipLeftPct}%)`,
+                filter: 'saturate(1.16) contrast(1.06) brightness(1.03)',
+              }}
+            />
+          )}
+
+          {/* موج انرژی درخشان بنفش و فیروزه‌ای هنگام عبور از راست به چپ */}
+          {!hasRealPhoto && showWaveBeam && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 z-20"
+              style={{ left: `${waveLeftPct}%` }}
             >
-              خوابگاه برادران فرهیختگان — دانشگاه سمنان
-            </span>
-          </motion.div>
-        </>
+              {/* هاله گسترده بنفش-فیروزه‌ای */}
+              <div className="absolute inset-y-0 -left-16 w-32 bg-gradient-to-r from-cyan-400/0 via-violet-500/55 to-cyan-400/0 blur-2xl" />
+              {/* نوار پلاسمای میانی */}
+              <div className="absolute inset-y-0 -left-5 w-12 bg-gradient-to-r from-transparent via-cyan-300/85 to-violet-500/75 blur-sm" />
+              {/* لبه پیشرو سفید-فیروزه‌ای درخشان */}
+              <div className="absolute inset-y-0 -left-[2px] w-[4px] bg-gradient-to-b from-violet-200 via-white to-cyan-200 shadow-[0_0_24px_6px_rgba(34,211,238,0.9),0_0_52px_14px_rgba(139,92,246,0.85)]" />
+              {/* جرقه‌های انرژی دنباله‌دار سمت راست موج */}
+              {WAVE_SPARKS.map((sp, i) => (
+                <span
+                  key={i}
+                  className="absolute rounded-full"
+                  style={{
+                    top: sp.top,
+                    left: `${sp.offset}px`,
+                    width: `${sp.size}px`,
+                    height: `${sp.size}px`,
+                    backgroundColor: sp.color,
+                    boxShadow: `0 0 12px 3px ${sp.color}`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
+      {/* تابلوی شیشه‌ای بالای صحنه */}
+      <motion.div
+        initial={{ opacity: 0, y: -10, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.45 }}
+        className="pointer-events-none absolute top-3.5 sm:top-4 inset-x-0 z-20 flex justify-center px-3"
+      >
+        <span
+          className="px-3.5 sm:px-4 py-1.5 rounded-xl text-white text-[11px] sm:text-xs font-semibold shadow-xl border border-white/30 backdrop-blur-md inline-flex items-center gap-1.5"
+          style={{ backgroundImage: 'var(--brand-gradient)' }}
+        >
+          <Building2 className="w-3.5 h-3.5 shrink-0 text-amber-200" />
+          <span>خوابگاه برادران فرهیختگان — دانشگاه سمنان</span>
+        </span>
+      </motion.div>
+
       {/* ذرات نورانی شناور */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {LIGHT_PARTICLES.map((p, idx) => (
           <span
             key={idx}
-            className="dm-promo-particle absolute rounded-full bg-amber-200/80 shadow-[0_0_8px_rgba(253,230,138,0.8)]"
+            className="dm-promo-particle absolute rounded-full"
             style={{
               left: p.left,
               top: p.top,
               width: `${p.size}px`,
               height: `${p.size}px`,
+              backgroundColor: morphedPastHalf ? 'rgba(103, 232, 249, 0.9)' : 'rgba(253, 230, 138, 0.85)',
+              boxShadow: morphedPastHalf
+                ? '0 0 10px rgba(139, 92, 246, 0.9)'
+                : '0 0 8px rgba(253, 230, 138, 0.8)',
               animationDelay: p.delay,
               animationDuration: p.dur,
             }}
@@ -392,7 +467,7 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
       </div>
 
       {/* تایپوگرافی پویا و پرانرژی معرفی (scale + blur-to-sharp + slide) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent px-4 sm:px-6 pb-4 sm:pb-5 pt-12 text-right">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent px-4 sm:px-6 pb-3.5 sm:pb-5 pt-12 text-right">
         <motion.div
           initial={{ opacity: 0, y: 16, scale: 0.96, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
@@ -400,13 +475,21 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
           className="space-y-1.5"
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-semibold text-amber-200">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full backdrop-blur-md border text-[10px] sm:text-[11px] font-semibold transition-colors duration-300 ${
+                morphedPastHalf
+                  ? 'bg-cyan-500/25 border-cyan-300/45 text-cyan-100'
+                  : 'bg-white/15 border-white/25 text-amber-200'
+              }`}
+            >
               <Building2 className="w-3 h-3 shrink-0" />
-              خوابگاه برادران فرهیختگان — دانشگاه سمنان
+              {morphedPastHalf
+                ? 'تحول هوشمند خرید گروهی در خوابگاه فرهیختگان'
+                : 'غروب طلایی محوطه خوابگاه دانشگاه سمنان'}
             </span>
           </div>
           <h4 className="text-sm sm:text-xl font-bold text-white leading-snug drop-shadow-sm">
-            خرید گروهی هوشمند، مستقیم با قیمت عمده در خوابگاه
+            خرید گروهی هوشمند، مستقیم با قیمت عمده درب خوابگاه
           </h4>
         </motion.div>
       </div>
@@ -769,7 +852,13 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
   const rafRef = useRef(null);
   const lastFrameRef = useRef(null);
   const prevSceneRef = useRef(0);
-  const sfxFlagsRef = useRef({ savingPop: false, deliveryPop: false, finaleFanfare: false });
+  const sfxFlagsRef = useRef({
+    waveWhoosh: false,
+    waveChime: false,
+    savingPop: false,
+    deliveryPop: false,
+    finaleFanfare: false,
+  });
 
   const stopAudioNow = useCallback(() => {
     audioEngine?.destroy();
@@ -882,6 +971,16 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
       }
     }
 
+    if (activeSceneIdx === 0 && sceneProgress >= 0.22 && !sfxFlagsRef.current.waveWhoosh) {
+      sfxFlagsRef.current.waveWhoosh = true;
+      audioEngine?.playWhoosh();
+    }
+
+    if (activeSceneIdx === 0 && sceneProgress >= 0.54 && !sfxFlagsRef.current.waveChime) {
+      sfxFlagsRef.current.waveChime = true;
+      audioEngine?.playPopChime();
+    }
+
     if (activeSceneIdx === 1 && sceneProgress >= 0.35 && !sfxFlagsRef.current.savingPop) {
       sfxFlagsRef.current.savingPop = true;
       audioEngine?.playPopChime();
@@ -895,7 +994,13 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
 
   const resetSfxFlags = () => {
     prevSceneRef.current = 0;
-    sfxFlagsRef.current = { savingPop: false, deliveryPop: false, finaleFanfare: false };
+    sfxFlagsRef.current = {
+      waveWhoosh: false,
+      waveChime: false,
+      savingPop: false,
+      deliveryPop: false,
+      finaleFanfare: false,
+    };
   };
 
   const handleTogglePlay = useCallback(() => {
@@ -923,6 +1028,8 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
     const targetScene = Math.min(3, Math.floor(targetMs / SCENE_DURATION_MS));
     prevSceneRef.current = targetScene;
     sfxFlagsRef.current = {
+      waveWhoosh: targetMs >= 1320,
+      waveChime: targetMs >= 3240,
       savingPop: targetMs >= 8100,
       deliveryPop: targetMs >= 15900,
       finaleFanfare: targetMs >= 18000,
@@ -935,6 +1042,8 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
       const targetScene = Math.min(3, Math.floor(startMs / SCENE_DURATION_MS));
       prevSceneRef.current = targetScene;
       sfxFlagsRef.current = {
+        waveWhoosh: targetScene > 0,
+        waveChime: targetScene > 0,
         savingPop: targetScene > 1,
         deliveryPop: targetScene > 2,
         finaleFanfare: targetScene === 3,
@@ -1228,18 +1337,14 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
         }}
         className="group ui-card rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 hover:border-[var(--brand-soft-border)] transition-all duration-200 cursor-pointer overflow-hidden"
       >
-        {/* تصویرک باکیفیت ساعت طلایی خوابگاه (یا عکس واقعی کاربر) + دکمه Play نبض‌دار + مدت‌زمان ۰۰:۲۴ */}
+        {/* تصویرک سینمایی دوحالته خوابگاه سمنان (نمای واقعی + تحول سه‌بعدی با باکس‌های شناور در هاور) */}
         <div className="relative w-full sm:w-52 h-34 sm:h-28 rounded-xl overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700/60 bg-slate-900">
-          <div className="w-full h-full transition-transform duration-500 group-hover:scale-105">
-            {hasRealPhoto ? (
-              <img
-                src={OPTIONAL_DORM_PHOTO_URL}
-                alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <GoldenHourDormArt compact />
-            )}
+          <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
+            <img
+              src={hasRealPhoto ? OPTIONAL_DORM_PHOTO_URL : MAGIC_3D_FRAME_URL}
+              alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
+              className="w-full h-full object-cover"
+            />
           </div>
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent group-hover:via-slate-950/5 transition-colors" />
 
