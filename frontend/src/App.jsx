@@ -1031,6 +1031,12 @@ export default function App() {
     .filter((c) => c._rem > 0 && (c._fillPct >= 65 || c._rem <= 3))
     .sort((a, b) => b._fillPct - a._fillPct || a._rem - b._rem)
     .slice(0, 6);
+  const urgentMarqueeSegment = (() => {
+    if (almostFullCampaigns.length === 0) return [];
+    const repeatCount = Math.max(1, Math.ceil(6 / almostFullCampaigns.length));
+    return Array.from({ length: repeatCount }, () => almostFullCampaigns).flat();
+  })();
+  const urgentMarqueeDuration = `${Math.max(25, Math.min(35, urgentMarqueeSegment.length * 5))}s`;
   const avgSavingPct = (() => {
     const pcts = openCampaigns
       .map((c) => {
@@ -1254,40 +1260,40 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* ۳ کارت شیشه‌ای آمار زنده در یک ردیف متوازن و کم‌ارتفاع */}
-                    <div className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:w-[390px] xl:w-[420px] shrink-0">
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
-                        <div className="flex items-center gap-1.5">
+                    {/* ۳ کارت شیشه‌ای آمار زنده با عرض منعطف و نمایش کامل بدون بریدگی */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-stretch gap-2 sm:gap-2.5 lg:w-auto shrink-0">
+                      <div className="flex-1 min-w-fit rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 sm:px-4 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <Package className="w-3.5 h-3.5 text-white/90 shrink-0 hidden sm:block" />
-                          <p className="text-base sm:text-lg font-bold text-white leading-tight tabular-nums">
+                          <p className="text-sm sm:text-lg font-bold text-white leading-tight tabular-nums whitespace-nowrap">
                             <CountUpNumber target={activeCount} format={(v) => formatPrice(v)} />
                           </p>
                         </div>
-                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                        <p className="text-[11px] font-semibold text-white/85 whitespace-nowrap mt-0.5">
                           باکس فعال
                         </p>
                       </div>
 
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex-1 min-w-fit rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 sm:px-4 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <TrendingDown className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
-                          <p className="text-base sm:text-lg font-bold text-white leading-tight tabular-nums">
+                          <p className="text-sm sm:text-lg font-bold text-white leading-tight tabular-nums whitespace-nowrap">
                             تا <CountUpNumber target={avgSavingPct} />٪
                           </p>
                         </div>
-                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                        <p className="text-[11px] font-semibold text-white/85 whitespace-nowrap mt-0.5">
                           صرفه‌جویی عمده
                         </p>
                       </div>
 
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 py-2.5 flex flex-col justify-center">
-                        <div className="flex items-center gap-1.5">
+                      <div className="flex-1 min-w-fit rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 px-3 sm:px-4 py-2.5 flex flex-col justify-center">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-200 shrink-0 hidden sm:block" />
-                          <p className="text-sm sm:text-base font-bold text-white leading-tight tabular-nums truncate">
+                          <p className="text-sm sm:text-base font-bold text-white leading-tight tabular-nums whitespace-nowrap">
                             <CountUpNumber target={100} />٪ امانی
                           </p>
                         </div>
-                        <p className="text-[11px] font-semibold text-white/80 truncate mt-0.5">
+                        <p className="text-[11px] font-semibold text-white/85 whitespace-nowrap mt-0.5">
                           تضمین زرین‌پال
                         </p>
                       </div>
@@ -1298,10 +1304,15 @@ export default function App() {
                   <DailyQuoteStrip variant="hero" />
                 </section>
 
-                {/* نوار باریک و مدرن «در آستانه تکمیل» (فقط در صورت وجود باکس نزدیک به تکمیل) */}
+                {/* نوار زنده و خودکار «در آستانه تکمیل» با توقف نرم روی هاور/لمس */}
                 {almostFullCampaigns.length > 0 && (
-                  <div className="rounded-2xl bg-gradient-to-l from-amber-50/95 via-orange-50/65 to-white dark:from-amber-950/35 dark:via-orange-950/15 dark:to-[#10182B] border border-amber-200/80 dark:border-amber-800/50 px-3.5 py-2 flex items-center gap-3 overflow-x-auto no-scrollbar shadow-2xs">
-                    <div className="shrink-0 flex items-center gap-1.5 pl-3 border-l border-amber-200/80 dark:border-amber-800/60">
+                  <div
+                    role="region"
+                    aria-label="باکس‌های در آستانه تکمیل"
+                    className="relative rounded-2xl bg-gradient-to-l from-amber-50/95 via-orange-50/65 to-white dark:from-amber-950/35 dark:via-orange-950/15 dark:to-[#10182B] border border-amber-200/80 dark:border-amber-800/50 px-3 sm:px-3.5 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden shadow-2xs"
+                  >
+                    {/* برچسب ثابت‌شده در سمت راست نوار */}
+                    <div className="relative z-10 shrink-0 flex items-center gap-1.5 pl-3 border-l border-amber-200/80 dark:border-amber-800/60">
                       <span className="relative flex h-2 w-2 shrink-0">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
@@ -1312,43 +1323,61 @@ export default function App() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0">
-                      {almostFullCampaigns.map((camp) => {
-                        const thumb = getSmartCampaignImage(camp) || getSmartFallbackImage(camp);
-                        return (
-                          <button
-                            key={`almost-full-${camp.id}`}
-                            type="button"
-                            onClick={() => openCampaignDetail(camp)}
-                            className="shrink-0 group flex items-center gap-2 pl-2.5 pr-1.5 py-1 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200/75 dark:border-slate-700/75 hover:border-orange-400 dark:hover:border-orange-500/70 shadow-2xs hover:shadow-sm transition-all cursor-pointer"
+                    {/* ناحیه متحرک با محوشدگی گرادیانی لبه‌ها و لوپ بی‌وقفه ایمن در برابر باگ RTL */}
+                    <div className="dm-urgent-marquee-viewport dm-urgent-marquee-mask relative flex-1 min-w-0 overflow-hidden no-scrollbar">
+                      <div
+                        dir="ltr"
+                        className="dm-urgent-marquee-track hover:[animation-play-state:paused]"
+                        style={{ '--dm-marquee-duration': urgentMarqueeDuration }}
+                      >
+                        {[0, 1].map((copyIdx) => (
+                          <div
+                            key={`urgent-copy-${copyIdx}`}
+                            aria-hidden={copyIdx === 1}
+                            className="flex shrink-0 items-center gap-2.5 pr-2.5"
                           >
-                            {thumb ? (
-                              <img
-                                src={thumb}
-                                alt={camp.product_name}
-                                loading="lazy"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = 'none';
-                                }}
-                                className="w-7 h-7 rounded-lg object-cover shrink-0"
-                              />
-                            ) : (
-                              <span className="w-7 h-7 rounded-lg bg-orange-100 dark:bg-orange-950/70 text-orange-600 flex items-center justify-center shrink-0">
-                                <Package className="w-3.5 h-3.5" />
-                              </span>
-                            )}
-                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 max-w-[155px] truncate group-hover:text-orange-600 dark:group-hover:text-orange-300 transition-colors">
-                              {camp.product_name}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-bold tabular-nums whitespace-nowrap">
-                              فقط {formatPrice(camp._rem)} سهم
-                            </span>
-                            <span className="hidden sm:inline text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                              {formatPrice(camp.unit_price)} ت
-                            </span>
-                          </button>
-                        );
-                      })}
+                            {urgentMarqueeSegment.map((camp, itemIdx) => {
+                              const thumb =
+                                getSmartCampaignImage(camp) || getSmartFallbackImage(camp);
+                              return (
+                                <button
+                                  key={`almost-full-${copyIdx}-${itemIdx}-${camp.id}`}
+                                  type="button"
+                                  dir="rtl"
+                                  tabIndex={copyIdx === 1 ? -1 : 0}
+                                  onClick={() => openCampaignDetail(camp)}
+                                  className="shrink-0 group flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200/75 dark:border-slate-700/75 hover:border-orange-400 dark:hover:border-orange-500/70 shadow-2xs hover:shadow-sm transition-all cursor-pointer"
+                                >
+                                  {thumb ? (
+                                    <img
+                                      src={thumb}
+                                      alt={camp.product_name}
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                      }}
+                                      className="w-7 h-7 rounded-lg object-cover shrink-0"
+                                    />
+                                  ) : (
+                                    <span className="w-7 h-7 rounded-lg bg-orange-100 dark:bg-orange-950/70 text-orange-600 flex items-center justify-center shrink-0">
+                                      <Package className="w-3.5 h-3.5" />
+                                    </span>
+                                  )}
+                                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[185px] sm:max-w-[230px] truncate group-hover:text-orange-600 dark:group-hover:text-orange-300 transition-colors">
+                                    {camp.product_name}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-semibold tabular-nums whitespace-nowrap">
+                                    فقط {formatPrice(camp._rem)} سهم
+                                  </span>
+                                  <span className="hidden sm:inline text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                                    {formatPrice(camp.unit_price)} ت
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}

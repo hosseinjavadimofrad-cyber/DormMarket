@@ -306,8 +306,49 @@
   animation-play-state: paused;
 }
 
+/* نوار زنده و خودکار «در آستانه تکمیل» (حرکت یکنواخت بدون پرش + توقف روی هاور و لمس) */
+@keyframes dmUrgentMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.dm-urgent-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent 100%
+  );
+}
+
+.dm-urgent-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: dmUrgentMarquee var(--dm-marquee-duration, 30s) linear infinite;
+  will-change: transform;
+}
+
+.dm-urgent-marquee-viewport:hover .dm-urgent-marquee-track,
+.dm-urgent-marquee-viewport:focus-within .dm-urgent-marquee-track,
+.dm-urgent-marquee-viewport:active .dm-urgent-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dm-ticker-track,
+  .dm-urgent-marquee-track,
   .animate-float-slow,
   .animate-float-delayed,
   .animate-fade-up,
@@ -317,6 +358,15 @@
   .btn-shimmer-hover::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  .dm-urgent-marquee-viewport {
+    overflow-x: auto !important;
+  }
+
+  .dm-urgent-marquee-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 }
 
