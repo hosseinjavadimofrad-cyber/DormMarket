@@ -19,57 +19,63 @@ import {
   Coffee,
   Droplets,
   BookOpen,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import useAnimatedClose, {
   MODAL_BACKDROP_TRANSITION,
   MODAL_PANEL_TRANSITION,
 } from '../hooks/useAnimatedClose';
+import { createTeaserAudioEngine } from '../utils/teaserAudio';
 import { ZarinpalLogo } from './BrandLogos';
 
 const TOTAL_DURATION_MS = 24000;
 const SCENE_DURATION_MS = 6000;
 const OPTIONAL_VIDEO_URL = '/videos/farhikhtegan-promo.mp4';
+const OPTIONAL_DORM_PHOTO_URL = '/images/farhikhtegan-dorm.jpg';
 
 const SCENES = [
-  { id: 0, startMs: 0, label: '۱. خوابگاه فرهیختگان', shortLabel: 'خوابگاه سمنان' },
-  { id: 1, startMs: 6000, label: '۲. صرفه‌جویی عمده', shortLabel: 'هم‌اتاقی‌ها' },
-  { id: 2, startMs: 12000, label: '۳. امانی و تحویل', shortLabel: 'پرداخت امانی' },
-  { id: 3, startMs: 18000, label: '۴. شروع خرید', shortLabel: 'DormMarket' },
+  { id: 0, startMs: 0, label: '۱. خوابگاه فرهیختگان' },
+  { id: 1, startMs: 6000, label: '۲. صرفه‌جویی عمده' },
+  { id: 2, startMs: 12000, label: '۳. امانی و تحویل' },
+  { id: 3, startMs: 18000, label: '۴. شروع خرید' },
 ];
 
-const STARS = [
-  { cx: 52, cy: 28, r: 1.5, delay: '0s' },
-  { cx: 118, cy: 19, r: 1.2, delay: '0.6s' },
-  { cx: 185, cy: 36, r: 1.7, delay: '1.1s' },
-  { cx: 264, cy: 22, r: 1.3, delay: '0.4s' },
-  { cx: 345, cy: 31, r: 1.6, delay: '1.5s' },
-  { cx: 432, cy: 18, r: 1.4, delay: '0.9s' },
-  { cx: 515, cy: 29, r: 1.8, delay: '0.2s' },
-  { cx: 588, cy: 24, r: 1.3, delay: '1.3s' },
+const GOLDEN_WINDOWS = [
+  // بال راست (۳ طبقه × ۲)
+  { x: 96, y: 174 },
+  { x: 128, y: 174 },
+  { x: 96, y: 204 },
+  { x: 128, y: 204 },
+  { x: 96, y: 234 },
+  { x: 128, y: 234 },
+  // عمارت مرکزی ۴ طبقه
+  { x: 208, y: 140 },
+  { x: 244, y: 140 },
+  { x: 280, y: 140 },
+  { x: 316, y: 140 },
+  { x: 352, y: 140 },
+  { x: 388, y: 140 },
+  { x: 208, y: 174 },
+  { x: 244, y: 174 },
+  { x: 352, y: 174 },
+  { x: 388, y: 174 },
+  // بال چپ (۳ طبقه × ۲)
+  { x: 472, y: 174 },
+  { x: 504, y: 174 },
+  { x: 472, y: 204 },
+  { x: 504, y: 204 },
+  { x: 472, y: 234 },
+  { x: 504, y: 234 },
 ];
 
-const DORM_WINDOWS = [
-  // بلوک راست (۶ پنجره)
-  { x: 108, y: 174 },
-  { x: 136, y: 174 },
-  { x: 108, y: 204 },
-  { x: 136, y: 204 },
-  { x: 108, y: 234 },
-  { x: 136, y: 234 },
-  // بلوک مرکزی فرهیختگان (۶ پنجره)
-  { x: 242, y: 158 },
-  { x: 274, y: 158 },
-  { x: 306, y: 158 },
-  { x: 338, y: 158 },
-  { x: 242, y: 190 },
-  { x: 338, y: 190 },
-  // بلوک چپ (۶ پنجره)
-  { x: 454, y: 174 },
-  { x: 482, y: 174 },
-  { x: 454, y: 204 },
-  { x: 482, y: 204 },
-  { x: 454, y: 234 },
-  { x: 482, y: 234 },
+const LIGHT_PARTICLES = [
+  { left: '12%', top: '76%', size: 5, delay: '0s', dur: '5.5s' },
+  { left: '26%', top: '82%', size: 4, delay: '1.2s', dur: '6.2s' },
+  { left: '44%', top: '72%', size: 6, delay: '0.5s', dur: '5.8s' },
+  { left: '63%', top: '84%', size: 4, delay: '1.8s', dur: '6.4s' },
+  { left: '78%', top: '74%', size: 5, delay: '0.9s', dur: '5.2s' },
+  { left: '89%', top: '80%', size: 4, delay: '2.1s', dur: '6s' },
 ];
 
 const ROOMMATE_JOINERS = [
@@ -83,82 +89,247 @@ function formatTimePersian(ms) {
   const totalSec = Math.max(0, Math.min(24, Math.floor(ms / 1000)));
   const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
   const ss = String(totalSec % 60).padStart(2, '0');
-  const en = `${mm}:${ss}`;
-  return en.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  return `${mm}:${ss}`.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
-/* پیش‌نمایش برداری مینیاتوری ساختمان خوابگاه برای کارت ویترین */
-function MiniDormThumbnail() {
+/**
+ * تصویرسازی معماری روشن و واقع‌گرای ساعت طلایی (Golden-Hour Architectural Art)
+ * از مجتمع خوابگاه برادران فرهیختگان دانشگاه سمنان (نمای سنگ و آجر روشن، بالکن‌ها، درختان و تابلوی درخشان)
+ */
+function GoldenHourDormArt({ litCount = GOLDEN_WINDOWS.length, compact = false }) {
   return (
     <svg
-      viewBox="0 0 280 156"
-      className="w-full h-full object-cover"
+      viewBox="0 0 640 360"
+      className="w-full h-full"
+      preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label="پیش‌نمایش تیزر خوابگاه برادران فرهیختگان دانشگاه سمنان"
+      aria-label="نمای معماری خوابگاه برادران فرهیختگان دانشگاه سمنان"
     >
       <defs>
-        <linearGradient id="dmMiniSky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#0f172a" />
-          <stop offset="55%" stopColor="#312e81" />
-          <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.88" />
+        {/* آسمان غروب طلایی-بنفش سمنان */}
+        <linearGradient id="dmGhSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2e1065" />
+          <stop offset="32%" stopColor="#5b21b6" />
+          <stop offset="64%" stopColor="#c2410c" />
+          <stop offset="86%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#fef3c7" />
         </linearGradient>
-        <linearGradient id="dmMiniGlow" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.18" />
-          <stop offset="50%" stopColor="#fbbf24" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.15" />
+
+        {/* هاله خورشید غروب */}
+        <radialGradient id="dmGhSun" cx="76%" cy="56%" r="36%">
+          <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.95" />
+          <stop offset="28%" stopColor="#fcd34d" stopOpacity="0.55" />
+          <stop offset="68%" stopColor="#f97316" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+        </radialGradient>
+
+        {/* نمای سنگ روشن دانشگاهی */}
+        <linearGradient id="dmStoneFacade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff7ed" />
+          <stop offset="100%" stopColor="#e7d7c1" />
+        </linearGradient>
+
+        {/* نمای آجر گرم دانشگاهی */}
+        <linearGradient id="dmBrickWing" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#e6b88a" />
+          <stop offset="100%" stopColor="#c07a4b" />
+        </linearGradient>
+
+        {/* سایه ستون و بام */}
+        <linearGradient id="dmRoofTrim" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#312e81" />
+          <stop offset="50%" stopColor="#4f46e5" />
+          <stop offset="100%" stopColor="#6d28d9" />
+        </linearGradient>
+
+        {/* شیشه پنجره گرم */}
+        <linearGradient id="dmWinLit" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="100%" stopColor="#f59e0b" />
+        </linearGradient>
+
+        {/* پرتو نور مورب */}
+        <linearGradient id="dmSunBeam" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="#fef08a" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      <rect width="280" height="156" fill="url(#dmMiniSky)" />
-      {/* ماه و ستاره‌ها */}
-      <circle cx="44" cy="30" r="10" fill="#fef3c7" opacity="0.9" />
-      <circle cx="49" cy="27" r="8.5" fill="#1b1c4b" />
-      <circle cx="96" cy="22" r="1.4" fill="#fff" opacity="0.8" />
-      <circle cx="150" cy="30" r="1.2" fill="#fff" opacity="0.7" />
-      <circle cx="212" cy="18" r="1.6" fill="#fff" opacity="0.85" />
-      <circle cx="246" cy="34" r="1.2" fill="#fff" opacity="0.65" />
+      {/* پس‌زمینه آسمان و خورشید */}
+      <rect width="640" height="360" fill="url(#dmGhSky)" />
+      <rect width="640" height="360" fill="url(#dmGhSun)" />
+      <circle cx="496" cy="190" r="34" fill="#fef3c7" opacity="0.88" />
 
-      {/* کوه‌های افق سمنان */}
-      <path d="M0 120 Q60 92 125 110 T280 105 L280 156 L0 156 Z" fill="#1e1b4b" opacity="0.65" />
-      <rect x="0" y="128" width="280" height="28" fill="#0f172a" />
+      {/* پرتوهای نور ملایم متحرک */}
+      <g className="dm-promo-ray">
+        <polygon points="496,190 210,30 285,15" fill="url(#dmSunBeam)" />
+        <polygon points="496,190 90,115 150,70" fill="url(#dmSunBeam)" />
+        <polygon points="496,190 360,12 435,8" fill="url(#dmSunBeam)" />
+      </g>
 
-      {/* بلوک‌های خوابگاه برادران فرهیختگان */}
-      <rect x="44" y="78" width="46" height="54" rx="4" fill="#1e293b" stroke="#6366f1" strokeOpacity="0.35" />
-      <rect x="92" y="56" width="96" height="76" rx="5" fill="#1e293b" stroke="#a78bfa" strokeOpacity="0.5" />
-      <rect x="190" y="78" width="46" height="54" rx="4" fill="#1e293b" stroke="#6366f1" strokeOpacity="0.35" />
+      {/* ابرهای طلایی-یاسی نرم */}
+      <g className="dm-promo-cloud" opacity="0.45">
+        <ellipse cx="148" cy="70" rx="58" ry="12" fill="#fed7aa" />
+        <ellipse cx="182" cy="64" rx="38" ry="10" fill="#fef3c7" />
+      </g>
+      <g className="dm-promo-cloud" style={{ animationDelay: '-4.2s' }} opacity="0.38">
+        <ellipse cx="442" cy="54" rx="64" ry="11" fill="#fde68a" />
+        <ellipse cx="476" cy="49" rx="38" ry="9" fill="#fffbeb" />
+      </g>
 
-      {/* تابلوی نوری بالای ساختمان */}
-      <rect x="108" y="45" width="64" height="12" rx="3" fill="#4f46e5" stroke="#c4b5fd" strokeWidth="0.8" />
-      <rect x="116" y="49.5" width="48" height="3" rx="1.5" fill="#fef3c7" opacity="0.92" />
+      {/* کوهپایه‌های سمنان در افق */}
+      <path
+        d="M0 264 L78 216 L168 242 L255 204 L355 238 L468 198 L560 228 L640 208 L640 360 L0 360 Z"
+        fill="#4c1d95"
+        opacity="0.48"
+      />
+      <path
+        d="M0 278 L112 246 L230 268 L345 236 L475 262 L585 242 L640 256 L640 360 L0 360 Z"
+        fill="#312e81"
+        opacity="0.62"
+      />
 
-      {/* پنجره‌های روشن گرم */}
+      {/* محوطه، چمن و سنگفرش ورودی خوابگاه */}
+      <rect x="0" y="274" width="640" height="86" fill="#1e293b" />
+      <rect x="0" y="274" width="640" height="12" fill="#065f46" opacity="0.85" />
+      <polygon points="274,284 346,284 388,360 232,360" fill="#cbd5e1" opacity="0.28" />
+      <line x1="310" y1="286" x2="310" y2="358" stroke="#fef3c7" strokeOpacity="0.25" strokeDasharray="8 8" strokeWidth="2" />
+
+      {/* بال راست (نمای آجر گرم و سنگ روشن) */}
+      <rect x="78" y="154" width="102" height="126" rx="5" fill="url(#dmBrickWing)" stroke="#7c2d12" strokeOpacity="0.35" />
+      <rect x="74" y="148" width="110" height="8" rx="3" fill="#fff7ed" />
+      {/* خط بالکن‌های بال راست */}
+      <rect x="86" y="194" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+      <rect x="86" y="224" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+      <rect x="86" y="254" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+
+      {/* بال چپ (قرینه بال راست) */}
+      <rect x="440" y="154" width="102" height="126" rx="5" fill="url(#dmBrickWing)" stroke="#7c2d12" strokeOpacity="0.35" />
+      <rect x="436" y="148" width="110" height="8" rx="3" fill="#fff7ed" />
+      <rect x="448" y="194" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+      <rect x="448" y="224" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+      <rect x="448" y="254" width="86" height="4" rx="1.5" fill="#fff7ed" opacity="0.92" />
+
+      {/* ساختمان مرکزی مجتمع خوابگاه برادران فرهیختگان */}
+      <rect x="180" y="116" width="260" height="166" rx="7" fill="url(#dmStoneFacade)" stroke="#92400e" strokeOpacity="0.3" strokeWidth="1.2" />
+      {/* ستون‌های عمودی معماری */}
+      <rect x="186" y="122" width="10" height="158" fill="#d6c2a8" opacity="0.7" />
+      <rect x="424" y="122" width="10" height="158" fill="#d6c2a8" opacity="0.7" />
+      {/* نوار سقف و قرنیز */}
+      <rect x="174" y="110" width="272" height="10" rx="3" fill="url(#dmRoofTrim)" />
+      {/* بالکن طبقه سوم و دوم مرکزی */}
+      <rect x="196" y="162" width="228" height="4.5" rx="1.5" fill="#d97706" opacity="0.45" />
+      <rect x="196" y="196" width="228" height="4.5" rx="1.5" fill="#d97706" opacity="0.45" />
+
+      {/* سردر ورودی مجلل و شیشه‌ای مجتمع */}
+      <rect x="266" y="206" width="88" height="76" rx="5" fill="#1e1b4b" stroke="#fbbf24" strokeWidth="1.5" />
+      <path d="M278 282 L278 228 Q310 212 342 228 L342 282 Z" fill="#fef3c7" opacity="0.28" />
+      <rect x="292" y="236" width="36" height="46" rx="2" fill="#fbbf24" opacity="0.35" />
+      {/* سایه‌بان سردر */}
+      <rect x="256" y="200" width="108" height="9" rx="3" fill="#4f46e5" stroke="#e0e7ff" strokeWidth="1" />
+
+      {/* پنجره‌های نورانی با روشن شدن تدریجی */}
+      {GOLDEN_WINDOWS.map((win, idx) => {
+        const isLit = idx < litCount;
+        return (
+          <g key={idx}>
+            {isLit && (
+              <rect
+                x={win.x - 2.5}
+                y={win.y - 2.5}
+                width="25"
+                height="21"
+                rx="4.5"
+                fill="#fbbf24"
+                opacity="0.28"
+              />
+            )}
+            <rect
+              x={win.x}
+              y={win.y}
+              width="20"
+              height="16"
+              rx="3"
+              fill={isLit ? 'url(#dmWinLit)' : '#334155'}
+              stroke={isLit ? '#d97706' : '#64748b'}
+              strokeWidth="1"
+              style={{ transition: 'fill 260ms ease, stroke 260ms ease' }}
+            />
+            {/* تقسیم شیشه پنجره */}
+            <line
+              x1={win.x + 10}
+              y1={win.y}
+              x2={win.x + 10}
+              y2={win.y + 16}
+              stroke="#78350f"
+              strokeOpacity="0.28"
+              strokeWidth="0.9"
+            />
+          </g>
+        );
+      })}
+
+      {/* درختان سرو و چنار محوطه خوابگاه */}
       {[
-        [54, 88], [70, 88], [54, 104], [70, 104],
-        [104, 68], [122, 68], [146, 68], [164, 68],
-        [104, 86], [122, 86], [146, 86], [164, 86],
-        [200, 88], [216, 88], [200, 104], [216, 104],
-      ].map(([wx, wy], i) => (
-        <rect
-          key={i}
-          x={wx}
-          y={wy}
-          width="10"
-          height="10"
-          rx="2"
-          fill={i % 3 === 0 ? '#fde68a' : '#fbbf24'}
-          opacity={i % 4 === 1 ? '0.65' : '0.95'}
-        />
+        { x: 42, scale: 1.05 },
+        { x: 186, scale: 0.9 },
+        { x: 434, scale: 0.9 },
+        { x: 576, scale: 1.1 },
+        { x: 608, scale: 0.88 },
+      ].map((t, i) => (
+        <g key={i} transform={`translate(${t.x}, 276) scale(${t.scale})`}>
+          <rect x="-3" y="-16" width="6" height="18" rx="1.5" fill="#78350f" />
+          <ellipse cx="0" cy="-28" rx="14" ry="20" fill="#065f46" />
+          <ellipse cx="-4" cy="-32" rx="9" ry="14" fill="#10b981" opacity="0.65" />
+        </g>
       ))}
 
-      {/* ورودی خوابگاه */}
-      <path d="M128 132 L128 108 Q140 100 152 108 L152 132 Z" fill="url(#dmMiniGlow)" stroke="#fde68a" strokeOpacity="0.6" />
+      {/* چراغ‌های محوطه در مسیر ورودی */}
+      {[238, 382].map((lx, i) => (
+        <g key={i}>
+          <rect x={lx - 1.5} y="254" width="3" height="28" fill="#94a3b8" />
+          <circle cx={lx} cy="252" r="9" fill="#fde68a" opacity="0.28" />
+          <circle cx={lx} cy="252" r="3.5" fill="#fef9c3" />
+        </g>
+      ))}
+
+      {/* تابلوی خوانا و درخشان روی بام مجتمع */}
+      {!compact && (
+        <g>
+          <rect
+            x="178"
+            y="74"
+            width="264"
+            height="32"
+            rx="9"
+            fill="url(#dmRoofTrim)"
+            stroke="#fef3c7"
+            strokeOpacity="0.8"
+            strokeWidth="1.3"
+          />
+          <text
+            x="310"
+            y="95"
+            textAnchor="middle"
+            fill="#ffffff"
+            fontSize="12.5"
+            fontWeight="600"
+            fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
+          >
+            خوابگاه برادران فرهیختگان — دانشگاه سمنان
+          </text>
+        </g>
+      )}
     </svg>
   );
 }
 
-/* سکانس ۱: نمای مصور خوابگاه برادران فرهیختگان — دانشگاه سمنان */
-function SceneOneDormitory({ sceneProgress }) {
-  const litCount = Math.min(DORM_WINDOWS.length, Math.floor(sceneProgress * (DORM_WINDOWS.length + 3)));
+/* سکانس ۱: نمای سینمایی ساعت طلایی خوابگاه برادران فرهیختگان دانشگاه سمنان */
+function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
+  const litCount = Math.min(
+    GOLDEN_WINDOWS.length,
+    Math.floor(sceneProgress * (GOLDEN_WINDOWS.length + 5)) + 4
+  );
 
   return (
     <motion.div
@@ -166,160 +337,76 @@ function SceneOneDormitory({ sceneProgress }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       className="relative w-full h-full overflow-hidden select-none"
     >
-      <svg viewBox="0 0 640 360" className="w-full h-full" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <linearGradient id="dmSemnanSky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#090d24" />
-            <stop offset="48%" stopColor="#1e1b4b" />
-            <stop offset="82%" stopColor="#4c1d95" />
-            <stop offset="100%" stopColor="#b45309" stopOpacity="0.72" />
-          </linearGradient>
-          <linearGradient id="dmHorizonGlow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-          </linearGradient>
-          <linearGradient id="dmSignBg" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#4f46e5" />
-            <stop offset="100%" stopColor="#7c3aed" />
-          </linearGradient>
-        </defs>
+      {/* تصویر واقعی خوابگاه (در صورت وجود) یا تصویرسازی معماری ساعت طلایی با افکت Ken Burns */}
+      <div className="w-full h-full dm-ken-burns">
+        {hasRealPhoto ? (
+          <img
+            src={OPTIONAL_DORM_PHOTO_URL}
+            alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <GoldenHourDormArt litCount={litCount} />
+        )}
+      </div>
 
-        {/* آسمان غروب/شب سمنان */}
-        <rect width="640" height="360" fill="url(#dmSemnanSky)" />
-        <ellipse cx="320" cy="278" rx="340" ry="75" fill="url(#dmHorizonGlow)" />
+      {/* لایه نورپردازی گرم برای خوانایی روی عکس واقعی */}
+      {hasRealPhoto && (
+        <>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-violet-950/25 to-slate-950/35" />
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.45 }}
+            className="absolute top-4 inset-x-0 flex justify-center px-4"
+          >
+            <span
+              className="px-4 py-1.5 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-xl border border-white/30 backdrop-blur-md"
+              style={{ backgroundImage: 'var(--brand-gradient)' }}
+            >
+              خوابگاه برادران فرهیختگان — دانشگاه سمنان
+            </span>
+          </motion.div>
+        </>
+      )}
 
-        {/* ستاره‌های چشمک‌زن */}
-        {STARS.map((s, idx) => (
-          <circle
+      {/* ذرات نورانی شناور */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {LIGHT_PARTICLES.map((p, idx) => (
+          <span
             key={idx}
-            cx={s.cx}
-            cy={s.cy}
-            r={s.r}
-            fill="#fef9c3"
-            className="dm-promo-star"
-            style={{ animationDelay: s.delay }}
+            className="dm-promo-particle absolute rounded-full bg-amber-200/80 shadow-[0_0_8px_rgba(253,230,138,0.8)]"
+            style={{
+              left: p.left,
+              top: p.top,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              animationDelay: p.delay,
+              animationDuration: p.dur,
+            }}
           />
         ))}
+      </div>
 
-        {/* هلال ماه */}
-        <circle cx="84" cy="58" r="18" fill="#fef3c7" opacity="0.92" />
-        <circle cx="92" cy="53" r="15.5" fill="#131438" />
-
-        {/* ابرهای نرم متحرک */}
-        <g className="dm-promo-cloud" opacity="0.22">
-          <ellipse cx="170" cy="68" rx="46" ry="11" fill="#e0e7ff" />
-          <ellipse cx="195" cy="63" rx="32" ry="9" fill="#e0e7ff" />
-        </g>
-        <g className="dm-promo-cloud" style={{ animationDelay: '-4.5s' }} opacity="0.18">
-          <ellipse cx="478" cy="56" rx="52" ry="11" fill="#ddd6fe" />
-          <ellipse cx="508" cy="52" rx="34" ry="8" fill="#ddd6fe" />
-        </g>
-
-        {/* رشته‌کوه ملایم افق سمنان */}
-        <path
-          d="M0 282 L85 232 L175 262 L270 220 L380 258 L485 218 L575 248 L640 232 L640 360 L0 360 Z"
-          fill="#131632"
-          opacity="0.72"
-        />
-
-        {/* زمین و محوطه خوابگاه */}
-        <rect x="0" y="280" width="640" height="80" fill="#0b1120" />
-        <rect x="0" y="280" width="640" height="2" fill="#6366f1" opacity="0.35" />
-
-        {/* بلوک راست */}
-        <rect x="92" y="158" width="84" height="126" rx="6" fill="#182238" stroke="#6366f1" strokeOpacity="0.35" strokeWidth="1.2" />
-        <rect x="92" y="154" width="84" height="6" rx="2" fill="#312e81" />
-
-        {/* بلوک چپ */}
-        <rect x="438" y="158" width="84" height="126" rx="6" fill="#182238" stroke="#6366f1" strokeOpacity="0.35" strokeWidth="1.2" />
-        <rect x="438" y="154" width="84" height="6" rx="2" fill="#312e81" />
-
-        {/* ساختمان مرکزی خوابگاه برادران فرهیختگان */}
-        <rect x="184" y="128" width="246" height="156" rx="8" fill="#1e293b" stroke="#8b5cf6" strokeOpacity="0.5" strokeWidth="1.5" />
-        <rect x="180" y="122" width="254" height="9" rx="3" fill="#4338ca" />
-
-        {/* قوس ورودی خوابگاه */}
-        <path
-          d="M276 284 L276 226 Q307 204 338 226 L338 284 Z"
-          fill="#0f172a"
-          stroke="#fbbf24"
-          strokeOpacity="0.55"
-          strokeWidth="1.5"
-        />
-        <rect x="292" y="240" width="30" height="44" rx="2" fill="#f59e0b" opacity="0.22" />
-
-        {/* پنجره‌هایی که یکی‌یکی با نور گرم روشن می‌شوند */}
-        {DORM_WINDOWS.map((win, idx) => {
-          const isLit = idx < litCount;
-          return (
-            <g key={idx}>
-              {isLit && (
-                <rect
-                  x={win.x - 3}
-                  y={win.y - 3}
-                  width="24"
-                  height="24"
-                  rx="5"
-                  fill="#fbbf24"
-                  opacity="0.22"
-                />
-              )}
-              <rect
-                x={win.x}
-                y={win.y}
-                width="18"
-                height="18"
-                rx="3.5"
-                fill={isLit ? '#fde68a' : '#0f172a'}
-                stroke={isLit ? '#f59e0b' : '#334155'}
-                strokeWidth="1"
-                style={{ transition: 'fill 320ms ease, stroke 320ms ease' }}
-              />
-            </g>
-          );
-        })}
-
-        {/* درختان محوطه */}
-        {[58, 198, 418, 560].map((tx, idx) => (
-          <g key={idx}>
-            <rect x={tx - 2.5} y="266" width="5" height="18" rx="1.5" fill="#475569" />
-            <circle cx={tx} cy="256" r="14" fill="#065f46" opacity="0.92" />
-            <circle cx={tx - 5} cy="251" r="9" fill="#047857" opacity="0.85" />
-          </g>
-        ))}
-
-        {/* تابلوی خوانا و درخشان روی بام خوابگاه */}
-        <rect x="194" y="92" width="226" height="28" rx="8" fill="url(#dmSignBg)" stroke="#ddd6fe" strokeWidth="1.2" />
-        <text
-          x="307"
-          y="110"
-          textAnchor="middle"
-          fill="#ffffff"
-          fontSize="11.5"
-          fontWeight="600"
-          fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
-        >
-          خوابگاه برادران فرهیختگان — دانشگاه سمنان
-        </text>
-      </svg>
-
-      {/* تایپوگرافی متحرک معرفی پروژه */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-4 sm:px-6 pb-3.5 sm:pb-5 pt-10 text-right">
+      {/* تایپوگرافی پویا و پرانرژی معرفی (scale + blur-to-sharp + slide) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/92 via-slate-950/55 to-transparent px-4 sm:px-6 pb-4 sm:pb-5 pt-12 text-right">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="space-y-1"
+          initial={{ opacity: 0, y: 16, scale: 0.96, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-1.5"
         >
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[10px] sm:text-[11px] font-semibold text-amber-200">
-            <Building2 className="w-3 h-3 shrink-0" />
-            سکانس ۱ • خوابگاه برادران فرهیختگان سمنان
-          </span>
-          <h4 className="text-sm sm:text-lg font-bold text-white leading-snug">
-            پلتفرم خرید گروهی ویژه دانشجویان خوابگاه فرهیختگان
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-semibold text-amber-200">
+              <Building2 className="w-3 h-3 shrink-0" />
+              خوابگاه برادران فرهیختگان — دانشگاه سمنان
+            </span>
+          </div>
+          <h4 className="text-sm sm:text-xl font-bold text-white leading-snug drop-shadow-sm">
+            خرید گروهی هوشمند، مستقیم با قیمت عمده در خوابگاه
           </h4>
         </motion.div>
       </div>
@@ -327,11 +414,14 @@ function SceneOneDormitory({ sceneProgress }) {
   );
 }
 
-/* سکانس ۲: همراهی هم‌اتاقی‌ها و صرفه‌جویی عمده */
+/* سکانس ۲: همراهی هم‌اتاقی‌ها + شمارشگر زنده ۳۲٪ صرفه‌جویی عمده */
 function SceneTwoGroupSavings({ sceneProgress }) {
-  const fillPercent = Math.min(100, Math.round(25 + sceneProgress * 82));
-  const joinedCount = Math.min(4, Math.floor(sceneProgress * 5) + 1);
-  const showSavingBadge = sceneProgress >= 0.42;
+  const fillPercent = Math.min(100, Math.round(20 + sceneProgress * 88));
+  const joinedCount = Math.min(4, Math.floor(sceneProgress * 5.2) + 1);
+  const showSavingBadge = sceneProgress >= 0.35;
+  const animatedSavingPct = showSavingBadge
+    ? Math.min(32, Math.round(((sceneProgress - 0.35) / 0.35) * 32))
+    : 0;
 
   return (
     <motion.div
@@ -339,35 +429,39 @@ function SceneTwoGroupSavings({ sceneProgress }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
-      className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#312e81] p-4 sm:p-6 flex flex-col justify-between select-none"
+      transition={{ duration: 0.35 }}
+      className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#3b0764] p-4 sm:p-6 flex flex-col justify-between select-none"
     >
-      {/* هاله‌های نوری */}
-      <div className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-full bg-violet-500/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-emerald-400/15 blur-3xl" />
+      <div className="pointer-events-none absolute -top-16 -left-16 w-60 h-60 rounded-full bg-violet-500/25 blur-3xl animate-float-slow" />
+      <div className="pointer-events-none absolute -bottom-16 -right-16 w-60 h-60 rounded-full bg-emerald-400/20 blur-3xl animate-float-delayed" />
 
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/12 border border-white/20 text-[10px] sm:text-xs font-semibold text-indigo-100">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+        <motion.span
+          initial={{ opacity: 0, x: 12, filter: 'blur(4px)' }}
+          animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.4 }}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/14 border border-white/25 text-[10px] sm:text-xs font-semibold text-indigo-100 backdrop-blur-md"
+        >
           <Users className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-          سکانس ۲ • همراهی هم‌اتاقی‌ها
-        </span>
+          سکانس ۲ • مشارکت هم‌اتاقی‌ها
+        </motion.span>
 
         <AnimatePresence>
           {showSavingBadge && (
             <motion.span
-              initial={{ opacity: 0, scale: 0.85, y: -6 }}
+              initial={{ opacity: 0, scale: 0.72, y: -8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold shadow-lg shadow-emerald-500/35 tabular-nums"
+              transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/40 border border-emerald-200/40 tabular-nums"
             >
-              <TrendingDown className="w-3.5 h-3.5 shrink-0" />
-              تا ۳۲٪ صرفه‌جویی عمده
+              <TrendingDown className="w-4 h-4 shrink-0" />
+              تا {animatedSavingPct.toLocaleString('fa-IR')}٪ صرفه‌جویی عمده
             </motion.span>
           )}
         </AnimatePresence>
       </div>
 
-      {/* کارت‌های اتاق‌ها و پیوستن به باکس */}
+      {/* کارت‌های پرانرژی اتاق‌ها */}
       <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 my-auto py-2">
         {ROOMMATE_JOINERS.map((rm, idx) => {
           const joined = idx < joinedCount;
@@ -375,16 +469,16 @@ function SceneTwoGroupSavings({ sceneProgress }) {
           return (
             <motion.div
               key={rm.room}
-              initial={{ opacity: 0.3, y: 12, scale: 0.94 }}
+              initial={{ opacity: 0.25, y: 16, scale: 0.9 }}
               animate={
                 joined
                   ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0.35, y: 8, scale: 0.95 }
+                  : { opacity: 0.32, y: 10, scale: 0.93 }
               }
-              transition={{ duration: 0.35 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 22 }}
               className={`rounded-2xl p-2.5 sm:p-3 border backdrop-blur-md transition-colors ${
                 joined
-                  ? 'bg-white/15 border-white/30 shadow-lg'
+                  ? 'bg-white/16 border-white/35 shadow-lg shadow-indigo-950/30'
                   : 'bg-white/5 border-white/10'
               }`}
             >
@@ -399,26 +493,26 @@ function SceneTwoGroupSavings({ sceneProgress }) {
                 </span>
               </div>
               <p className="text-[11px] sm:text-xs font-bold text-white truncate">{rm.room}</p>
-              <p className="text-[10px] text-white/80 truncate">{rm.name}</p>
+              <p className="text-[10px] text-white/85 truncate">{rm.name}</p>
             </motion.div>
           );
         })}
       </div>
 
-      {/* نوار ظرفیت زنده باکس گروهی */}
-      <div className="relative z-10 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-md p-3 sm:p-3.5 space-y-2">
+      {/* نوار پیشرفت پرانرژی ظرفیت باکس */}
+      <div className="relative z-10 rounded-2xl bg-white/12 border border-white/25 backdrop-blur-md p-3 sm:p-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs text-white">
           <span className="font-semibold flex items-center gap-1.5 truncate">
             <Package className="w-4 h-4 text-amber-300 shrink-0" />
-            باکس عمده ملزومات خوابگاه فرهیختگان
+            باکس عمده خوابگاه برادران فرهیختگان
           </span>
           <span className="font-bold text-emerald-300 tabular-nums shrink-0">
-            {fillPercent.toLocaleString('fa-IR')}٪ {fillPercent >= 100 ? 'تکمیل شد' : 'در حال تکمیل'}
+            {fillPercent.toLocaleString('fa-IR')}٪ {fillPercent >= 100 ? 'تکمیل شد!' : 'در حال تکمیل'}
           </span>
         </div>
-        <div className="h-2.5 w-full rounded-full bg-slate-900/70 overflow-hidden p-0.5">
+        <div className="h-2.5 w-full rounded-full bg-slate-950/70 overflow-hidden p-0.5">
           <div
-            className="h-full rounded-full bg-gradient-to-l from-emerald-400 via-teal-400 to-indigo-400 transition-all duration-150"
+            className="animate-progress-sheen h-full rounded-full bg-gradient-to-l from-emerald-400 via-teal-400 to-indigo-400 transition-all duration-100"
             style={{ width: `${fillPercent}%` }}
           />
         </div>
@@ -427,13 +521,12 @@ function SceneTwoGroupSavings({ sceneProgress }) {
   );
 }
 
-/* سکانس ۳: پرداخت امانی زرین‌پال و حرکت ون تحویل تا درب خوابگاه فرهیختگان */
+/* سکانس ۳: پرداخت امانی زرین‌پال + ون تحویل با خطوط سرعت تا درب خوابگاه فرهیختگان */
 function SceneThreeEscrowDelivery({ sceneProgress }) {
-  // حرکت نرم ون از x=520 (سمت راست) به x=205 (جلوی درب خوابگاه در سمت چپ)
-  const travelT = Math.min(1, sceneProgress / 0.72);
-  const easedT = 1 - Math.pow(1 - travelT, 2.2);
-  const vanX = Math.round(490 - easedT * 270);
-  const arrived = sceneProgress >= 0.68;
+  const travelT = Math.min(1, sceneProgress / 0.68);
+  const easedT = 1 - Math.pow(1 - travelT, 2.5);
+  const vanX = Math.round(505 - easedT * 290);
+  const arrived = sceneProgress >= 0.65;
 
   return (
     <motion.div
@@ -441,68 +534,79 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
-      className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0b132b] via-[#172554] to-[#1e1b4b] select-none"
+      transition={{ duration: 0.35 }}
+      className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#312e81] select-none"
     >
-      {/* سپر امانی زرین‌پال در بالا */}
       <div className="relative z-10 px-4 sm:px-6 pt-3.5 sm:pt-4 flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/12 backdrop-blur-md border border-emerald-300/35 text-white text-[11px] sm:text-xs font-semibold shadow-sm">
+        <motion.span
+          initial={{ opacity: 0, scale: 0.9, y: -6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/14 backdrop-blur-md border border-emerald-300/40 text-white text-[11px] sm:text-xs font-semibold shadow-sm"
+        >
           <ZarinpalLogo className="w-5 h-5 rounded-md shrink-0" />
           <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
-          <span>پرداخت امانی زرین‌پال فعال</span>
-        </span>
+          <span>پرداخت امانی زرین‌پال</span>
+        </motion.span>
 
         <AnimatePresence>
           {arrived && (
             <motion.span
-              initial={{ opacity: 0, scale: 0.82, y: -4 }}
+              initial={{ opacity: 0, scale: 0.7, y: -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold shadow-lg shadow-emerald-500/40"
+              transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-500/45 border border-emerald-200/40"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>کد تحویل ۶ رقمی ✓</span>
             </motion.span>
           )}
         </AnimatePresence>
       </div>
 
-      {/* صحنه برداری جاده، ون تحویل و درب خوابگاه برادران فرهیختگان */}
+      {/* صحنه جاده، ون پرسرعت با خطوط سرعت و درب خوابگاه برادران فرهیختگان */}
       <svg viewBox="0 0 640 280" className="w-full h-[80%]" preserveAspectRatio="xMidYMid meet">
         <defs>
-          <linearGradient id="dmHeadlight" x1="1" y1="0" x2="0" y2="0">
-            <stop offset="0%" stopColor="#fde68a" stopOpacity="0.45" />
+          <linearGradient id="dmHeadlight3" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stopColor="#fde68a" stopOpacity="0.55" />
             <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="dmGateStone" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fef3c7" />
+            <stop offset="100%" stopColor="#d6c2a8" />
           </linearGradient>
         </defs>
 
-        {/* ساختمان و سردر درب خوابگاه برادران فرهیختگان (سمت چپ صحنه) */}
-        <rect x="28" y="64" width="166" height="148" rx="8" fill="#1e293b" stroke="#8b5cf6" strokeOpacity="0.45" strokeWidth="1.4" />
-        <rect x="38" y="42" width="146" height="24" rx="6" fill="#4f46e5" stroke="#c4b5fd" strokeWidth="1" />
+        {/* درب و سردر روشن خوابگاه برادران فرهیختگان */}
+        <rect x="26" y="64" width="172" height="148" rx="8" fill="url(#dmGateStone)" stroke="#fbbf24" strokeOpacity="0.5" strokeWidth="1.5" />
+        <rect x="34" y="40" width="156" height="26" rx="7" fill="#4f46e5" stroke="#e0e7ff" strokeWidth="1.2" />
         <text
-          x="111"
-          y="58"
+          x="112"
+          y="57"
           textAnchor="middle"
           fill="#ffffff"
-          fontSize="10.2"
+          fontSize="10.5"
           fontWeight="600"
           fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
         >
           درب خوابگاه برادران فرهیختگان
         </text>
-        {/* پنجره‌های خوابگاه */}
         {[
-          [46, 82], [80, 82], [114, 82], [148, 82],
-          [46, 114], [148, 114],
+          [44, 82], [78, 82], [116, 82], [150, 82],
+          [44, 114], [150, 114],
         ].map(([x, y], i) => (
-          <rect key={i} x={x} y={y} width="20" height="18" rx="3" fill="#fde68a" opacity="0.88" />
+          <rect key={i} x={x} y={y} width="22" height="18" rx="3" fill="#fbbf24" stroke="#b45309" strokeOpacity="0.4" />
         ))}
-        {/* دروازه ورودی */}
-        <path d="M84 212 L84 148 Q111 132 138 148 L138 212 Z" fill="#0f172a" stroke="#34d399" strokeWidth="1.6" />
+        <path
+          d="M84 212 L84 146 Q112 128 140 146 L140 212 Z"
+          fill="#0f172a"
+          stroke={arrived ? '#34d399' : '#fbbf24'}
+          strokeWidth="2.2"
+        />
 
         {/* جاده */}
         <rect x="0" y="212" width="640" height="58" fill="#0f172a" />
-        <line x1="0" y1="212" x2="640" y2="212" stroke="#475569" strokeWidth="2" />
+        <line x1="0" y1="212" x2="640" y2="212" stroke="#64748b" strokeWidth="2" />
         <line
           x1="20"
           y1="242"
@@ -511,20 +615,23 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
           stroke="#fbbf24"
           strokeWidth="2.5"
           strokeDasharray="24 18"
-          opacity="0.55"
+          opacity="0.6"
         />
 
-        {/* ون تحویل متحرک */}
+        {/* ون تحویل متحرک همراه با خطوط سرعت */}
         <g transform={`translate(${vanX}, 162)`}>
-          {/* نور چراغ جلو */}
-          <polygon points="0,34 -56,22 -56,50 0,44" fill="url(#dmHeadlight)" />
-          {/* بدنه ون */}
-          <rect x="26" y="4" width="94" height="48" rx="8" fill="#4f46e5" stroke="#c4b5fd" strokeWidth="1.2" />
-          {/* کابین جلو */}
-          <path d="M26 14 L8 18 Q2 20 2 28 L2 48 Q2 52 8 52 L26 52 Z" fill="#6366f1" stroke="#c4b5fd" strokeWidth="1.2" />
-          {/* شیشه کابین */}
-          <path d="M22 19 L10 22 L7 32 L22 32 Z" fill="#bae6fd" opacity="0.9" />
-          {/* لوگوی باکس روی بدنه */}
+          {!arrived && (
+            <g opacity="0.75">
+              <line x1="126" y1="16" x2="178" y2="16" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" className="dm-speed-line" />
+              <line x1="128" y1="28" x2="196" y2="28" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.15s' }} />
+              <line x1="126" y1="40" x2="168" y2="40" stroke="#34d399" strokeWidth="2" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.3s' }} />
+            </g>
+          )}
+
+          <polygon points="0,34 -64,20 -64,52 0,44" fill="url(#dmHeadlight3)" />
+          <rect x="26" y="4" width="94" height="48" rx="8" fill="#4f46e5" stroke="#ddd6fe" strokeWidth="1.3" />
+          <path d="M26 14 L8 18 Q2 20 2 28 L2 48 Q2 52 8 52 L26 52 Z" fill="#6366f1" stroke="#ddd6fe" strokeWidth="1.3" />
+          <path d="M22 19 L10 22 L7 32 L22 32 Z" fill="#bae6fd" opacity="0.95" />
           <text
             x="73"
             y="32"
@@ -536,31 +643,29 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
           >
             DormMarket
           </text>
-          {/* چرخ‌ها */}
           <g className={arrived ? '' : 'dm-promo-wheel'}>
-            <circle cx="26" cy="52" r="10" fill="#0f172a" stroke="#e2e8f0" strokeWidth="2.5" />
-            <line x1="26" y1="45" x2="26" y2="59" stroke="#94a3b8" strokeWidth="1.5" />
+            <circle cx="26" cy="52" r="10" fill="#0f172a" stroke="#f8fafc" strokeWidth="2.5" />
+            <line x1="26" y1="45" x2="26" y2="59" stroke="#94a3b8" strokeWidth="1.6" />
           </g>
           <g className={arrived ? '' : 'dm-promo-wheel'}>
-            <circle cx="96" cy="52" r="10" fill="#0f172a" stroke="#e2e8f0" strokeWidth="2.5" />
-            <line x1="96" y1="45" x2="96" y2="59" stroke="#94a3b8" strokeWidth="1.5" />
+            <circle cx="96" cy="52" r="10" fill="#0f172a" stroke="#f8fafc" strokeWidth="2.5" />
+            <line x1="96" y1="45" x2="96" y2="59" stroke="#94a3b8" strokeWidth="1.6" />
           </g>
         </g>
       </svg>
 
-      {/* زیرنویس پایین سکانس ۳ */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-2.5 px-4 sm:px-6 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-200">
+      <div className="pointer-events-none absolute inset-x-0 bottom-2.5 px-4 sm:px-6 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-100">
         <span className="font-semibold">
           {arrived
-            ? 'تحویل حضوری با کد ۶ رقمی تایید و وجه به‌صورت اتمیک آزاد شد.'
-            : 'در حال ارسال سفارش گروهی به درب خوابگاه برادران فرهیختگان سمنان...'}
+            ? 'تحویل حضوری با کد ۶ رقمی تایید و وجه به‌صورت اتمیک با سرگروه تسویه شد.'
+            : 'ارسال سریع سفارش گروهی به درب خوابگاه برادران فرهیختگان سمنان...'}
         </span>
       </div>
     </motion.div>
   );
 }
 
-/* سکانس ۴: پایان‌بندی برند + دکمه فراخوان سریع */
+/* سکانس ۴: پایان‌بندی هیجانی برند + دکمه فراخوان سریع */
 function SceneFourBrandFinale({ onExploreBoxes }) {
   return (
     <motion.div
@@ -568,33 +673,56 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.45 }}
+      transition={{ duration: 0.4 }}
       className="relative w-full h-full overflow-hidden flex flex-col items-center justify-center text-center p-5 sm:p-8 select-none"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--brand-primary-hex) 55%, #1e1b4b), #090d20 78%)',
+          'radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--brand-primary-hex) 65%, #312e81), #090d20 78%)',
       }}
     >
-      <div className="pointer-events-none absolute w-72 h-72 rounded-full bg-white/10 blur-3xl animate-float-slow" />
+      {/* حلقه‌های نوری در حال گسترش */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute w-72 h-72 rounded-full border border-white/15 animate-ping"
+        style={{ animationDuration: '3.2s' }}
+      />
+      <div className="pointer-events-none absolute w-80 h-80 rounded-full bg-white/10 blur-3xl animate-float-slow" />
+
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {LIGHT_PARTICLES.map((p, idx) => (
+          <span
+            key={idx}
+            className="dm-promo-particle absolute rounded-full bg-white/75 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
+            style={{
+              left: p.left,
+              top: p.top,
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              animationDelay: p.delay,
+              animationDuration: p.dur,
+            }}
+          />
+        ))}
+      </div>
 
       <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ scale: 0.8, opacity: 0, filter: 'blur(6px)' }}
+        animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex flex-col items-center gap-3 max-w-md"
       >
         <div
-          className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-white shadow-xl border border-white/25"
+          className="w-15 h-15 sm:w-17 sm:h-17 rounded-2xl flex items-center justify-center text-white shadow-2xl border border-white/30"
           style={{ backgroundImage: 'var(--brand-gradient)' }}
         >
           <ShoppingBag className="w-7 h-7 sm:w-8 sm:h-8" />
         </div>
 
         <div className="space-y-1">
-          <p dir="ltr" className="text-xl sm:text-3xl font-bold text-white tracking-normal">
+          <p dir="ltr" className="text-2xl sm:text-3xl font-bold text-white tracking-normal drop-shadow-sm">
             DormMarket
           </p>
-          <p className="text-xs sm:text-sm font-semibold text-white/90 leading-relaxed">
+          <p className="text-xs sm:text-sm font-semibold text-white/95 leading-relaxed">
             بازارچه هوشمند خوابگاه برادران فرهیختگان دانشگاه سمنان
           </p>
         </div>
@@ -602,7 +730,7 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
         <button
           type="button"
           onClick={onExploreBoxes}
-          className="btn-shimmer-hover mt-1 inline-flex items-center justify-center gap-2 h-10 sm:h-11 px-5 rounded-2xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-xl shadow-slate-950/30 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer"
+          className="btn-shimmer-hover mt-1 inline-flex items-center justify-center gap-2 h-10 sm:h-11 px-6 rounded-2xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-xl shadow-slate-950/35 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer"
         >
           <span>مشاهده باکس‌های فعال</span>
           <ArrowLeft className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
@@ -612,18 +740,62 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
   );
 }
 
-/* مودال سینمایی پخش‌کننده تیزر */
-function PromoVideoModal({ onClose, onExploreBoxes }) {
+/* اکولایزر صوتی زنده ۴ میله‌ای */
+function LiveAudioEqualizer({ active }) {
+  return (
+    <span aria-hidden="true" className="inline-flex items-end gap-[2.5px] h-3.5 px-0.5">
+      {[1, 2, 3, 4].map((bar) => (
+        <span
+          key={bar}
+          className={`w-[2.5px] rounded-full transition-all duration-200 ${
+            active
+              ? `bg-emerald-400 dm-eq-bar-${bar}`
+              : 'h-1 bg-slate-500'
+          }`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/* مودال سینمایی پخش‌کننده تیزر با صدای هیجانی Web Audio */
+function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine }) {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
   const [hasRealVideo, setHasRealVideo] = useState(false);
   const [useRealVideo, setUseRealVideo] = useState(false);
+
   const rafRef = useRef(null);
   const lastFrameRef = useRef(null);
+  const prevSceneRef = useRef(0);
+  const sfxFlagsRef = useRef({ savingPop: false, deliveryPop: false, finaleFanfare: false });
 
-  const { isClosing, handleClose } = useAnimatedClose(onClose);
+  const stopAudioNow = useCallback(() => {
+    audioEngine?.destroy();
+  }, [audioEngine]);
 
-  // بررسی بی‌صدا برای وجود ویدیوی واقعی اختیاری در public/videos/farhikhtegan-promo.mp4
+  const handleWrappedClose = useCallback(() => {
+    stopAudioNow();
+    onClose?.();
+  }, [stopAudioNow, onClose]);
+
+  const { isClosing, handleClose } = useAnimatedClose(handleWrappedClose);
+
+  // توقف فوری صدا به محض شروع انیمیشن بستن مودال یا unmount
+  useEffect(() => {
+    if (isClosing) {
+      audioEngine?.pause();
+    }
+  }, [isClosing, audioEngine]);
+
+  useEffect(() => {
+    return () => {
+      audioEngine?.destroy();
+    };
+  }, [audioEngine]);
+
+  // بررسی اختیاری برای فایل ویدیوی واقعی MP4
   useEffect(() => {
     let cancelled = false;
     fetch(OPTIONAL_VIDEO_URL, { method: 'HEAD' })
@@ -640,7 +812,20 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
     };
   }, []);
 
-  // موتور پخش نرم ۶۰ فریم بر ثانیه با پاکسازی کامل هنگام بستن یا مکث
+  // همگام‌سازی پخش/مکث و قطع/وصل صدا با موتور صوتی
+  useEffect(() => {
+    audioEngine?.setMuted(isMuted);
+  }, [isMuted, audioEngine]);
+
+  useEffect(() => {
+    if (useRealVideo || isClosing || !isPlaying) {
+      audioEngine?.pause();
+    } else {
+      audioEngine?.start();
+    }
+  }, [isPlaying, useRealVideo, isClosing, audioEngine]);
+
+  // موتور پخش نرم ۶۰ فریم بر ثانیه با پاکسازی کامل
   useEffect(() => {
     if (!isPlaying || useRealVideo || isClosing) {
       lastFrameRef.current = null;
@@ -674,26 +859,96 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
     };
   }, [isPlaying, useRealVideo, isClosing]);
 
+  const activeSceneIdx = Math.min(3, Math.floor(elapsedMs / SCENE_DURATION_MS));
+  const sceneProgress = Math.min(
+    1,
+    Math.max(0, (elapsedMs - activeSceneIdx * SCENE_DURATION_MS) / SCENE_DURATION_MS)
+  );
+  const overallPercent = Math.min(100, (elapsedMs / TOTAL_DURATION_MS) * 100);
+
+  // اجرای افکت‌های صوتی Whoosh، Pop/Chime و Fanfare هماهنگ با لحظه رخداد
+  useEffect(() => {
+    if (!isPlaying || useRealVideo || isClosing) return;
+
+    if (activeSceneIdx !== prevSceneRef.current) {
+      prevSceneRef.current = activeSceneIdx;
+      if (activeSceneIdx === 3) {
+        if (!sfxFlagsRef.current.finaleFanfare) {
+          sfxFlagsRef.current.finaleFanfare = true;
+          audioEngine?.playFanfare();
+        }
+      } else {
+        audioEngine?.playWhoosh();
+      }
+    }
+
+    if (activeSceneIdx === 1 && sceneProgress >= 0.35 && !sfxFlagsRef.current.savingPop) {
+      sfxFlagsRef.current.savingPop = true;
+      audioEngine?.playPopChime();
+    }
+
+    if (activeSceneIdx === 2 && sceneProgress >= 0.65 && !sfxFlagsRef.current.deliveryPop) {
+      sfxFlagsRef.current.deliveryPop = true;
+      audioEngine?.playPopChime();
+    }
+  }, [activeSceneIdx, sceneProgress, isPlaying, useRealVideo, isClosing, audioEngine]);
+
+  const resetSfxFlags = () => {
+    prevSceneRef.current = 0;
+    sfxFlagsRef.current = { savingPop: false, deliveryPop: false, finaleFanfare: false };
+  };
+
   const handleTogglePlay = useCallback(() => {
-    setElapsedMs((prev) => (prev >= TOTAL_DURATION_MS ? 0 : prev));
+    if (elapsedMs >= TOTAL_DURATION_MS) {
+      resetSfxFlags();
+      setElapsedMs(0);
+      setIsPlaying(true);
+      audioEngine?.restart();
+      return;
+    }
     setIsPlaying((p) => !p);
-  }, []);
+  }, [elapsedMs, audioEngine]);
 
   const handleReplay = useCallback(() => {
+    resetSfxFlags();
     setElapsedMs(0);
     setIsPlaying(true);
-  }, []);
+    audioEngine?.restart();
+  }, [audioEngine]);
 
   const handleSeek = useCallback((e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    setElapsedMs(Math.round(ratio * TOTAL_DURATION_MS));
+    const targetMs = Math.round(ratio * TOTAL_DURATION_MS);
+    const targetScene = Math.min(3, Math.floor(targetMs / SCENE_DURATION_MS));
+    prevSceneRef.current = targetScene;
+    sfxFlagsRef.current = {
+      savingPop: targetMs >= 8100,
+      deliveryPop: targetMs >= 15900,
+      finaleFanfare: targetMs >= 18000,
+    };
+    setElapsedMs(targetMs);
   }, []);
 
-  const handleJumpScene = useCallback((startMs) => {
-    setElapsedMs(startMs);
-    setIsPlaying(true);
-  }, []);
+  const handleJumpScene = useCallback(
+    (startMs) => {
+      const targetScene = Math.min(3, Math.floor(startMs / SCENE_DURATION_MS));
+      prevSceneRef.current = targetScene;
+      sfxFlagsRef.current = {
+        savingPop: targetScene > 1,
+        deliveryPop: targetScene > 2,
+        finaleFanfare: targetScene === 3,
+      };
+      setElapsedMs(startMs);
+      setIsPlaying(true);
+      if (targetScene === 3) {
+        audioEngine?.playFanfare();
+      } else {
+        audioEngine?.playWhoosh();
+      }
+    },
+    [audioEngine]
+  );
 
   const handleExploreFromFinale = useCallback(() => {
     handleClose();
@@ -701,13 +956,6 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
       onExploreBoxes?.();
     }, 260);
   }, [handleClose, onExploreBoxes]);
-
-  const activeSceneIdx = Math.min(3, Math.floor(elapsedMs / SCENE_DURATION_MS));
-  const sceneProgress = Math.min(
-    1,
-    Math.max(0, (elapsedMs - activeSceneIdx * SCENE_DURATION_MS) / SCENE_DURATION_MS)
-  );
-  const overallPercent = Math.min(100, (elapsedMs / TOTAL_DURATION_MS) * 100);
 
   return (
     <motion.div
@@ -789,7 +1037,11 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
           ) : (
             <AnimatePresence mode="wait">
               {activeSceneIdx === 0 && (
-                <SceneOneDormitory key="s1" sceneProgress={sceneProgress} />
+                <SceneOneDormitory
+                  key="s1"
+                  sceneProgress={sceneProgress}
+                  hasRealPhoto={hasRealPhoto}
+                />
               )}
               {activeSceneIdx === 1 && (
                 <SceneTwoGroupSavings key="s2" sceneProgress={sceneProgress} />
@@ -804,10 +1056,10 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
           )}
         </div>
 
-        {/* کنترل‌های واقعی پلیر (Timeline + Play/Pause + Replay + پرش سکانس) */}
+        {/* کنترل‌های واقعی پلیر (Timeline + Play/Pause + Replay + Mute/Equalizer + سکانس‌ها) */}
         {!useRealVideo && (
           <div className="px-4 sm:px-5 py-3.5 bg-slate-950/95 border-t border-white/10 space-y-3">
-            {/* نوار پیشرفت تعاملی (LTR برای حرکت استاندارد پلیر) */}
+            {/* نوار پیشرفت تعاملی */}
             <div
               dir="ltr"
               role="slider"
@@ -817,7 +1069,7 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
               aria-valuemax={24}
               aria-valuenow={Math.round(elapsedMs / 1000)}
               onClick={handleSeek}
-              className="relative h-2.5 w-full rounded-full bg-white/12 cursor-pointer group overflow-hidden"
+              className="relative h-2.5 w-full rounded-full bg-white/12 cursor-pointer overflow-hidden"
             >
               <div
                 className="h-full rounded-full transition-[width] duration-75"
@@ -826,7 +1078,6 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
                   backgroundImage: 'var(--brand-gradient)',
                 }}
               />
-              {/* نشانگر مرز ۴ سکانس */}
               {[25, 50, 75].map((mark) => (
                 <span
                   key={mark}
@@ -837,9 +1088,8 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
               ))}
             </div>
 
-            {/* دکمه‌های کنترل و سکانس‌ها */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleTogglePlay}
@@ -862,11 +1112,31 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
                 <button
                   type="button"
                   onClick={handleReplay}
-                  title="پخش از ابتدا"
+                  title="پخش مجدد از ابتدا"
                   aria-label="پخش مجدد از ابتدا"
                   className="h-9 w-9 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <RotateCcw className="w-4 h-4" />
+                </button>
+
+                {/* دکمه قطع/وصل صدا همراه با اکولایزر زنده متحرک */}
+                <button
+                  type="button"
+                  onClick={() => setIsMuted((m) => !m)}
+                  title={isMuted ? 'وصل صدای تیزر' : 'قطع صدای تیزر'}
+                  aria-label={isMuted ? 'وصل صدا' : 'قطع صدا'}
+                  className={`h-9 px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                    isMuted
+                      ? 'bg-rose-500/20 border-rose-400/35 text-rose-200 hover:bg-rose-500/30'
+                      : 'bg-white/10 border-white/15 text-white hover:bg-white/20'
+                  }`}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-emerald-300 shrink-0" />
+                  )}
+                  <LiveAudioEqualizer active={isPlaying && !isMuted} />
                 </button>
 
                 <span
@@ -908,38 +1178,80 @@ function PromoVideoModal({ onClose, onExploreBoxes }) {
 /* کارت پیش‌نمایش جمع‌وجور و شیک در ویترین اصلی */
 export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
   const [modalOpen, setModalOpen] = useState(false);
+  const [hasRealPhoto, setHasRealPhoto] = useState(false);
+  const [activeAudioEngine, setActiveAudioEngine] = useState(null);
+
+  // بررسی وجود عکس واقعی خوابگاه در /images/farhikhtegan-dorm.jpg بدون هیچ خطا یا تصویر شکسته
+  useEffect(() => {
+    let cancelled = false;
+    const probeImg = new Image();
+    probeImg.onload = () => {
+      if (!cancelled && probeImg.naturalWidth > 0) {
+        setHasRealPhoto(true);
+      }
+    };
+    probeImg.onerror = () => {
+      if (!cancelled) setHasRealPhoto(false);
+    };
+    probeImg.src = OPTIONAL_DORM_PHOTO_URL;
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // راه‌اندازی AudioContext دقیقاً داخل کلیک کاربر برای پخش بی‌قیدوشرط در تمام مرورگرها
+  const handleOpenPromo = () => {
+    const engine = createTeaserAudioEngine();
+    engine.start();
+    setActiveAudioEngine(engine);
+    setModalOpen(true);
+  };
+
+  const handleClosePromo = () => {
+    activeAudioEngine?.destroy();
+    setActiveAudioEngine(null);
+    setModalOpen(false);
+  };
 
   return (
     <>
       <section
         aria-label="تیزر معرفی خرید گروهی خوابگاه برادران فرهیختگان سمنان"
-        onClick={() => setModalOpen(true)}
+        onClick={handleOpenPromo}
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setModalOpen(true);
+            handleOpenPromo();
           }
         }}
         className="group ui-card rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 hover:border-[var(--brand-soft-border)] transition-all duration-200 cursor-pointer overflow-hidden"
       >
-        {/* تصویرک گرافیکی ساختمان خوابگاه با دکمه Play درخشان و مدت‌زمان ۰۰:۲۴ */}
-        <div className="relative w-full sm:w-48 h-32 sm:h-26 rounded-xl overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700/60 bg-slate-900">
+        {/* تصویرک باکیفیت ساعت طلایی خوابگاه (یا عکس واقعی کاربر) + دکمه Play نبض‌دار + مدت‌زمان ۰۰:۲۴ */}
+        <div className="relative w-full sm:w-52 h-34 sm:h-28 rounded-xl overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700/60 bg-slate-900">
           <div className="w-full h-full transition-transform duration-500 group-hover:scale-105">
-            <MiniDormThumbnail />
+            {hasRealPhoto ? (
+              <img
+                src={OPTIONAL_DORM_PHOTO_URL}
+                alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <GoldenHourDormArt compact />
+            )}
           </div>
-          <div className="pointer-events-none absolute inset-0 bg-slate-950/25 group-hover:bg-slate-950/15 transition-colors" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent group-hover:via-slate-950/5 transition-colors" />
 
-          {/* دکمه Play درخشان با افکت نبض نرم */}
+          {/* دکمه Play درخشان با حلقه نبض نرم */}
           <div className="absolute inset-0 flex items-center justify-center">
             <span className="relative flex items-center justify-center">
               <span
-                className="animate-ping absolute inline-flex h-11 w-11 rounded-full opacity-45"
+                className="animate-ping absolute inline-flex h-11 w-11 rounded-full opacity-50"
                 style={{ backgroundColor: 'var(--brand-primary-hex)' }}
               />
               <span
-                className="relative w-10 h-10 rounded-full text-white flex items-center justify-center shadow-lg border border-white/40 group-hover:scale-110 transition-transform duration-200"
+                className="relative w-10 h-10 rounded-full text-white flex items-center justify-center shadow-lg border border-white/50 group-hover:scale-110 transition-transform duration-200"
                 style={{ backgroundImage: 'var(--brand-gradient)' }}
               >
                 <Play className="w-4 h-4 fill-white mr-[-2px]" />
@@ -947,11 +1259,12 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             </span>
           </div>
 
-          {/* نشانگر مدت زمان */}
+          {/* نشانگر مدت زمان و صدا */}
           <span
             dir="ltr"
-            className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold tabular-nums"
+            className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold tabular-nums inline-flex items-center gap-1"
           >
+            <Volume2 className="w-3 h-3 text-emerald-300" />
             ۰۰:۲۴
           </span>
         </div>
@@ -964,8 +1277,9 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
                 <Film className="w-3 h-3 shrink-0" />
                 تیزر اختصاصی دانشگاه سمنان
               </span>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                ۴ سکانس انیمیشنی تعاملی
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                <Volume2 className="w-3 h-3 shrink-0" />
+                همراه با موزیک و افکت صوتی
               </span>
             </div>
 
@@ -978,7 +1292,7 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             </p>
           </div>
 
-          <span className="btn-brand h-9.5 px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center">
+          <span className="btn-brand btn-shimmer-hover h-9.5 px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center">
             <Play className="w-3.5 h-3.5 fill-white shrink-0" />
             <span>پخش تیزر</span>
           </span>
@@ -989,8 +1303,10 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
         {modalOpen && (
           <PromoVideoModal
             key="farhikhtegan-promo-modal"
-            onClose={() => setModalOpen(false)}
+            onClose={handleClosePromo}
             onExploreBoxes={onExploreBoxes}
+            hasRealPhoto={hasRealPhoto}
+            audioEngine={activeAudioEngine}
           />
         )}
       </AnimatePresence>

@@ -447,6 +447,14 @@
   .dm-promo-cloud,
   .dm-promo-star,
   .dm-promo-wheel,
+  .dm-ken-burns,
+  .dm-promo-ray,
+  .dm-promo-particle,
+  .dm-speed-line,
+  .dm-eq-bar-1,
+  .dm-eq-bar-2,
+  .dm-eq-bar-3,
+  .dm-eq-bar-4,
   .dm-sponsor-glow::before,
   .btn-close-modal,
   .btn-close-modal svg,
@@ -618,6 +626,98 @@ input:-webkit-autofill:active {
   animation: dmPromoWheelSpin 0.85s linear infinite;
   transform-box: fill-box;
   transform-origin: center;
+}
+
+/* افکت سینمایی زوم و حرکت دوربین Ken Burns برای تصویر خوابگاه فرهیختگان */
+@keyframes dmKenBurns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+.dm-ken-burns {
+  animation: dmKenBurns 6.5s ease-out forwards;
+  will-change: transform;
+}
+
+/* پرتو نور غروب سمنان و ذرات نورانی شناور */
+@keyframes dmPromoRayPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.dm-promo-ray {
+  animation: dmPromoRayPulse 4.5s ease-in-out infinite;
+}
+
+@keyframes dmPromoParticleFloat {
+  0% {
+    transform: translate3d(0, 12px, 0) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(10px, -78px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.dm-promo-particle {
+  animation: dmPromoParticleFloat 5.6s ease-out infinite;
+}
+
+/* خطوط سرعت ون تحویل در سکانس ۳ */
+@keyframes dmSpeedLine {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+
+.dm-speed-line {
+  animation: dmSpeedLine 0.55s linear infinite;
+}
+
+/* میله‌های اکولایزر صوتی زنده در کنترل پلیر تیزر */
+@keyframes dmEqBounce {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
+.dm-eq-bar-1 {
+  animation: dmEqBounce 0.52s ease-in-out infinite;
+}
+.dm-eq-bar-2 {
+  animation: dmEqBounce 0.68s ease-in-out 0.14s infinite;
+}
+.dm-eq-bar-3 {
+  animation: dmEqBounce 0.46s ease-in-out 0.28s infinite;
+}
+.dm-eq-bar-4 {
+  animation: dmEqBounce 0.62s ease-in-out 0.08s infinite;
 }
 
 /* افکت درخشش ملایم روی حاشیه جایگاه تبلیغات و اسپانسرینگ */

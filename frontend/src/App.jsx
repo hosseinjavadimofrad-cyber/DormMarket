@@ -39,8 +39,6 @@ import {
   formatNumericDisplay,
   normalizeStrictDigits,
   isAdminUser,
-  getSmartCampaignImage,
-  getSmartFallbackImage,
 } from './utils/helpers';
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
@@ -112,6 +110,7 @@ import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
 import FarhikhteganPromoPlayer from './components/FarhikhteganPromoPlayer';
 import AdSponsorBanner from './components/AdSponsorBanner';
+import UrgentBoxesTicker from './components/UrgentBoxesTicker';
 import { CampaignCardSkeleton } from './components/Skeletons';
 
 const CATEGORIES = [
@@ -1033,12 +1032,6 @@ export default function App() {
     .filter((c) => c._rem > 0 && (c._fillPct >= 65 || c._rem <= 3))
     .sort((a, b) => b._fillPct - a._fillPct || a._rem - b._rem)
     .slice(0, 6);
-  const urgentMarqueeSegment = (() => {
-    if (almostFullCampaigns.length === 0) return [];
-    const repeatCount = Math.max(1, Math.ceil(6 / almostFullCampaigns.length));
-    return Array.from({ length: repeatCount }, () => almostFullCampaigns).flat();
-  })();
-  const urgentMarqueeDuration = `${Math.max(25, Math.min(35, urgentMarqueeSegment.length * 5))}s`;
   const avgSavingPct = (() => {
     const pcts = openCampaigns
       .map((c) => {
@@ -1314,83 +1307,11 @@ export default function App() {
                   }}
                 />
 
-                {/* نوار زنده و خودکار «در آستانه تکمیل» با توقف نرم روی هاور/لمس */}
-                {almostFullCampaigns.length > 0 && (
-                  <div
-                    role="region"
-                    aria-label="باکس‌های در آستانه تکمیل"
-                    className="relative rounded-2xl bg-gradient-to-l from-amber-50/95 via-orange-50/65 to-white dark:from-amber-950/35 dark:via-orange-950/15 dark:to-[#10182B] border border-amber-200/80 dark:border-amber-800/50 px-3 sm:px-3.5 py-2 flex items-center gap-2.5 sm:gap-3 overflow-hidden shadow-2xs"
-                  >
-                    {/* برچسب ثابت‌شده در سمت راست نوار */}
-                    <div className="relative z-10 shrink-0 flex items-center gap-1.5 pl-3 border-l border-amber-200/80 dark:border-amber-800/60">
-                      <span className="relative flex h-2 w-2 shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-orange-500" />
-                      </span>
-                      <Flame className="w-4 h-4 text-orange-600 dark:text-orange-400 fill-orange-500/20 shrink-0" />
-                      <span className="text-xs font-bold text-orange-900 dark:text-orange-200 whitespace-nowrap">
-                        در آستانه تکمیل
-                      </span>
-                    </div>
-
-                    {/* ناحیه متحرک با محوشدگی گرادیانی لبه‌ها و لوپ بی‌وقفه ایمن در برابر باگ RTL */}
-                    <div className="dm-urgent-marquee-viewport dm-urgent-marquee-mask relative flex-1 min-w-0 overflow-hidden no-scrollbar">
-                      <div
-                        dir="ltr"
-                        className="dm-urgent-marquee-track hover:[animation-play-state:paused]"
-                        style={{ '--dm-marquee-duration': urgentMarqueeDuration }}
-                      >
-                        {[0, 1].map((copyIdx) => (
-                          <div
-                            key={`urgent-copy-${copyIdx}`}
-                            aria-hidden={copyIdx === 1}
-                            className="flex shrink-0 items-center gap-2.5 pr-2.5"
-                          >
-                            {urgentMarqueeSegment.map((camp, itemIdx) => {
-                              const thumb =
-                                getSmartCampaignImage(camp) || getSmartFallbackImage(camp);
-                              return (
-                                <button
-                                  key={`almost-full-${copyIdx}-${itemIdx}-${camp.id}`}
-                                  type="button"
-                                  dir="rtl"
-                                  tabIndex={copyIdx === 1 ? -1 : 0}
-                                  onClick={() => openCampaignDetail(camp)}
-                                  className="shrink-0 group flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-xl bg-white dark:bg-slate-900/90 border border-amber-200/75 dark:border-slate-700/75 hover:border-orange-400 dark:hover:border-orange-500/70 shadow-2xs hover:shadow-sm transition-all cursor-pointer"
-                                >
-                                  {thumb ? (
-                                    <img
-                                      src={thumb}
-                                      alt={camp.product_name}
-                                      loading="lazy"
-                                      onError={(e) => {
-                                        e.currentTarget.style.display = 'none';
-                                      }}
-                                      className="w-7 h-7 rounded-lg object-cover shrink-0"
-                                    />
-                                  ) : (
-                                    <span className="w-7 h-7 rounded-lg bg-orange-100 dark:bg-orange-950/70 text-orange-600 flex items-center justify-center shrink-0">
-                                      <Package className="w-3.5 h-3.5" />
-                                    </span>
-                                  )}
-                                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-[185px] sm:max-w-[230px] truncate group-hover:text-orange-600 dark:group-hover:text-orange-300 transition-colors">
-                                    {camp.product_name}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 text-[11px] font-semibold tabular-nums whitespace-nowrap">
-                                    فقط {formatPrice(camp._rem)} سهم
-                                  </span>
-                                  <span className="hidden sm:inline text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                                    {formatPrice(camp.unit_price)} ت
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
+                {/* نوار زنده و بی‌نهایت «در آستانه تکمیل» با موتور ریاضی requestAnimationFrame */}
+                <UrgentBoxesTicker
+                  campaigns={almostFullCampaigns}
+                  onSelect={openCampaignDetail}
+                />
 
                 {/* نوار کپسولی هلالی تب‌های ویترین */}
                 <div className="inline-flex sm:flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full p-1 bg-white/90 dark:bg-[#10182B]/90 border border-slate-200/80 dark:border-slate-700/55 shadow-2xs max-w-full">
