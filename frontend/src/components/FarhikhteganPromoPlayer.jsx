@@ -28,14 +28,13 @@ import useAnimatedClose, {
 } from '../hooks/useAnimatedClose';
 import { createTeaserAudioEngine } from '../utils/teaserAudio';
 import { ZarinpalLogo } from './BrandLogos';
+import realDormFrameImg from '../assets/teaser/farhikhtegan-dorm-real.jpg';
+import magic3dFrameImg from '../assets/teaser/farhikhtegan-dorm-3d.jpg';
+import deliveryCampusBgImg from '../assets/teaser/farhikhtegan-delivery-bg.jpg';
 
 const TOTAL_DURATION_MS = 24000;
 const SCENE_DURATION_MS = 6000;
 const OPTIONAL_VIDEO_URL = '/videos/farhikhtegan-promo.mp4';
-const OPTIONAL_DORM_PHOTO_URL = '/images/farhikhtegan-dorm.jpg';
-const REAL_DORM_FRAME_URL = '/images/farhikhtegan-dorm-real.jpg';
-const MAGIC_3D_FRAME_URL = '/images/farhikhtegan-dorm-3d.jpg';
-const DELIVERY_CAMPUS_BG_URL = '/images/farhikhtegan-delivery-bg.jpg';
 
 const SCENES = [
   { id: 0, startMs: 0, badge: 'سکانس ۱', label: '۱. خوابگاه فرهیختگان' },
@@ -88,246 +87,278 @@ function getSceneCaption(sceneIdx, sceneProgress) {
       : 'هم‌خوابگاهی‌ها از اتاق‌های مختلف به باکس می‌پیوندند و هزینه خرید عمده بین همه تقسیم می‌شود.';
   }
   if (sceneIdx === 2) {
-    return sceneProgress >= 0.68
+    return sceneProgress >= 0.66
       ? 'تحویل حضوری جلوی درب خوابگاه با کد ۶ رقمی تایید و وجه امانی به‌صورت اتمیک با سرگروه تسویه شد.'
       : 'ارسال سریع سفارش گروهی به درب خوابگاه برادران فرهیختگان سمنان با پوشش پرداخت امانی زرین‌پال.';
   }
   return 'همین حالا به باکس‌های فعال خوابگاه برادران فرهیختگان بپیوندید یا باکس خرید خودتان را بسازید.';
 }
 
-/* کامیون/ون تحویل واقعی‌طور انیمیشنی با سایه‌روشن سه‌بعدی براق، چراغ‌های LED، رینگ چرخان و لوگوی DormMarket */
+/* کامیون/ون تحویل واقعی‌طور سه‌بعدی روشن، پرکنتراست و شفاف با جعبه‌های خرید گروهی و برند DormMarket */
 function GlossyDeliveryVan3D({ isMoving, isBraking, arrived }) {
   return (
     <svg
-      viewBox="0 0 320 155"
-      className="w-full h-auto overflow-visible drop-shadow-[0_14px_20px_rgba(2,6,23,0.62)]"
+      viewBox="0 0 340 162"
+      className="w-full h-auto overflow-visible drop-shadow-[0_14px_22px_rgba(2,6,23,0.78)]"
       role="img"
       aria-label="ون تحویل هوشمند DormMarket"
     >
       <defs>
-        {/* پرتو نور مخروطی چراغ جلوی LED روی آسفالت */}
-        <linearGradient id="dmVanBeam" x1="1" y1="0.45" x2="0" y2="0.55">
-          <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.82" />
-          <stop offset="38%" stopColor="#fde68a" stopOpacity="0.34" />
+        {/* پرتو نور قوی و واضح چراغ جلوی LED روی آسفالت */}
+        <linearGradient id="dmVanBeamStrong" x1="1" y1="0.45" x2="0" y2="0.55">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+          <stop offset="28%" stopColor="#fef08a" stopOpacity="0.62" />
+          <stop offset="68%" stopColor="#fde68a" stopOpacity="0.22" />
           <stop offset="100%" stopColor="#fde68a" stopOpacity="0" />
         </linearGradient>
 
-        {/* بدنه سفید مرواریدی براق با سایه‌روشن سه‌بعدی */}
-        <linearGradient id="dmVanWhiteBody" x1="0" y1="0" x2="0" y2="1">
+        {/* بدنه سفید مرواریدی روشن و پرکنتراست */}
+        <linearGradient id="dmVanPearlBody" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="32%" stopColor="#f8fafc" />
-          <stop offset="68%" stopColor="#e2e8f0" />
+          <stop offset="42%" stopColor="#f8fafc" />
+          <stop offset="78%" stopColor="#e2e8f0" />
           <stop offset="100%" stopColor="#cbd5e1" />
         </linearGradient>
 
-        {/* انعکاس درخشان بالای بدنه */}
-        <linearGradient id="dmVanGlossSheen" x1="0" y1="0" x2="1" y2="0.6">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#e0e7ff" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.08" />
+        {/* هایلایت براق بالای بدنه */}
+        <linearGradient id="dmVanTopSheen" x1="0" y1="0" x2="1" y2="0.4">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+          <stop offset="55%" stopColor="#ede9fe" stopOpacity="0.58" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.16" />
         </linearGradient>
 
-        {/* نوار بنفش-نیلی مدرن برند روی پایین بدنه */}
-        <linearGradient id="dmVanBrandStripe" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#7c3aed" />
-          <stop offset="55%" stopColor="#4f46e5" />
-          <stop offset="100%" stopColor="#06b6d4" />
+        {/* نوار برند بنفش-نیلی-فیروزه‌ای روشن و شاخص */}
+        <linearGradient id="dmVanVibrantStripe" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#8b5cf6" />
+          <stop offset="52%" stopColor="#6366f1" />
+          <stop offset="100%" stopColor="#22d3ee" />
         </linearGradient>
 
-        {/* شیشه جلوی تیره براق با انعکاس آسمان */}
-        <linearGradient id="dmVanWindshield" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.85" />
-          <stop offset="38%" stopColor="#1e293b" />
+        {/* شیشه کابین بازتاب‌دار روشن و شفاف */}
+        <linearGradient id="dmVanCabinGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.95" />
+          <stop offset="32%" stopColor="#38bdf8" stopOpacity="0.82" />
+          <stop offset="72%" stopColor="#1e293b" />
           <stop offset="100%" stopColor="#0f172a" />
         </linearGradient>
 
-        {/* سایه نرم زیر خودرو روی آسفالت */}
-        <radialGradient id="dmVanShadow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#020617" stopOpacity="0.72" />
-          <stop offset="70%" stopColor="#020617" stopOpacity="0.32" />
+        {/* محفظه نمایش جعبه‌های خرید گروهی داخل بار */}
+        <linearGradient id="dmCargoBayBg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1e1b4b" />
+          <stop offset="100%" stopColor="#312e81" />
+        </linearGradient>
+
+        {/* سایه عمیق و واضح زیر خودرو روی آسفالت */}
+        <radialGradient id="dmVanRoadShadow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#020617" stopOpacity="0.88" />
+          <stop offset="68%" stopColor="#020617" stopOpacity="0.45" />
           <stop offset="100%" stopColor="#020617" stopOpacity="0" />
         </radialGradient>
 
-        {/* هاله قرمز چراغ ترمز */}
-        <radialGradient id="dmBrakeGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#ff2e55" stopOpacity="0.95" />
-          <stop offset="45%" stopColor="#f43f5e" stopOpacity="0.45" />
+        {/* هاله درخشان قرمز چراغ ترمز */}
+        <radialGradient id="dmBrakeFlare" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ff2e55" stopOpacity="1" />
+          <stop offset="42%" stopColor="#f43f5e" stopOpacity="0.58" />
           <stop offset="100%" stopColor="#f43f5e" stopOpacity="0" />
         </radialGradient>
 
-        {/* رینگ آلومینیومی */}
-        <radialGradient id="dmAlloyRim" cx="42%" cy="38%" r="58%">
-          <stop offset="0%" stopColor="#f8fafc" />
-          <stop offset="65%" stopColor="#94a3b8" />
-          <stop offset="100%" stopColor="#475569" />
+        {/* رینگ آلومینیومی نقره‌ای براق */}
+        <radialGradient id="dmBrightAlloyRim" cx="40%" cy="35%" r="60%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="62%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#64748b" />
         </radialGradient>
       </defs>
 
-      {/* سایه تماس نرم زیر بدنه روی جاده */}
-      <ellipse cx="176" cy="134" rx="126" ry="12" fill="url(#dmVanShadow)" />
+      {/* سایه تماس عمیق و طبیعی روی آسفالت */}
+      <ellipse cx="188" cy="142" rx="134" ry="13" fill="url(#dmVanRoadShadow)" />
 
-      {/* پرتو نور مخروطی چراغ جلو روی آسفالت */}
-      <polygon points="56,93 -62,64 -62,130 56,112" fill="url(#dmVanBeam)" />
+      {/* پرتو نور مخروطی قوی چراغ جلو روی آسفالت */}
+      <polygon points="58,97 -72,62 -72,138 58,118" fill="url(#dmVanBeamStrong)" />
 
-      {/* خطوط سرعت ظریف پشت خودرو حین حرکت */}
+      {/* خطوط سرعت درخشان پشت ون حین حرکت */}
       {isMoving && !isBraking && (
-        <g opacity="0.8">
-          <line x1="296" y1="42" x2="346" y2="42" stroke="#22d3ee" strokeWidth="2.4" strokeLinecap="round" className="dm-speed-line" />
-          <line x1="300" y1="62" x2="362" y2="62" stroke="#a78bfa" strokeWidth="2.6" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.14s' }} />
-          <line x1="296" y1="84" x2="342" y2="84" stroke="#34d399" strokeWidth="2" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.28s' }} />
+        <g opacity="0.9">
+          <line x1="312" y1="42" x2="366" y2="42" stroke="#22d3ee" strokeWidth="2.8" strokeLinecap="round" className="dm-speed-line" />
+          <line x1="316" y1="64" x2="380" y2="64" stroke="#c4b5fd" strokeWidth="3" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.14s' }} />
+          <line x1="312" y1="88" x2="358" y2="88" stroke="#34d399" strokeWidth="2.4" strokeLinecap="round" className="dm-speed-line" style={{ animationDelay: '0.28s' }} />
         </g>
       )}
 
-      {/* بدنه اصلی با تعلیق ظریف حین حرکت و شیب نرم هنگام ترمز */}
+      {/* بدنه اصلی با تعلیق نرم روی جاده و شیب ترمز */}
       <g
         className={isMoving ? 'dm-van-suspension' : ''}
         style={{
-          transformOrigin: '170px 124px',
-          transform: isBraking ? 'rotate(-1.3deg)' : 'rotate(0deg)',
-          transition: 'transform 280ms ease-out',
+          transformOrigin: '180px 130px',
+          transform: isBraking ? 'rotate(-1.5deg)' : 'rotate(0deg)',
+          transition: 'transform 260ms ease-out',
         }}
       >
-        {/* سقف و بدنه یکپارچه ون تحویل مدرن */}
+        {/* چراغ سقفی کوچک برند */}
+        <rect x="122" y="14" width="38" height="9" rx="4.5" fill="url(#dmVanVibrantStripe)" stroke="#e9d5ff" strokeWidth="1" />
+        <rect x="131" y="17" width="20" height="3" rx="1.5" fill="#ffffff" opacity="0.92" />
+
+        {/* بدنه یکپارچه سفید مرواریدی براق با حاشیه تیز */}
         <path
-          d="M118 22 L274 22 Q292 22 294 38 L298 106 Q298 118 286 118 L66 118 Q52 118 52 104 L54 84 Q55 74 66 68 L94 34 Q102 22 118 22 Z"
-          fill="url(#dmVanWhiteBody)"
-          stroke="#94a3b8"
-          strokeOpacity="0.55"
-          strokeWidth="1.2"
+          d="M122 22 L292 22 Q310 22 312 39 L316 112 Q316 125 302 125 L68 125 Q54 125 54 110 L56 88 Q57 78 69 71 L98 35 Q106 22 122 22 Z"
+          fill="url(#dmVanPearlBody)"
+          stroke="#ffffff"
+          strokeWidth="1.8"
         />
 
-        {/* هایلایت براق سه‌بعدی سقف و شانه بدنه */}
+        {/* هایلایت براق بالای سقف و شانه */}
         <path
-          d="M116 25 L272 25 Q286 25 289 37 L290 48 L102 48 L106 32 Q110 25 116 25 Z"
-          fill="url(#dmVanGlossSheen)"
+          d="M120 25 L290 25 Q304 25 307 37 L308 49 L106 49 L110 32 Q114 25 120 25 Z"
+          fill="url(#dmVanTopSheen)"
         />
 
-        {/* خط کانتور سه‌بعدی بدنه باری */}
-        <line x1="126" y1="74" x2="294" y2="74" stroke="#cbd5e1" strokeWidth="1.5" />
-        <line x1="126" y1="75.5" x2="294" y2="75.5" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1" />
+        {/* خط کانتور بدنه و درز درب */}
+        <line x1="134" y1="78" x2="312" y2="78" stroke="#94a3b8" strokeOpacity="0.55" strokeWidth="1.4" />
+        <line x1="134" y1="79.5" x2="312" y2="79.5" stroke="#ffffff" strokeWidth="1.2" />
+        <path d="M144 26 L144 121" stroke="#94a3b8" strokeOpacity="0.6" strokeWidth="1.3" />
+        <rect x="127" y="84" width="11" height="3.6" rx="1.8" fill="#334155" />
 
-        {/* خط درز درب کشویی باری */}
-        <path d="M138 28 L138 114" stroke="#94a3b8" strokeOpacity="0.55" strokeWidth="1.2" />
-        <path d="M214 28 L214 114" stroke="#94a3b8" strokeOpacity="0.45" strokeWidth="1.1" />
-        {/* دستگیره درب */}
-        <rect x="122" y="79" width="10" height="3.2" rx="1.5" fill="#475569" />
-        <rect x="198" y="79" width="11" height="3.2" rx="1.5" fill="#475569" />
-
-        {/* نوار رنگی براق بنفش-فیروزه‌ای روی قسمت پایین بدنه */}
+        {/* نوار برند بنفش-نیلی-فیروزه‌ای در پایین بدنه */}
         <path
-          d="M64 96 L296 96 L297 109 Q296 116 287 116 L66 116 Q56 116 56 108 Z"
-          fill="url(#dmVanBrandStripe)"
+          d="M66 101 L314 101 L315 115 Q314 123 304 123 L68 123 Q58 123 58 114 Z"
+          fill="url(#dmVanVibrantStripe)"
         />
-        <line x1="64" y1="96" x2="296" y2="96" stroke="#c4b5fd" strokeOpacity="0.8" strokeWidth="1.2" />
+        <line x1="66" y1="101" x2="314" y2="101" stroke="#f5f3ff" strokeWidth="1.5" />
 
-        {/* سپر جلو و عقب مدرن تیره */}
-        <path d="M51 101 Q50 118 67 119 L82 119 L82 103 Q64 101 51 101 Z" fill="#1e293b" />
-        <path d="M284 103 L298 103 Q301 118 288 119 L280 119 Z" fill="#1e293b" />
-        {/* جلوپنجره تیره */}
-        <rect x="52" y="88" width="12" height="12" rx="2.5" fill="#0f172a" stroke="#475569" strokeWidth="0.8" />
+        {/* سپر جلو و عقب + جلوپنجره با خطوط تیز */}
+        <path d="M52 106 Q51 125 69 126 L86 126 L86 108 Q66 106 52 106 Z" fill="#0f172a" stroke="#475569" strokeWidth="0.9" />
+        <path d="M300 108 L316 108 Q319 124 305 126 L296 126 Z" fill="#0f172a" stroke="#475569" strokeWidth="0.9" />
+        <rect x="54" y="92" width="13" height="13" rx="2.8" fill="#0f172a" stroke="#64748b" strokeWidth="1" />
+        <line x1="56" y1="96" x2="65" y2="96" stroke="#94a3b8" strokeWidth="1" />
+        <line x1="56" y1="100" x2="65" y2="100" stroke="#94a3b8" strokeWidth="1" />
 
-        {/* شیشه جلو و شیشه جانبی کابین با انعکاس براق */}
+        {/* شیشه جلوی کابین با بازتاب آسمان و آینه بغل */}
         <path
-          d="M98 35 L130 35 L130 70 L70 70 Q72 64 78 57 Z"
-          fill="url(#dmVanWindshield)"
-          stroke="#334155"
-          strokeWidth="1.2"
+          d="M102 35 L136 35 L136 73 L73 73 Q75 66 82 58 Z"
+          fill="url(#dmVanCabinGlass)"
+          stroke="#1e293b"
+          strokeWidth="1.5"
         />
-        {/* انعکاس مورب روی شیشه */}
-        <polygon points="94,37 110,37 88,68 76,68" fill="#ffffff" opacity="0.22" />
-        {/* آینه بغل */}
-        <rect x="82" y="61" width="9" height="12" rx="3" fill="#1e293b" stroke="#64748b" strokeWidth="0.9" />
+        <polygon points="97,37 115,37 92,71 79,71" fill="#ffffff" opacity="0.34" />
+        <rect x="85" y="63" width="10" height="13" rx="3.2" fill="#0f172a" stroke="#94a3b8" strokeWidth="1" />
 
-        {/* چراغ جلوی LED درخشان */}
-        <path d="M54 83 Q62 80 71 84 L68 91 Q58 92 53 89 Z" fill="#fef9c3" stroke="#f59e0b" strokeWidth="0.8" />
-        <circle cx="58" cy="87" r="6" fill="#fef08a" opacity="0.55" />
+        {/* چراغ جلوی LED بسیار روشن */}
+        <path d="M56 86 Q64 83 75 87 L72 95 Q60 96 55 93 Z" fill="#ffffff" stroke="#f59e0b" strokeWidth="1.1" />
+        <circle cx="60" cy="90" r="8" fill="#fef08a" opacity="0.72" />
 
-        {/* چراغ خطر قرمز عقب (+ درخشش قوی‌تر هنگام ترمز و توقف) */}
+        {/* چراغ خطر قرمز عقب + هاله روشن هنگام ترمز و توقف */}
         <rect
-          x="291"
-          y="74"
-          width="6.5"
-          height="19"
-          rx="2.5"
+          x="309"
+          y="76"
+          width="7.5"
+          height="21"
+          rx="2.8"
           fill={isBraking || arrived ? '#ff2e55' : '#e11d48'}
         />
         {(isBraking || arrived) && (
-          <circle cx="295" cy="83" r="18" fill="url(#dmBrakeGlow)" />
+          <circle cx="313" cy="86" r="22" fill="url(#dmBrakeFlare)" />
         )}
 
-        {/* کارت لوگوی خوانا و شیک DormMarket روی بدنه باری */}
-        <g transform="translate(154, 42)">
+        {/* محفظه شیشه‌ای بار با جعبه‌های خرید گروهی چیده‌شده */}
+        <g transform="translate(152, 31)">
+          <rect x="0" y="0" width="54" height="30" rx="6" fill="url(#dmCargoBayBg)" stroke="#a78bfa" strokeWidth="1.2" />
+          {/* جعبه اول (نارنجی/طلایی) */}
+          <rect x="5" y="10" width="15" height="15" rx="2.5" fill="#f59e0b" stroke="#fef3c7" strokeWidth="0.9" />
+          <line x1="12.5" y1="10" x2="12.5" y2="25" stroke="#fef3c7" strokeWidth="1.1" />
+          {/* جعبه دوم (سبز زمردی) */}
+          <rect x="21" y="7" width="16" height="18" rx="2.5" fill="#10b981" stroke="#d1fae5" strokeWidth="0.9" />
+          <line x1="29" y1="7" x2="29" y2="25" stroke="#d1fae5" strokeWidth="1.1" />
+          {/* جعبه سوم (بنفش-آبی) */}
+          <rect x="38" y="12" width="12" height="13" rx="2.2" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="0.9" />
+          {/* انعکاس شیشه */}
+          <polygon points="4,2 18,2 10,28 2,28" fill="#ffffff" opacity="0.16" />
+        </g>
+
+        {/* تابلوی خوانا و پرکنتراست برند DormMarket روی بدنه باری */}
+        <g transform="translate(212, 31)">
           <rect
             x="0"
             y="0"
-            width="124"
-            height="42"
-            rx="9"
+            width="92"
+            height="34"
+            rx="7.5"
             fill="#ffffff"
-            fillOpacity="0.94"
-            stroke="#c4b5fd"
-            strokeWidth="1.2"
+            stroke="#7c3aed"
+            strokeWidth="1.4"
           />
-          {/* آیکون کیسه خرید بنفش */}
-          <rect x="92" y="9" width="24" height="24" rx="6.5" fill="url(#dmVanBrandStripe)" />
+          <rect x="68" y="6" width="19" height="22" rx="5" fill="url(#dmVanVibrantStripe)" />
           <path
-            d="M99 17 L109 17 L110 27 L98 27 Z M101.5 17 Q104 12.5 106.5 17"
+            d="M73.5 14 L81.5 14 L82.5 22 L72.5 22 Z M75.5 14 Q77.5 10.2 79.5 14"
             fill="none"
             stroke="#ffffff"
-            strokeWidth="1.6"
+            strokeWidth="1.4"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
           <text
-            x="46"
-            y="22"
+            x="35"
+            y="16.5"
             textAnchor="middle"
             fill="#1e1b4b"
-            fontSize="12.2"
+            fontSize="10.4"
             fontWeight="700"
             fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
           >
             DormMarket
           </text>
           <text
-            x="46"
-            y="34"
+            x="35"
+            y="28"
             textAnchor="middle"
             fill="#6d28d9"
-            fontSize="7.4"
+            fontSize="7"
             fontWeight="600"
             fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
           >
-            تحویل امانی دانشگاه سمنان
+            ارسال گروهی سمنان
           </text>
         </g>
 
-        {/* گلگیرهای قوسی تیره روی چرخ‌ها */}
-        <path d="M77 119 A24 24 0 0 1 125 119" fill="#0f172a" />
-        <path d="M225 119 A24 24 0 0 1 273 119" fill="#0f172a" />
+        {/* تگ زیرین خوانا روی بدنه سفید */}
+        <rect x="152" y="67" width="152" height="22" rx="6" fill="#eef2ff" stroke="#c7d2fe" strokeWidth="1" />
+        <text
+          x="228"
+          y="81.5"
+          textAnchor="middle"
+          fill="#312e81"
+          fontSize="9.2"
+          fontWeight="700"
+          fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
+        >
+          خوابگاه برادران فرهیختگان — تحویل امانی
+        </text>
+
+        {/* گلگیرهای تیره */}
+        <path d="M80 126 A25 25 0 0 1 130 126" fill="#020617" />
+        <path d="M238 126 A25 25 0 0 1 288 126" fill="#020617" />
       </g>
 
-      {/* چرخ جلو و چرخ عقب با لاستیک واقعی و رینگ ۶ پره چرخان */}
-      {[101, 249].map((cx) => (
-        <g key={cx} transform={`translate(${cx}, 121)`}>
+      {/* چرخ جلو و عقب با رینگ آلومینیومی نقره‌ای براق چرخان */}
+      {[105, 263].map((cx) => (
+        <g key={cx} transform={`translate(${cx}, 128)`}>
           <g className={isMoving ? 'dm-promo-wheel' : ''}>
-            <circle cx="0" cy="0" r="19" fill="#0f172a" stroke="#334155" strokeWidth="1.8" />
-            <circle cx="0" cy="0" r="15.5" fill="none" stroke="#1e293b" strokeWidth="2.5" />
-            <circle cx="0" cy="0" r="11.5" fill="url(#dmAlloyRim)" stroke="#475569" strokeWidth="1" />
+            <circle cx="0" cy="0" r="20.5" fill="#0f172a" stroke="#475569" strokeWidth="2" />
+            <circle cx="0" cy="0" r="16.5" fill="none" stroke="#1e293b" strokeWidth="2.4" />
+            <circle cx="0" cy="0" r="12.5" fill="url(#dmBrightAlloyRim)" stroke="#475569" strokeWidth="1" />
             {[0, 60, 120].map((deg) => (
               <line
                 key={deg}
-                x1="-9.5"
+                x1="-10.5"
                 y1="0"
-                x2="9.5"
+                x2="10.5"
                 y2="0"
                 stroke="#334155"
-                strokeWidth="1.8"
+                strokeWidth="2"
                 strokeLinecap="round"
                 transform={`rotate(${deg})`}
               />
             ))}
-            <circle cx="0" cy="0" r="3.2" fill="#4f46e5" stroke="#ffffff" strokeWidth="1" />
+            <circle cx="0" cy="0" r="3.8" fill="#6366f1" stroke="#ffffff" strokeWidth="1.2" />
           </g>
         </g>
       ))}
@@ -336,7 +367,7 @@ function GlossyDeliveryVan3D({ isMoving, isBraking, arrived }) {
 }
 
 /* سکانس ۱: تحول سینمایی نمای واقعی خوابگاه سمنان و ون سفید به انیمیشن سه‌بعدی پیکساری با موج انرژی بنفش-فیروزه‌ای */
-function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
+function SceneOneDormitory({ sceneProgress }) {
   const rawWaveT = Math.min(1, Math.max(0, (sceneProgress - 0.22) / 0.56));
   const easedWaveT =
     rawWaveT < 0.5
@@ -347,8 +378,6 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
   const showWaveBeam = rawWaveT > 0.01 && rawWaveT < 0.99;
   const morphedPastHalf = rawWaveT >= 0.52;
 
-  const realFrameSrc = hasRealPhoto ? OPTIONAL_DORM_PHOTO_URL : REAL_DORM_FRAME_URL;
-
   return (
     <motion.div
       key="promo-scene-1"
@@ -356,30 +385,28 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
-      className="relative w-full h-full overflow-hidden select-none bg-slate-950"
+      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden select-none bg-slate-950"
     >
-      {/* هر دو فریم هم‌زاویه داخل یک ظرف مشترک Ken Burns */}
-      <div className="relative w-full h-full dm-ken-burns">
+      {/* هر دو فریم هم‌زاویه باندل‌شده توسط Vite داخل ظرف مشترک Ken Burns */}
+      <div className="absolute inset-0 dm-ken-burns">
         <img
-          src={realFrameSrc}
+          src={realDormFrameImg}
           alt="نمای واقعی غروب طلایی خوابگاه برادران فرهیختگان دانشگاه سمنان"
           className="absolute inset-0 w-full h-full object-cover"
         />
 
-        {!hasRealPhoto && (
-          <img
-            src={MAGIC_3D_FRAME_URL}
-            alt="تحول سه‌بعدی پیکساری خوابگاه فرهیختگان سمنان با باکس‌های شناور"
-            className="absolute inset-0 w-full h-full object-cover"
-            style={{
-              clipPath: `inset(0 0 0 ${clipLeftPct}%)`,
-              filter: 'saturate(1.16) contrast(1.06) brightness(1.03)',
-            }}
-          />
-        )}
+        <img
+          src={magic3dFrameImg}
+          alt="تحول سه‌بعدی پیکساری خوابگاه فرهیختگان سمنان با باکس‌های شناور"
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{
+            clipPath: `inset(0 0 0 ${clipLeftPct}%)`,
+            filter: 'saturate(1.16) contrast(1.06) brightness(1.03)',
+          }}
+        />
 
         {/* موج انرژی درخشان بنفش و فیروزه‌ای هنگام عبور از راست به چپ */}
-        {!hasRealPhoto && showWaveBeam && (
+        {showWaveBeam && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 z-20"
@@ -406,13 +433,13 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
         )}
       </div>
 
-      {/* تابلوی شیشه‌ای خوانا در بخش بالایی صحنه با فاصله ایمن از لبه‌های موبایل */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-center justify-between gap-1.5">
+      {/* بج‌های بالایی با فاصله ایمن در موبایل */}
+      <div className="pointer-events-none absolute inset-x-2.5 sm:inset-x-3.5 top-2.5 sm:top-3.5 z-20 flex flex-wrap items-center justify-between gap-1.5">
         <motion.span
           initial={{ opacity: 0, y: -8, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45 }}
-          className="px-3 py-1 rounded-xl text-white text-[10.5px] sm:text-xs font-semibold shadow-lg border border-white/30 backdrop-blur-md inline-flex items-center gap-1.5"
+          className="px-2.5 sm:px-3 py-1 rounded-xl text-white text-[10.5px] sm:text-xs font-semibold shadow-lg border border-white/30 backdrop-blur-md inline-flex items-center gap-1.5"
           style={{ backgroundImage: 'var(--brand-gradient)' }}
         >
           <Building2 className="w-3.5 h-3.5 shrink-0 text-amber-200" />
@@ -423,7 +450,7 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
           className={`px-2.5 py-1 rounded-full backdrop-blur-md border text-[10px] sm:text-[11px] font-semibold transition-colors duration-300 ${
             morphedPastHalf
               ? 'bg-cyan-500/30 border-cyan-300/50 text-cyan-100'
-              : 'bg-slate-950/55 border-white/25 text-amber-200'
+              : 'bg-slate-950/60 border-white/25 text-amber-200'
           }`}
         >
           {morphedPastHalf ? 'انیمیشن سه‌بعدی DormMarket' : 'غروب طلایی سمنان'}
@@ -455,7 +482,7 @@ function SceneOneDormitory({ sceneProgress, hasRealPhoto }) {
   );
 }
 
-/* سکانس ۲: همراهی هم‌اتاقی‌ها + شمارشگر زنده ۳۲٪ صرفه‌جویی عمده */
+/* سکانس ۲: همراهی هم‌اتاقی‌ها + شمارشگر زنده ۳۲٪ صرفه‌جویی عمده (فشرده و بدون ۱ پیکسل بریدگی در موبایل) */
 function SceneTwoGroupSavings({ sceneProgress }) {
   const fillPercent = Math.min(100, Math.round(20 + sceneProgress * 88));
   const joinedCount = Math.min(4, Math.floor(sceneProgress * 5.2) + 1);
@@ -471,13 +498,14 @@ function SceneTwoGroupSavings({ sceneProgress }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
-      className="relative w-full h-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#3b0764] p-3 sm:p-5 flex flex-col justify-between gap-2 select-none"
+      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#3b0764] p-2.5 sm:p-5 flex flex-col justify-center gap-2.5 sm:gap-4 select-none"
     >
       <div className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-full bg-violet-500/25 blur-3xl animate-float-slow" />
       <div className="pointer-events-none absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-emerald-400/20 blur-3xl animate-float-delayed" />
 
+      {/* ردیف بالای فشرده بدون سرریز در موبایل */}
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/14 border border-white/25 text-[10.5px] sm:text-xs font-semibold text-indigo-100 backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/14 border border-white/25 text-[11px] sm:text-xs font-semibold text-indigo-100 backdrop-blur-md">
           <Users className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
           مشارکت هم‌اتاقی‌ها
         </span>
@@ -485,10 +513,10 @@ function SceneTwoGroupSavings({ sceneProgress }) {
         <AnimatePresence>
           {showSavingBadge && (
             <motion.span
-              initial={{ opacity: 0, scale: 0.72, y: -6 }}
+              initial={{ opacity: 0, scale: 0.72, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ type: 'spring', stiffness: 380, damping: 18 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[11px] sm:text-xs font-bold shadow-lg shadow-emerald-500/40 border border-emerald-200/40 tabular-nums"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[11px] sm:text-xs font-bold shadow-lg shadow-emerald-500/40 border border-emerald-200/40 tabular-nums"
             >
               <TrendingDown className="w-3.5 h-3.5 shrink-0" />
               تا {animatedSavingPct.toLocaleString('fa-IR')}٪ صرفه‌جویی عمده
@@ -497,47 +525,55 @@ function SceneTwoGroupSavings({ sceneProgress }) {
         </AnimatePresence>
       </div>
 
-      {/* کارت‌های اتاق‌ها — چیدمان فشرده ۲×۲ در موبایل و ۴تایی در دسکتاپ بدون سرریز */}
-      <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 my-auto">
+      {/* کارت‌های اتاق‌ها: چیدمان افقی کم‌ارتفاع در موبایل (۲×۲ کامل داخل کادر) و ۴ ستونه در دسکتاپ */}
+      <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {ROOMMATE_JOINERS.map((rm, idx) => {
           const joined = idx < joinedCount;
           const Icon = rm.icon;
           return (
             <motion.div
               key={rm.room}
-              initial={{ opacity: 0.25, y: 12, scale: 0.92 }}
+              initial={{ opacity: 0.25, y: 10, scale: 0.94 }}
               animate={
                 joined
                   ? { opacity: 1, y: 0, scale: 1 }
-                  : { opacity: 0.32, y: 8, scale: 0.94 }
+                  : { opacity: 0.34, y: 6, scale: 0.95 }
               }
               transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-              className={`rounded-xl sm:rounded-2xl p-2 sm:p-3 border backdrop-blur-md transition-colors ${
+              className={`rounded-xl sm:rounded-2xl p-2 sm:p-3 border backdrop-blur-md transition-colors flex items-center sm:flex-col sm:items-stretch gap-2 sm:gap-2.5 ${
                 joined
                   ? 'bg-white/16 border-white/35 shadow-lg shadow-indigo-950/30'
                   : 'bg-white/5 border-white/10'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 mb-1">
+              <div className="flex items-center justify-between shrink-0 sm:w-full">
                 <span
-                  className={`w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-gradient-to-br ${rm.color} text-white flex items-center justify-center shadow-sm shrink-0`}
+                  className={`w-7 h-7 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br ${rm.color} text-white flex items-center justify-center shadow-sm shrink-0`}
                 >
-                  <Icon className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <Icon className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                 </span>
-                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/15 text-white tabular-nums">
+                <span className="hidden sm:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white/15 text-white tabular-nums">
                   {rm.shares}
                 </span>
               </div>
-              <p className="text-[11px] sm:text-xs font-bold text-white truncate">{rm.room}</p>
-              <p className="text-[10px] text-white/85 truncate">{rm.name}</p>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <p className="text-[11px] sm:text-sm font-bold text-white truncate">{rm.room}</p>
+                  <span className="sm:hidden text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-white/15 text-white tabular-nums shrink-0">
+                    {rm.shares}
+                  </span>
+                </div>
+                <p className="text-[10px] sm:text-xs text-white/85 truncate">{rm.name}</p>
+              </div>
             </motion.div>
           );
         })}
       </div>
 
-      {/* نوار پیشرفت ظرفیت باکس */}
+      {/* نوار پیشرفت ظرفیت باکس — کاملاً داخل کادر موبایل بدون بریدگی */}
       <div className="relative z-10 rounded-xl sm:rounded-2xl bg-white/12 border border-white/25 backdrop-blur-md p-2.5 sm:p-3.5 space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-white">
+        <div className="flex items-center justify-between gap-2 text-[11px] sm:text-sm text-white">
           <span className="font-semibold flex items-center gap-1.5 truncate">
             <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
             باکس عمده خوابگاه فرهیختگان
@@ -557,18 +593,18 @@ function SceneTwoGroupSavings({ sceneProgress }) {
   );
 }
 
-/* سکانس ۳: کامیون/ون تحویل واقعی‌طور سه‌بعدی روی پس‌زمینه سینمایی جاده و سردر خوابگاه فرهیختگان */
+/* سکانس ۳: کامیون/ون تحویل براق سه‌بعدی بزرگ و واضح روی پس‌زمینه باندل‌شده جاده و سردر خوابگاه فرهیختگان */
 function SceneThreeEscrowDelivery({ sceneProgress }) {
-  // حرکت نرم با پرسپکتیو واقعی جاده از سمت راست (دورتر) تا جلوی سردر نورانی خوابگاه (نزدیک‌تر)
-  const travelT = Math.min(1, sceneProgress / 0.68);
-  const easedT = 1 - Math.pow(1 - travelT, 2.5);
+  // حرکت نرم و واضح از سمت راست جاده تا مرکز-چپ جلوی سردر نورانی خوابگاه
+  const travelT = Math.min(1, sceneProgress / 0.66);
+  const easedT = 1 - Math.pow(1 - travelT, 2.4);
 
-  const vanLeftPct = 78 - easedT * 52; // از ۷۸٪ (راست) به ۲۶٪ (جلوی سردر خوابگاه)
-  const vanBottomPct = 22 - easedT * 13; // همراه با خط آسفالت از ۲۲٪ به ۹٪
-  const vanScale = 0.72 + easedT * 0.34; // بزرگ شدن طبیعی حین نزدیک شدن در پرسپکتیو جاده
+  const vanLeftPct = 82 - easedT * 63; // از ۸۲٪ (ورود روان از راست) تا ۱۹٪ (مرکز-چپ جلوی سردر)
+  const vanBottomPct = 16 - easedT * 8; // هم‌تراز با آسفالت از ۱۶٪ تا ۸٪
+  const vanScale = 0.86 + easedT * 0.18; // همیشه بزرگ، خوانا و پرجزئیات در موبایل و دسکتاپ
   const isMoving = travelT < 0.985;
-  const isBraking = travelT >= 0.76 && travelT < 0.99;
-  const arrived = sceneProgress >= 0.68;
+  const isBraking = travelT >= 0.74 && travelT < 0.99;
+  const arrived = sceneProgress >= 0.66;
 
   return (
     <motion.div
@@ -577,67 +613,69 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
-      className="relative w-full h-full overflow-hidden bg-slate-950 select-none"
+      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden bg-slate-950 select-none"
     >
-      {/* پس‌زمینه سینمایی واقعی‌انیمیشنی جاده آسفالت و سردر نورانی خوابگاه در غروب */}
+      {/* پس‌زمینه سینمایی باندل‌شده با Vite (تضمین ۱۰۰٪ لود بدون 404 در Django) */}
       <img
-        src={DELIVERY_CAMPUS_BG_URL}
+        src={deliveryCampusBgImg}
         alt="جاده و سردر نورانی خوابگاه برادران فرهیختگان دانشگاه سمنان"
         className="absolute inset-0 w-full h-full object-cover object-bottom"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/55 via-transparent to-slate-950/35" />
+      {/* سایه بسیار ملایم فقط در لبه بالایی برای خوانایی بج‌ها؛ جاده و کامیون کاملاً روشن بمانند */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/65 to-transparent" />
 
-      {/* نوار بالای شفاف بدون تداخل: بج زرین‌پال + بج کد تحویل ۶ رقمی */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex flex-wrap items-center justify-between gap-1.5">
+      {/* نوار بج‌های بالایی کاملاً جدا از کامیون */}
+      <div className="pointer-events-none absolute inset-x-2.5 sm:inset-x-3.5 top-2.5 sm:top-3.5 z-30 flex flex-wrap items-center justify-between gap-1.5">
         <motion.span
           initial={{ opacity: 0, scale: 0.92, y: -6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-slate-950/70 backdrop-blur-md border border-emerald-300/45 text-white text-[10.5px] sm:text-xs font-semibold shadow-lg"
+          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-slate-950/75 backdrop-blur-md border border-emerald-300/45 text-white text-[10.5px] sm:text-xs font-semibold shadow-lg"
         >
           <ZarinpalLogo className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-md shrink-0" />
           <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-300 shrink-0" />
           <span>پرداخت امانی زرین‌پال</span>
         </motion.span>
 
-        <AnimatePresence>
-          {arrived && (
-            <motion.span
-              initial={{ opacity: 0, scale: 0.72, y: -6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 18 }}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[11px] sm:text-xs font-bold shadow-lg shadow-emerald-500/45 border border-emerald-200/45"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span>کد تحویل ۶ رقمی ✓</span>
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* برچسب ظریف روی سردر خوابگاه در سمت چپ */}
-      <div className="pointer-events-none absolute left-3 sm:left-5 top-[34%] sm:top-[36%] z-10">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-950/80 backdrop-blur-md border border-amber-300/45 text-amber-100 text-[9.5px] sm:text-[11px] font-semibold shadow-md">
-          <Building2 className="w-3 h-3 text-amber-300 shrink-0" />
-          سردر خوابگاه فرهیختگان
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-950/80 backdrop-blur-md border border-amber-300/45 text-amber-100 text-[10px] sm:text-xs font-semibold shadow-md">
+          <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span>سردر خوابگاه فرهیختگان</span>
         </span>
       </div>
+
+      {/* بج سبز درخشان کد تحویل ۶ رقمی کنار/بالای کامیون پس از توقف جلوی سردر */}
+      <AnimatePresence>
+        {arrived && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.72, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.85 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 18 }}
+            className="pointer-events-none absolute left-3 sm:left-6 top-[54px] sm:top-[62px] z-30"
+          >
+            <span className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 text-white text-[11px] sm:text-xs font-bold shadow-[0_0_24px_rgba(16,185,129,0.7)] border border-emerald-100/60">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>کد تحویل ۶ رقمی ✓</span>
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* موج نورانی تحویل هنگام توقف خودرو جلوی درب خوابگاه */}
       {arrived && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute z-10"
-          style={{ left: '22%', bottom: '18%' }}
+          style={{ left: '16%', bottom: '18%' }}
         >
-          <span className="dm-delivery-pulse block w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-emerald-300/80 bg-cyan-400/15 shadow-[0_0_24px_rgba(52,211,153,0.65)]" />
+          <span className="dm-delivery-pulse block w-16 h-16 sm:w-24 sm:h-24 rounded-full border-2 border-emerald-300/90 bg-cyan-400/20 shadow-[0_0_28px_rgba(52,211,153,0.75)]" />
         </div>
       )}
 
-      {/* کامیون/ون تحویل واقعی‌طور سه‌بعدی متحرک روی جاده */}
+      {/* کامیون/ون تحویل براق سه‌بعدی بزرگ و کاملاً واضح روی جاده */}
       <div
         dir="ltr"
-        className="pointer-events-none absolute z-20 w-[150px] sm:w-[220px] md:w-[250px] will-change-transform"
+        className="pointer-events-none absolute z-20 w-[195px] sm:w-[275px] md:w-[310px] will-change-transform"
         style={{
           left: `${vanLeftPct}%`,
           bottom: `${vanBottomPct}%`,
@@ -651,7 +689,7 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
   );
 }
 
-/* سکانس ۴: پایان‌بندی هیجانی برند + دکمه فراخوان سریع */
+/* سکانس ۴: پایان‌بندی برند DormMarket با چیدمان فشرده و کاملاً وسط‌چین بدون بریدگی در موبایل */
 function SceneFourBrandFinale({ onExploreBoxes }) {
   return (
     <motion.div
@@ -660,7 +698,7 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4 }}
-      className="relative w-full h-full overflow-hidden flex flex-col items-center justify-center text-center p-4 sm:p-8 select-none"
+      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden flex flex-col items-center justify-center text-center px-4 py-3 sm:py-6 select-none"
       style={{
         backgroundImage:
           'radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--brand-primary-hex) 65%, #312e81), #090d20 78%)',
@@ -668,10 +706,10 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute w-56 h-56 sm:w-72 sm:h-72 rounded-full border border-white/15 animate-ping"
+        className="pointer-events-none absolute w-52 h-52 sm:w-72 sm:h-72 rounded-full border border-white/15 animate-ping"
         style={{ animationDuration: '3.2s' }}
       />
-      <div className="pointer-events-none absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-white/10 blur-3xl animate-float-slow" />
+      <div className="pointer-events-none absolute w-60 h-60 sm:w-80 sm:h-80 rounded-full bg-white/10 blur-3xl animate-float-slow" />
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         {LIGHT_PARTICLES.map((p, idx) => (
@@ -691,13 +729,13 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
       </div>
 
       <motion.div
-        initial={{ scale: 0.84, opacity: 0, filter: 'blur(6px)' }}
+        initial={{ scale: 0.86, opacity: 0, filter: 'blur(6px)' }}
         animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 flex flex-col items-center gap-2.5 sm:gap-3 max-w-md px-2"
+        className="relative z-10 flex flex-col items-center justify-center gap-2 sm:gap-4 max-w-md px-2"
       >
         <div
-          className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-white shadow-2xl border border-white/30"
+          className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-white shadow-2xl border border-white/30 shrink-0"
           style={{ backgroundImage: 'var(--brand-gradient)' }}
         >
           <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8" />
@@ -715,7 +753,7 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
         <button
           type="button"
           onClick={onExploreBoxes}
-          className="btn-shimmer-hover mt-0.5 inline-flex items-center justify-center gap-2 h-9.5 sm:h-11 px-5 sm:px-6 rounded-2xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-xl shadow-slate-950/35 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer"
+          className="btn-shimmer-hover inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-6 sm:py-2.5 rounded-2xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-xl shadow-slate-950/35 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer shrink-0"
         >
           <span>مشاهده باکس‌های فعال</span>
           <ArrowLeft className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
@@ -744,7 +782,7 @@ function LiveAudioEqualizer({ active }) {
 }
 
 /* مودال سینمایی پخش‌کننده تیزر با چیدمان Mobile-First ضدبریدگی و زیرنویس مجزا */
-function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine }) {
+function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
@@ -885,7 +923,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
       audioEngine?.playPopChime();
     }
 
-    if (activeSceneIdx === 2 && sceneProgress >= 0.68 && !sfxFlagsRef.current.deliveryPop) {
+    if (activeSceneIdx === 2 && sceneProgress >= 0.66 && !sfxFlagsRef.current.deliveryPop) {
       sfxFlagsRef.current.deliveryPop = true;
       audioEngine?.playPopChime();
     }
@@ -930,7 +968,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
       waveWhoosh: targetMs >= 1320,
       waveChime: targetMs >= 3240,
       savingPop: targetMs >= 8100,
-      deliveryPop: targetMs >= 16080,
+      deliveryPop: targetMs >= 15960,
       finaleFanfare: targetMs >= 18000,
     };
     setElapsedMs(targetMs);
@@ -989,7 +1027,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
         className="w-[95vw] max-w-3xl max-h-[92dvh] flex flex-col rounded-3xl bg-slate-900 border border-white/15 shadow-2xl overflow-hidden my-auto"
       >
         {/* هدر سینمایی پلیر با تیتر کامل و خوانا روی موبایل */}
-        <div className="shrink-0 px-3.5 sm:px-5 py-3 bg-slate-950/92 border-b border-white/10 flex items-center justify-between gap-2">
+        <div className="shrink-0 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-slate-950/92 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
@@ -1033,8 +1071,8 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
 
         {/* بدنه قابل اسکرول ایمن برای نمایشگرهای کوتاه موبایل */}
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-          {/* صحنه نمایش با ارتفاع کافی و ریسپانسیو در موبایل و دسکتاپ */}
-          <div className="relative shrink-0 w-full h-[250px] sm:h-[340px] md:h-[380px] bg-slate-950 overflow-hidden">
+          {/* صحنه نمایش با حداقل ارتفاع مطمئن و وسط‌چین کامل در موبایل و دسکتاپ */}
+          <div className="relative shrink-0 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] flex flex-col justify-center bg-slate-950 overflow-hidden">
             {useRealVideo && hasRealVideo ? (
               <video
                 src={OPTIONAL_VIDEO_URL}
@@ -1042,16 +1080,12 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
                 autoPlay
                 playsInline
                 onError={() => setUseRealVideo(false)}
-                className="w-full h-full object-cover"
+                className="w-full h-full min-h-[290px] sm:min-h-[360px] object-cover"
               />
             ) : (
               <AnimatePresence mode="wait">
                 {activeSceneIdx === 0 && (
-                  <SceneOneDormitory
-                    key="s1"
-                    sceneProgress={sceneProgress}
-                    hasRealPhoto={hasRealPhoto}
-                  />
+                  <SceneOneDormitory key="s1" sceneProgress={sceneProgress} />
                 )}
                 {activeSceneIdx === 1 && (
                   <SceneTwoGroupSavings key="s2" sceneProgress={sceneProgress} />
@@ -1083,7 +1117,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
 
           {/* کنترل‌های واقعی پلیر + گرید ۲×۲ کامل هر ۴ سکانس در موبایل */}
           {!useRealVideo && (
-            <div className="shrink-0 px-3.5 sm:px-5 py-3 bg-slate-950/95 border-t border-white/10 space-y-3">
+            <div className="shrink-0 px-3.5 sm:px-5 py-3 bg-slate-950/95 border-t border-white/10 space-y-2.5">
               {/* نوار پیشرفت تعاملی */}
               <div
                 dir="ltr"
@@ -1204,25 +1238,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, hasRealPhoto, audioEngine })
 /* کارت پیش‌نمایش جمع‌وجور و شیک در ویترین اصلی */
 export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
   const [modalOpen, setModalOpen] = useState(false);
-  const [hasRealPhoto, setHasRealPhoto] = useState(false);
   const [activeAudioEngine, setActiveAudioEngine] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const probeImg = new Image();
-    probeImg.onload = () => {
-      if (!cancelled && probeImg.naturalWidth > 0) {
-        setHasRealPhoto(true);
-      }
-    };
-    probeImg.onerror = () => {
-      if (!cancelled) setHasRealPhoto(false);
-    };
-    probeImg.src = OPTIONAL_DORM_PHOTO_URL;
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const handleOpenPromo = () => {
     const engine = createTeaserAudioEngine();
@@ -1255,7 +1271,7 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
         <div className="relative w-full sm:w-52 h-34 sm:h-28 rounded-xl overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700/60 bg-slate-900">
           <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
             <img
-              src={hasRealPhoto ? OPTIONAL_DORM_PHOTO_URL : MAGIC_3D_FRAME_URL}
+              src={magic3dFrameImg}
               alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
               className="w-full h-full object-cover"
             />
@@ -1321,7 +1337,6 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             key="farhikhtegan-promo-modal"
             onClose={handleClosePromo}
             onExploreBoxes={onExploreBoxes}
-            hasRealPhoto={hasRealPhoto}
             audioEngine={activeAudioEngine}
           />
         )}
