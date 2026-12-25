@@ -782,9 +782,48 @@ const ENGLISH_ERROR_MAP = [
   [/not found/i, 'مورد درخواستی یافت نشد.'],
 ];
 
+const HTML_RESPONSE_RE = /<!doctype\s+html|<html[\s>]|<head[\s>]|<body[\s>]|<title[\s>]|<style[\s>]|<script[\s>]/i;
+const ANY_HTML_TAG_RE = /<\/?[a-z][^>]*>/gi;
+
+export const isHtmlResponseString = (value) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return HTML_RESPONSE_RE.test(trimmed) || (trimmed.startsWith('<') && trimmed.endsWith('>') && ANY_HTML_TAG_RE.test(trimmed));
+};
+
+export const sanitizeToastMessage = (rawMsg, maxLength = 180) => {
+  if (rawMsg === null || rawMsg === undefined) return '';
+  const cleaned = String(rawMsg)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(ANY_HTML_TAG_RE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  if (cleaned.length <= maxLength) return cleaned;
+  return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
+};
+
+export const getSafeHttpStatusMessage = (status, fallbackMessage = 'خطایی در ارتباط با سرور رخ داد.') => {
+  if (status === 403) {
+    return 'درخواست به دلیل وجود کاراکترهای غیرمجاز یا محدودیت امنیتی سرور رد شد. لطفاً متن را بدون کد یا علائم خاص وارد کنید.';
+  }
+  if (status === 500 || status === 502 || status === 503 || status === 504) {
+    return 'خطای موقت سرور رخ داد. لطفاً لحظاتی دیگر دوباره تلاش کنید.';
+  }
+  if (status === 429) {
+    return 'تعداد درخواست‌های شما بیش از حد مجاز است؛ لطفاً چند لحظه صبر کنید.';
+  }
+  return fallbackMessage;
+};
+
 export const translateServerMessage = (rawMsg) => {
   if (!rawMsg) return '';
-  const text = String(rawMsg).trim();
+  const rawText = String(rawMsg).trim();
+  if (isHtmlResponseString(rawText)) return '';
+  const text = sanitizeToastMessage(rawText);
+  if (!text) return '';
   for (const [pattern, faText] of ENGLISH_ERROR_MAP) {
     if (pattern.test(text)) {
       return faText;
@@ -795,42 +834,70 @@ export const translateServerMessage = (rawMsg) => {
 
 /**
  * استخراج خطاهای فیلدی و پیام کلی فارسی از پاسخ خطای Axios / DRF
+ * با جلوگیری قطعی از نمایش کد خام HTML (مانند صفحات 403/502 فایروال و وب‌سرور)
  */
 export const extractDrfErrors = (err, fallbackMessage = 'خطایی در ارتباط با سرور رخ داد.') => {
+  const status = err?.response?.status;
   const data = err?.response?.data;
   const fieldErrors = {};
 
   if (!data) {
-    return { fieldErrors, message: fallbackMessage };
+    return {
+      fieldErrors,
+      message: getSafeHttpStatusMessage(status, fallbackMessage),
+    };
   }
 
   if (typeof data === 'string') {
-    return { fieldErrors, message: translateServerMessage(data) || fallbackMessage };
+    if (isHtmlResponseString(data) || status === 403 || status === 500 || status === 502 || status === 503 || status === 504) {
+      return {
+        fieldErrors,
+        message: getSafeHttpStatusMessage(status, fallbackMessage),
+      };
+    }
+    return {
+      fieldErrors,
+      message: translateServerMessage(data) || fallbackMessage,
+    };
   }
 
   if (typeof data.detail === 'string') {
-    return { fieldErrors, message: translateServerMessage(data.detail) || fallbackMessage };
+    if (isHtmlResponseString(data.detail)) {
+      return {
+        fieldErrors,
+        message: getSafeHttpStatusMessage(status, fallbackMessage),
+      };
+    }
+    return {
+      fieldErrors,
+      message: translateServerMessage(data.detail) || getSafeHttpStatusMessage(status, fallbackMessage),
+    };
   }
 
   const collectedMessages = [];
 
-  for (const [key, val] of Object.entries(data)) {
-    const items = Array.isArray(val) ? val : [val];
-    const translated = items
-      .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
-      .map((item) => translateServerMessage(item));
+  if (typeof data === 'object' && data !== null) {
+    for (const [key, val] of Object.entries(data)) {
+      const items = Array.isArray(val) ? val : [val];
+      const translated = items
+        .filter((item) => item !== null && item !== undefined && String(item).trim() !== '')
+        .map((item) => translateServerMessage(item))
+        .filter(Boolean);
 
-    if (translated.length > 0) {
-      const joined = translated.join(' ');
-      if (key !== 'non_field_errors' && key !== 'detail') {
-        fieldErrors[key] = joined;
+      if (translated.length > 0) {
+        const joined = sanitizeToastMessage(translated.join(' '));
+        if (joined) {
+          if (key !== 'non_field_errors' && key !== 'detail') {
+            fieldErrors[key] = joined;
+          }
+          collectedMessages.push(joined);
+        }
       }
-      collectedMessages.push(joined);
     }
   }
 
   return {
     fieldErrors,
-    message: collectedMessages[0] || fallbackMessage,
+    message: collectedMessages[0] || getSafeHttpStatusMessage(status, fallbackMessage),
   };
 };

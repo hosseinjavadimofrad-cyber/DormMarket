@@ -296,6 +296,11 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
     'COMPONENT_SPLIT_REQUEST': True,
     'SCHEMA_PATH_PREFIX': r'/api/',
+    'SERVE_PERMISSIONS': (
+        ['rest_framework.permissions.AllowAny']
+        if DEBUG
+        else ['rest_framework.permissions.IsAdminUser']
+    ),
     'ENUM_NAME_OVERRIDES': {
         'CampaignStatusEnum': 'campaigns.models.Campaign.STATUS_CHOICES',
     },

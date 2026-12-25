@@ -26,7 +26,7 @@ const SPONSOR_PLANS = [
     title: 'بنر هفتگی ویترین',
     price: '۴۵۰,۰۰۰ تومان',
     period: '۷ روز نمایش فعال',
-    desc: 'نمایش مستقیم در جایگاه تبلیغاتی ویترین اصلی برای دانشجویان خوابگاه فرهیختگان',
+    desc: 'نمایش مستقیم در جایگاه تبلیغاتی ویترین اصلی برای دانشجویان خوابگاه‌های دانشجویی',
   },
   {
     id: 'cafe_monthly',
@@ -34,7 +34,7 @@ const SPONSOR_PLANS = [
     price: '۱,۲۰۰,۰۰۰ تومان',
     period: '۱ ماه • پرطرفدار',
     featured: true,
-    desc: 'بنر اختصاصی ویترین همراه با کد تخفیف ویژه دانشجویان دانشگاه سمنان',
+    desc: 'بنر اختصاصی ویترین همراه با کد تخفیف ویژه دانشجویان خوابگاهی',
   },
   {
     id: 'semester_partner',
@@ -156,7 +156,7 @@ function SponsorOrderModal({ onClose }) {
                 سفارش تبلیغ و همکاری دانشجویی
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                نمایش هدفمند برای دانشجویان دانشگاه سمنان و خوابگاه فرهیختگان
+                نمایش هدفمند برای دانشجویان خوابگاه‌های دانشجویی
               </p>
             </div>
           </div>
@@ -234,7 +234,7 @@ function SponsorOrderModal({ onClose }) {
                     setBusinessName(e.target.value);
                     if (errors.businessName) setErrors((p) => ({ ...p, businessName: '' }));
                   }}
-                  placeholder="مثلاً: کافه کتاب سمنان"
+                  placeholder="مثلاً: کافه کتاب دانشگاه"
                   className={`w-full h-11 pr-10 pl-3.5 rounded-xl border text-sm font-medium outline-none transition-all ${
                     errors.businessName
                       ? 'border-rose-400 bg-rose-50/70 dark:bg-rose-950/25'
@@ -285,7 +285,7 @@ function SponsorOrderModal({ onClose }) {
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="مثلاً: ۱۵٪ تخفیف ویژه دانشجویان خوابگاه فرهیختگان..."
+              placeholder="مثلاً: ۱۵٪ تخفیف ویژه دانشجویان خوابگاهی..."
               className="w-full h-11 px-3.5 rounded-xl border bg-slate-50/80 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-sm font-medium outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 transition-all"
             />
           </div>
@@ -331,7 +331,7 @@ export default function AdSponsorBanner() {
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 <BadgePercent className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                تعرفه حمایتی ویژه اطراف دانشگاه سمنان
+                تعرفه حمایتی ویژه کسب‌وکارهای اطراف خوابگاه‌ها
               </span>
             </div>
 
@@ -340,7 +340,7 @@ export default function AdSponsorBanner() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-              معرفی کافه‌ها، رستوران‌ها، سوپرمارکت‌ها و خدمات اطراف دانشگاه سمنان و خوابگاه فرهیختگان به دانشجویان
+              معرفی کافه‌ها، رستوران‌ها، سوپرمارکت‌ها و خدمات اطراف خوابگاه‌ها و دانشگاه‌ها به دانشجویان
             </p>
 
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">

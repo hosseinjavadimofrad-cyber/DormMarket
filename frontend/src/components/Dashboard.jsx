@@ -91,6 +91,7 @@ export default function Dashboard({
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [disputeTarget, setDisputeTarget] = useState(null);
   const [disputeReason, setDisputeReason] = useState('');
+  const [disputeError, setDisputeError] = useState('');
   const [disputeSubmitting, setDisputeSubmitting] = useState(false);
   const [copiedPickupId, setCopiedPickupId] = useState(null);
   const [savingsAnalytics, setSavingsAnalytics] = useState(null);
@@ -123,19 +124,31 @@ export default function Dashboard({
     e.preventDefault();
     if (!disputeTarget) return;
     const cleaned = disputeReason.trim();
-    if (cleaned.length < 10) {
-      toast.error('لطفاً شرح اختلاف را با حداقل ۱۰ کاراکتر بنویسید.');
+    if (/[<>]/.test(cleaned)) {
+      const msg = 'استفاده از کاراکترهای < و > در شرح اختلاف مجاز نیست؛ لطفاً متن ساده بدون کد وارد کنید.';
+      setDisputeError(msg);
+      toast.error(msg, { id: 'dispute-validation-error' });
       return;
     }
+    if (cleaned.length < 10) {
+      const msg = 'لطفاً شرح اختلاف را با حداقل ۱۰ کاراکتر بنویسید.';
+      setDisputeError(msg);
+      toast.error(msg, { id: 'dispute-validation-error' });
+      return;
+    }
+    setDisputeError('');
     setDisputeSubmitting(true);
     try {
       await api.post(`/participations/${disputeTarget.id}/dispute/`, { reason: cleaned });
       toast.success('گزارش اختلاف مالی ثبت شد و تسویه این باکس تا بررسی مدیریت متوقف گردید.');
       setDisputeTarget(null);
       setDisputeReason('');
+      setDisputeError('');
       await refreshAll();
     } catch (err) {
-      toast.error(extractDrfErrors(err, 'خطا در ثبت گزارش اختلاف مالی.').message);
+      const safeMsg = extractDrfErrors(err, 'خطا در ثبت گزارش اختلاف مالی.').message;
+      setDisputeError(safeMsg);
+      toast.error(safeMsg, { id: 'dispute-submit-error' });
     } finally {
       setDisputeSubmitting(false);
     }
@@ -780,6 +793,7 @@ export default function Dashboard({
                           onClick={() => {
                             setDisputeTarget(item);
                             setDisputeReason('');
+                            setDisputeError('');
                           }}
                           className="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         >
@@ -1301,10 +1315,27 @@ export default function Dashboard({
                 <textarea
                   rows={4}
                   value={disputeReason}
-                  onChange={(e) => setDisputeReason(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setDisputeReason(nextVal);
+                    if (/[<>]/.test(nextVal)) {
+                      setDisputeError('استفاده از کاراکترهای < و > مجاز نیست؛ لطفاً متن ساده بدون کد وارد کنید.');
+                    } else if (disputeError) {
+                      setDisputeError('');
+                    }
+                  }}
                   placeholder="مثلاً کالا تحویل داده نشده، مغایرت دارد یا سرگروه پاسخگو نیست..."
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/40 focus:border-rose-500 resize-none"
+                  className={`w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 resize-none ${
+                    disputeError
+                      ? 'border-rose-500 focus:ring-rose-500/40 focus:border-rose-500'
+                      : 'border-slate-200 dark:border-slate-700 focus:ring-rose-500/40 focus:border-rose-500'
+                  }`}
                 />
+                {disputeError && (
+                  <p className="text-xs font-semibold text-rose-600 dark:text-rose-400 leading-relaxed">
+                    {disputeError}
+                  </p>
+                )}
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   با ثبت این گزارش، تسویه حساب با سرگروه تا زمان صدور حکم مدیریت قفل می‌شود.
                 </p>

@@ -148,7 +148,20 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
         self.assertEqual(res['X-Frame-Options'], 'DENY')
         self.assertEqual(res['Referrer-Policy'], 'same-origin')
 
-    def test_08_openapi_schema_and_docs_available(self):
+    @override_settings(DEBUG=False)
+    def test_08_openapi_schema_and_docs_restricted_in_production(self):
+        # در حالت Production (DEBUG=False)، کاربر ناشناس و دانشجوی عادی اجازه دسترسی به مستندات API ندارند
+        for endpoint in ('/api/schema/', '/api/docs/', '/api/redoc/'):
+            anon_res = self.client.get(endpoint)
+            self.assertIn(anon_res.status_code, (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN))
+
+        self.client.force_authenticate(user=self.student)
+        for endpoint in ('/api/schema/', '/api/docs/', '/api/redoc/'):
+            student_res = self.client.get(endpoint)
+            self.assertEqual(student_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # ادمین در حالت Production همچنان به مستندات API دسترسی دارد
+        self.client.force_authenticate(user=self.admin)
         schema_res = self.client.get('/api/schema/')
         self.assertEqual(schema_res.status_code, status.HTTP_200_OK)
         body = schema_res.content.decode('utf-8')

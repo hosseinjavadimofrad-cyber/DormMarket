@@ -35,7 +35,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
   const [form, setForm] = useState({
     title: '',
     category: 'food',
-    dormitory: user?.dormitory_name || 'فرهیختگان',
+    dormitory: user?.dormitory_name || 'خوابگاه دانشجویی',
     estimated_unit_price: '',
     description: '',
   });
@@ -118,7 +118,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
       setForm({
         title: '',
         category: 'food',
-        dormitory: user?.dormitory_name || 'فرهیختگان',
+        dormitory: user?.dormitory_name || 'خوابگاه دانشجویی',
         estimated_unit_price: '',
         description: '',
       });
@@ -154,7 +154,7 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
             }
             setForm((prev) => ({
               ...prev,
-              dormitory: prev.dormitory || user?.dormitory_name || 'فرهیختگان',
+              dormitory: prev.dormitory || user?.dormitory_name || 'خوابگاه دانشجویی',
             }));
             setShowCreate(true);
           }}

@@ -762,7 +762,7 @@ export default function App() {
       setDeleteTarget(null);
       await Promise.all([fetchCampaigns(), fetchProfile()]);
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'خطا در حذف کمپین.');
+      toast.error(extractDrfErrors(err, 'خطا در حذف کمپین.').message);
     } finally {
       setDeleteLoading(false);
     }
@@ -1055,6 +1055,7 @@ export default function App() {
       <Toaster
         position="top-center"
         toastOptions={{
+          className: 'max-w-md max-h-40 overflow-hidden break-words',
           style: {
             fontFamily: "'Estedad FD', 'Vazirmatn FD', 'Vazirmatn', system-ui, sans-serif",
             borderRadius: '14px',
@@ -1064,6 +1065,10 @@ export default function App() {
             boxShadow: '0 10px 28px rgba(15, 23, 42, 0.12)',
             fontSize: '14px',
             fontWeight: 700,
+            maxWidth: '28rem',
+            maxHeight: '10rem',
+            overflow: 'hidden',
+            wordBreak: 'break-word',
           },
         }}
       />
@@ -1299,7 +1304,7 @@ export default function App() {
                   <DailyQuoteStrip variant="hero" />
                 </section>
 
-                {/* پیش‌نمایش تیزر ویدیویی انیمیشنی اختصاصی خوابگاه برادران فرهیختگان دانشگاه سمنان */}
+                {/* پیش‌نمایش تیزر ویدیویی انیمیشنی معرفی خرید گروهی در خوابگاه‌های دانشجویی */}
                 <FarhikhteganPromoPlayer
                   onExploreBoxes={() => {
                     setStorefrontTab('all');

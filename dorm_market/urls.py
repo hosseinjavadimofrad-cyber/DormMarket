@@ -57,11 +57,32 @@ if getattr(settings, 'HAS_DRF_SPECTACULAR', False):
         SpectacularRedocView,
         SpectacularSwaggerView,
     )
+    from rest_framework.permissions import BasePermission
+
+    class DocsAccessPermission(BasePermission):
+        """در محیط Production (DEBUG=False) دسترسی به مستندات API فقط برای ادمین مجاز است."""
+
+        def has_permission(self, request, view):
+            if settings.DEBUG:
+                return True
+            return bool(request.user and request.user.is_authenticated and request.user.is_staff)
 
     urlpatterns += [
-        path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
-        path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-        path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+        path(
+            'api/schema/',
+            SpectacularAPIView.as_view(permission_classes=[DocsAccessPermission]),
+            name='schema',
+        ),
+        path(
+            'api/docs/',
+            SpectacularSwaggerView.as_view(url_name='schema', permission_classes=[DocsAccessPermission]),
+            name='swagger-ui',
+        ),
+        path(
+            'api/redoc/',
+            SpectacularRedocView.as_view(url_name='schema', permission_classes=[DocsAccessPermission]),
+            name='redoc',
+        ),
     ]
 
 # سرو فایل‌های مدیای آپلودشده (پشتیبانی از حالت توسعه و استقرار تک‌سروره)

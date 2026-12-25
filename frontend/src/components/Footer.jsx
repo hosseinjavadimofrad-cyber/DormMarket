@@ -7,7 +7,6 @@ import {
   Copy,
   Check,
   ArrowUp,
-  ExternalLink,
   Lock,
   Code2,
 } from 'lucide-react';
@@ -94,17 +93,6 @@ export default function Footer({
                 >
                   راهنما و قوانین
                 </button>
-              </li>
-              <li>
-                <a
-                  href="/api/docs/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                >
-                  <span>مستندات API</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                </a>
               </li>
               <li>
                 <button

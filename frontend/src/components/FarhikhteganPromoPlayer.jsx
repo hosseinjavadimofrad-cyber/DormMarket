@@ -37,7 +37,7 @@ const SCENE_DURATION_MS = 6000;
 const OPTIONAL_VIDEO_URL = '/videos/farhikhtegan-promo.mp4';
 
 const SCENES = [
-  { id: 0, startMs: 0, badge: 'سکانس ۱', label: '۱. خوابگاه فرهیختگان' },
+  { id: 0, startMs: 0, badge: 'سکانس ۱', label: '۱. خوابگاه‌های دانشجویی' },
   { id: 1, startMs: 6000, badge: 'سکانس ۲', label: '۲. صرفه‌جویی عمده' },
   { id: 2, startMs: 12000, badge: 'سکانس ۳', label: '۳. امانی و تحویل' },
   { id: 3, startMs: 18000, badge: 'سکانس ۴', label: '۴. شروع خرید' },
@@ -78,8 +78,8 @@ function formatTimePersian(ms) {
 function getSceneCaption(sceneIdx, sceneProgress) {
   if (sceneIdx === 0) {
     return sceneProgress >= 0.52
-      ? 'تحول هوشمند خرید گروهی خوابگاه برادران فرهیختگان دانشگاه سمنان — مستقیم با قیمت عمده.'
-      : 'غروب طلایی محوطه خوابگاه برادران فرهیختگان دانشگاه سمنان؛ آغاز یک خرید گروهی به‌صرفه.';
+      ? 'تحول هوشمند خرید گروهی در خوابگاه‌های دانشجویی — مستقیم با قیمت عمده.'
+      : 'غروب طلایی محوطه خوابگاه‌های دانشجویی؛ آغاز یک خرید گروهی به‌صرفه.';
   }
   if (sceneIdx === 1) {
     return sceneProgress >= 0.72
@@ -89,9 +89,9 @@ function getSceneCaption(sceneIdx, sceneProgress) {
   if (sceneIdx === 2) {
     return sceneProgress >= 0.66
       ? 'تحویل حضوری جلوی درب خوابگاه با کد ۶ رقمی تایید و وجه امانی به‌صورت اتمیک با سرگروه تسویه شد.'
-      : 'ارسال سریع سفارش گروهی به درب خوابگاه برادران فرهیختگان سمنان با پوشش پرداخت امانی زرین‌پال.';
+      : 'ارسال سریع سفارش گروهی به درب خوابگاه شما با پوشش پرداخت امانی زرین‌پال.';
   }
-  return 'همین حالا به باکس‌های فعال خوابگاه برادران فرهیختگان بپیوندید یا باکس خرید خودتان را بسازید.';
+  return 'همین حالا به باکس‌های فعال خوابگاه خود بپیوندید یا باکس خرید جدید بسازید.';
 }
 
 /* کامیون/ون تحویل واقعی‌طور سه‌بعدی روشن، پرکنتراست و شفاف با جعبه‌های خرید گروهی و برند DormMarket */
@@ -315,7 +315,7 @@ function GlossyDeliveryVan3D({ isMoving, isBraking, arrived }) {
             fontWeight="600"
             fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
           >
-            ارسال گروهی سمنان
+            ارسال گروهی خوابگاه
           </text>
         </g>
 
@@ -330,7 +330,7 @@ function GlossyDeliveryVan3D({ isMoving, isBraking, arrived }) {
           fontWeight="700"
           fontFamily="Estedad FD, Vazirmatn FD, sans-serif"
         >
-          خوابگاه برادران فرهیختگان — تحویل امانی
+          خوابگاه‌های دانشجویی — تحویل امانی
         </text>
 
         {/* گلگیرهای تیره */}
@@ -391,13 +391,13 @@ function SceneOneDormitory({ sceneProgress }) {
       <div className="absolute inset-0 dm-ken-burns">
         <img
           src={realDormFrameImg}
-          alt="نمای واقعی غروب طلایی خوابگاه برادران فرهیختگان دانشگاه سمنان"
+          alt="نمای واقعی غروب طلایی محوطه خوابگاه‌های دانشجویی"
           className="absolute inset-0 w-full h-full object-cover"
         />
 
         <img
           src={magic3dFrameImg}
-          alt="تحول سه‌بعدی پیکساری خوابگاه فرهیختگان سمنان با باکس‌های شناور"
+          alt="تحول سه‌بعدی خرید گروهی خوابگاه‌های دانشجویی با باکس‌های شناور"
           className="absolute inset-0 w-full h-full object-cover"
           style={{
             clipPath: `inset(0 0 0 ${clipLeftPct}%)`,
@@ -443,7 +443,7 @@ function SceneOneDormitory({ sceneProgress }) {
           style={{ backgroundImage: 'var(--brand-gradient)' }}
         >
           <Building2 className="w-3.5 h-3.5 shrink-0 text-amber-200" />
-          <span>خوابگاه برادران فرهیختگان — دانشگاه سمنان</span>
+          <span>خوابگاه‌های دانشجویی</span>
         </motion.span>
 
         <span
@@ -453,7 +453,7 @@ function SceneOneDormitory({ sceneProgress }) {
               : 'bg-slate-950/60 border-white/25 text-amber-200'
           }`}
         >
-          {morphedPastHalf ? 'انیمیشن سه‌بعدی DormMarket' : 'غروب طلایی سمنان'}
+          {morphedPastHalf ? 'انیمیشن سه‌بعدی DormMarket' : 'غروب محوطه خوابگاه'}
         </span>
       </div>
 
@@ -576,7 +576,7 @@ function SceneTwoGroupSavings({ sceneProgress }) {
         <div className="flex items-center justify-between gap-2 text-[11px] sm:text-sm text-white">
           <span className="font-semibold flex items-center gap-1.5 truncate">
             <Package className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300 shrink-0" />
-            باکس عمده خوابگاه فرهیختگان
+            باکس عمده خوابگاهی
           </span>
           <span className="font-bold text-emerald-300 tabular-nums shrink-0">
             {fillPercent.toLocaleString('fa-IR')}٪ {fillPercent >= 100 ? 'تکمیل شد!' : 'در حال تکمیل'}
@@ -618,7 +618,7 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
       {/* پس‌زمینه سینمایی باندل‌شده با Vite (تضمین ۱۰۰٪ لود بدون 404 در Django) */}
       <img
         src={deliveryCampusBgImg}
-        alt="جاده و سردر نورانی خوابگاه برادران فرهیختگان دانشگاه سمنان"
+        alt="جاده و سردر نورانی خوابگاه دانشجویی"
         className="absolute inset-0 w-full h-full object-cover object-bottom"
       />
       {/* سایه بسیار ملایم فقط در لبه بالایی برای خوانایی بج‌ها؛ جاده و کامیون کاملاً روشن بمانند */}
@@ -639,7 +639,7 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
 
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-indigo-950/80 backdrop-blur-md border border-amber-300/45 text-amber-100 text-[10px] sm:text-xs font-semibold shadow-md">
           <Building2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span>سردر خوابگاه فرهیختگان</span>
+          <span>ارسال به درب خوابگاه</span>
         </span>
       </div>
 
@@ -746,7 +746,7 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
             DormMarket
           </p>
           <p className="text-xs sm:text-sm font-semibold text-white/95 leading-relaxed">
-            بازارچه هوشمند خوابگاه برادران فرهیختگان دانشگاه سمنان
+            بازارچه هوشمند خوابگاه‌های دانشجویی
           </p>
         </div>
 
@@ -1023,7 +1023,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
         transition={MODAL_PANEL_TRANSITION}
         role="dialog"
         aria-modal="true"
-        aria-label="تیزر ویدیویی خوابگاه برادران فرهیختگان دانشگاه سمنان"
+        aria-label="تیزر معرفی سامانه خرید گروهی خوابگاه‌ها"
         className="w-[95vw] max-w-3xl max-h-[92dvh] flex flex-col rounded-3xl bg-slate-900 border border-white/15 shadow-2xl overflow-hidden my-auto"
       >
         {/* هدر سینمایی پلیر با تیتر کامل و خوانا روی موبایل */}
@@ -1037,7 +1037,7 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
             </span>
             <div className="min-w-0">
               <p className="text-xs sm:text-base font-bold text-white leading-snug">
-                تیزر اختصاصی خوابگاه برادران فرهیختگان دانشگاه سمنان
+                تیزر معرفی سامانه خرید گروهی خوابگاه‌ها
               </p>
               <p className="hidden sm:block text-[11px] text-slate-400 truncate mt-0.5">
                 خرید عمده گروهی، پرداخت امانی زرین‌پال و تحویل حضوری درب خوابگاه
@@ -1256,7 +1256,7 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
   return (
     <>
       <section
-        aria-label="تیزر معرفی خرید گروهی خوابگاه برادران فرهیختگان سمنان"
+        aria-label="تیزر معرفی خرید گروهی در خوابگاه‌های دانشجویی"
         onClick={handleOpenPromo}
         role="button"
         tabIndex={0}
@@ -1272,7 +1272,7 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
           <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
             <img
               src={magic3dFrameImg}
-              alt="خوابگاه برادران فرهیختگان دانشگاه سمنان"
+              alt="خرید گروهی در خوابگاه‌های دانشجویی"
               className="w-full h-full object-cover"
             />
           </div>
@@ -1307,7 +1307,7 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--brand-soft-bg)] border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] dark:text-indigo-300 text-[11px] font-semibold">
                 <Film className="w-3 h-3 shrink-0" />
-                تیزر اختصاصی دانشگاه سمنان
+                تیزر معرفی سامانه
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
                 <Volume2 className="w-3 h-3 shrink-0" />
@@ -1316,11 +1316,11 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             </div>
 
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-[var(--brand-primary-hex)] transition-colors">
-              خرید گروهی در خوابگاه برادران فرهیختگان سمنان
+              خرید گروهی در خوابگاه‌های دانشجویی
             </h2>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
-              آشنایی ۲۴ ثانیه‌ای با سفارش عمده هم‌اتاقی‌ها، پرداخت امانی زرین‌پال و تحویل حضوری درب خوابگاه فرهیختگان
+              آشنایی ۲۴ ثانیه‌ای با سفارش عمده هم‌اتاقی‌ها، پرداخت امانی زرین‌پال و تحویل حضوری درب خوابگاه
             </p>
           </div>
 

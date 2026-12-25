@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getSafeHttpStatusMessage, isHtmlResponseString } from '../utils/helpers';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -107,6 +108,17 @@ api.interceptors.response.use(
         }
       }
     }
+
+    // جلوگیری قطعی از نشت صفحات HTML وب‌سرور/فایروال (مثل 403 WAF یا 502) به کامپوننت‌ها و Toast
+    if (error.response && typeof error.response.data === 'string' && isHtmlResponseString(error.response.data)) {
+      error.response.data = {
+        detail: getSafeHttpStatusMessage(
+          error.response.status,
+          'خطایی در ارتباط با سرور رخ داد. لطفاً دوباره تلاش کنید.'
+        ),
+      };
+    }
+
     return Promise.reject(error);
   }
 );

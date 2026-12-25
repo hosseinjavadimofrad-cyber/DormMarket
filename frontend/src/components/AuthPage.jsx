@@ -75,50 +75,152 @@ const ESCROW_FLOW_PILLS = [
   },
 ];
 
-const evaluatePasswordStrength = (password = '') => {
+const COMMON_WEAK_WORDS = [
+  'password',
+  'pass',
+  'admin',
+  'dorm',
+  'dormmarket',
+  'test',
+  'user',
+  'student',
+  'welcome',
+  'letmein',
+  'iloveyou',
+  'qwerty',
+  'asdf',
+  'zxcv',
+  'qazwsx',
+  'semnan',
+  'iran',
+];
+
+const SEQUENTIAL_CHAR_CHAINS = [
+  '0123456789',
+  '9876543210',
+  'abcdefghijklmnopqrstuvwxyz',
+  'zyxwvutsrqponmlkjihgfedcba',
+  'qwertyuiop',
+  'poiuytrewq',
+  'asdfghjkl',
+  'lkjhgfdsa',
+  'zxcvbnm',
+  'mnbvcxz',
+];
+
+function hasSequentialPattern(lowerPwd) {
+  for (const chain of SEQUENTIAL_CHAR_CHAINS) {
+    for (let i = 0; i <= chain.length - 4; i += 1) {
+      const seq = chain.slice(i, i + 4);
+      if (lowerPwd.includes(seq)) {
+        return seq;
+      }
+    }
+  }
+  return '';
+}
+
+function findPersonalSimilarity(lowerPwd, userInfo = {}) {
+  const candidates = [];
+  const fn = String(userInfo.first_name || '').trim().toLowerCase();
+  const ln = String(userInfo.last_name || '').trim().toLowerCase();
+  const phone = normalizeDigits(userInfo.phone_number || '');
+
+  if (fn.length >= 3) candidates.push(fn);
+  if (ln.length >= 3) candidates.push(ln);
+  if (phone.length >= 6) {
+    candidates.push(phone);
+    candidates.push(phone.slice(-6));
+    if (phone.startsWith('0')) candidates.push(phone.slice(1));
+  }
+
+  return candidates.some((token) => token.length >= 3 && lowerPwd.includes(token));
+}
+
+const evaluatePasswordStrength = (password = '', userInfo = {}) => {
   if (!password) {
     return {
       score: 0,
       percent: 0,
       label: '',
+      warning: '',
       textClass: 'text-slate-400',
       barClass: 'bg-slate-200 dark:bg-slate-700',
       hasMinLength: false,
-      hasLetterAndDigit: false,
+      noWeakPattern: false,
+      hasVariety: false,
+      categoryCount: 0,
     };
   }
 
+  const lower = password.toLowerCase();
   const hasMinLength = password.length >= 8;
-  const hasLetter = /[a-zA-Z\u0600-\u06FF]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasUpper = /[A-Z]/.test(password);
   const hasDigit = /\d/.test(password);
-  const hasLetterAndDigit = hasLetter && hasDigit;
+  const hasSpecial = /[^a-zA-Z0-9\s]/.test(password);
+  const categoryCount = [hasLower, hasUpper, hasDigit, hasSpecial].filter(Boolean).length;
+  const hasVariety = categoryCount >= 3 || (password.length >= 12 && categoryCount >= 2);
+
+  let warning = '';
+  if (/^\d+$/.test(password)) {
+    warning = 'رمز عبور نمی‌تواند تماماً عدد باشد؛ از حروف و علائم نیز استفاده کنید.';
+  } else if (/(.)\1{3,}/.test(password)) {
+    warning = 'از تکرار پشت‌سرهم یک کاراکتر (مانند 1111 یا aaaa) استفاده نکنید.';
+  } else if (hasSequentialPattern(lower)) {
+    warning = 'از اعداد یا حروف پشت‌سرهم و الگوهای رایج مانند 123456 یا qwerty استفاده نکنید.';
+  } else if (COMMON_WEAK_WORDS.some((w) => lower.includes(w))) {
+    warning = 'این رمز شامل کلمات بسیار رایج (مانند password، test یا admin) است؛ ترکیب منحصربه‌فردی انتخاب کنید.';
+  } else if (findPersonalSimilarity(lower, userInfo)) {
+    warning = 'رمز عبور نباید شامل نام، نام خانوادگی یا شماره موبایل شما باشد.';
+  }
+
+  const noWeakPattern = !warning;
 
   let score = 1;
-  if (hasMinLength && (hasLetter || hasDigit)) score = 2;
-  if (hasMinLength && hasLetterAndDigit) score = 3;
+  let label = 'ضعیف';
+  if (!hasMinLength) {
+    score = 1;
+    label = warning ? 'ضعیف و رایج' : 'کوتاه و ضعیف';
+  } else if (!noWeakPattern) {
+    score = 1;
+    label = 'ضعیف و رایج';
+  } else if (hasVariety) {
+    score = 3;
+    label = 'قوی و ایمن';
+  } else {
+    score = 2;
+    label = 'متوسط';
+  }
 
-  const levels = {
+  const styles = {
     1: {
       percent: 33,
-      label: 'ضعیف',
       textClass: 'text-rose-600 dark:text-rose-400',
       barClass: 'bg-rose-500',
     },
     2: {
       percent: 66,
-      label: 'متوسط',
       textClass: 'text-amber-600 dark:text-amber-400',
       barClass: 'bg-amber-500',
     },
     3: {
       percent: 100,
-      label: 'قوی و ایمن',
       textClass: 'text-emerald-600 dark:text-emerald-400',
       barClass: 'bg-emerald-500',
     },
   };
 
-  return { score, ...levels[score], hasMinLength, hasLetterAndDigit };
+  return {
+    score,
+    label,
+    warning,
+    ...styles[score],
+    hasMinLength,
+    noWeakPattern,
+    hasVariety,
+    categoryCount,
+  };
 };
 
 export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAuthSuccess }) {
@@ -148,7 +250,15 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     return () => clearInterval(timer);
   }, [activeShowcaseStep]);
 
-  const passwordStrength = useMemo(() => evaluatePasswordStrength(form.password), [form.password]);
+  const passwordStrength = useMemo(
+    () =>
+      evaluatePasswordStrength(form.password, {
+        first_name: form.first_name,
+        last_name: form.last_name,
+        phone_number: form.phone_number,
+      }),
+    [form.password, form.first_name, form.last_name, form.phone_number]
+  );
 
   const switchMode = (loginMode) => {
     setIsLogin(loginMode);
@@ -271,8 +381,8 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
 
       if (form.password && form.password.length < 8) {
         newErrors.password = 'رمز عبور باید حداقل ۸ کاراکتر باشد.';
-      } else if (form.password && /^\d+$/.test(form.password)) {
-        newErrors.password = 'رمز عبور نمی‌تواند تماماً از اعداد باشد؛ از حروف نیز استفاده کنید.';
+      } else if (form.password && passwordStrength.warning) {
+        newErrors.password = passwordStrength.warning;
       }
 
       if (!form.password_confirm) {
@@ -302,8 +412,8 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
     const { valid, newErrors } = validateForm(normalizedPhone, normalizedRoom);
     if (!valid) {
       const firstErr = Object.values(newErrors)[0] || 'لطفاً خطاهای مشخص‌شده در فرم را برطرف کنید.';
-      setFormError(firstErr);
-      toast.error(firstErr);
+      setFormError('');
+      toast.error(firstErr, { id: 'auth-form-error' });
       return;
     }
 
@@ -334,11 +444,14 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
         err,
         isLogin ? 'شماره موبایل یا رمز عبور اشتباه است.' : 'خطا در ثبت‌نام. لطفاً اطلاعات را بررسی کنید.'
       );
-      if (Object.keys(fieldErrors).length > 0) {
+      const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+      if (hasFieldErrors) {
         setErrors(fieldErrors);
+        setFormError('');
+      } else {
+        setFormError(message);
       }
-      setFormError(message);
-      toast.error(message);
+      toast.error(message, { id: 'auth-form-error' });
     } finally {
       setLoading(false);
     }
@@ -920,9 +1033,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   </div>
                 )}
 
-                {/* نوارک رنگی زنده سنجش قدرت رمز عبور در ثبت‌نام */}
+                {/* نوارک رنگی زنده و دقیق سنجش قدرت رمز عبور در ثبت‌نام */}
                 {!isLogin && form.password && (
-                  <div className="order-2 sm:order-3 sm:col-span-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/55 border border-slate-200/75 dark:border-slate-700/70 px-3 py-2 space-y-1.5">
+                  <div className="order-2 sm:order-3 sm:col-span-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/55 border border-slate-200/75 dark:border-slate-700/70 px-3 py-2.5 space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-500 dark:text-slate-400 font-medium">قدرت رمز عبور:</span>
                       <span className={`font-semibold ${passwordStrength.textClass}`}>
@@ -943,7 +1056,13 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                         </div>
                       ))}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    {passwordStrength.warning && (
+                      <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 flex items-start gap-1.5 leading-relaxed">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{passwordStrength.warning}</span>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                       <span
                         className={`inline-flex items-center gap-1 transition-colors duration-200 motion-reduce:transition-none ${
                           passwordStrength.hasMinLength ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''
@@ -954,11 +1073,19 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 transition-colors duration-200 motion-reduce:transition-none ${
-                          passwordStrength.hasLetterAndDigit ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''
+                          passwordStrength.noWeakPattern ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''
                         }`}
                       >
                         <Check className="w-3.5 h-3.5 shrink-0" />
-                        ترکیب حروف و عدد
+                        بدون توالی و الگوهای رایج
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 transition-colors duration-200 motion-reduce:transition-none ${
+                          passwordStrength.hasVariety ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : ''
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        تنوع حروف بزرگ/کوچک، عدد یا علامت خاص (@#$!)
                       </span>
                     </div>
                   </div>
