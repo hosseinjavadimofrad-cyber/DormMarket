@@ -18,7 +18,8 @@ class ResponseTimingAndSecurityMiddleware:
 
         response['X-Response-Time-ms'] = f'{elapsed_ms:.2f}'
         response.setdefault('X-Content-Type-Options', 'nosniff')
-        response.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        response.setdefault('X-Frame-Options', 'DENY')
+        response.setdefault('Referrer-Policy', 'same-origin')
         response.setdefault(
             'Permissions-Policy',
             'camera=(), microphone=(), geolocation=()',

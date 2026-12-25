@@ -444,6 +444,10 @@
   .animate-progress-sheen,
   .auth-panel-enter,
   .auth-dorm-pulse,
+  .dm-promo-cloud,
+  .dm-promo-star,
+  .dm-promo-wheel,
+  .dm-sponsor-glow::before,
   .btn-close-modal,
   .btn-close-modal svg,
   .btn-close-modal-dark,
@@ -565,6 +569,87 @@ input:-webkit-autofill:active {
 
 .auth-dorm-pulse {
   animation: dmDormPulse 360ms ease-out;
+}
+
+/* انیمیشن‌های برداری ۶۰ فریم تیزر اختصاصی خوابگاه فرهیختگان دانشگاه سمنان */
+@keyframes dmPromoCloudDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, -3px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dmPromoStarTwinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes dmPromoWheelSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.dm-promo-cloud {
+  animation: dmPromoCloudDrift 10s ease-in-out infinite;
+}
+
+.dm-promo-star {
+  animation: dmPromoStarTwinkle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dm-promo-wheel {
+  animation: dmPromoWheelSpin 0.85s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* افکت درخشش ملایم روی حاشیه جایگاه تبلیغات و اسپانسرینگ */
+@keyframes dmSponsorBorderSweep {
+  0% {
+    transform: translateX(110%);
+  }
+  100% {
+    transform: translateX(-110%);
+  }
+}
+
+.dm-sponsor-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.dm-sponsor-glow::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--brand-primary-hex) 85%, #ffffff),
+    color-mix(in oklab, var(--brand-secondary-hex) 90%, #ffffff),
+    transparent
+  );
+  animation: dmSponsorBorderSweep 4.8s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .animate-float-slow {

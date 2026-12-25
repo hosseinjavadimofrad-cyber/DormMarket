@@ -145,7 +145,8 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
         self.assertIsInstance(res.data['db_latency_ms'], (int, float))
         self.assertIn('X-Response-Time-ms', res)
         self.assertEqual(res['X-Content-Type-Options'], 'nosniff')
-        self.assertEqual(res['Referrer-Policy'], 'strict-origin-when-cross-origin')
+        self.assertEqual(res['X-Frame-Options'], 'DENY')
+        self.assertEqual(res['Referrer-Policy'], 'same-origin')
 
     def test_08_openapi_schema_and_docs_available(self):
         schema_res = self.client.get('/api/schema/')
@@ -295,3 +296,61 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
         self.assertEqual(res_repeat['Location'], '/?payment=already_paid')
         self.student.refresh_from_db()
         self.assertEqual(self.student.wallet_balance, 350_000)
+
+    def test_12_security_headers_and_idor_protection(self):
+        # ۱. بررسی هدرهای امنیتی استاندارد روی پاسخ API
+        health_res = self.client.get('/api/health/')
+        self.assertEqual(health_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(health_res['X-Content-Type-Options'], 'nosniff')
+        self.assertEqual(health_res['X-Frame-Options'], 'DENY')
+        self.assertEqual(health_res['Referrer-Policy'], 'same-origin')
+
+        # ۲. رد دسترسی غیرمجاز روی اندپوینت‌های حساس کیف پول و پروفایل
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get('/api/accounts/me/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(self.client.get('/api/accounts/wallet/transactions/').status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(
+            self.client.post('/api/accounts/wallet/request/', {'amount': 50_000}, format='json').status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
+        # ۳. جلوگیری از Mass-Assignment در پروفایل (تلاش برای دستکاری موجودی یا سطح دسترسی ادمین)
+        self.client.force_authenticate(user=self.student)
+        patch_res = self.client.patch(
+            '/api/accounts/me/',
+            {
+                'first_name': 'علیرضا',
+                'wallet_balance': 99_999_999,
+                'is_staff': True,
+                'is_superuser': True,
+            },
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.wallet_balance, 200_000)
+        self.assertFalse(self.student.is_staff)
+        self.assertFalse(self.student.is_superuser)
+
+        # ۴. جداسازی کامل تراکنش‌های کیف پول بین کاربران (جلوگیری از IDOR)
+        WalletTransaction.objects.create(
+            user=self.student,
+            transaction_type='topup',
+            direction='credit',
+            amount=50_000,
+            balance_after=250_000,
+            description='تراکنش خصوصی کاربر اول',
+            reference_code='PRIV-USER-A',
+        )
+        other_user = Student.objects.create_user(
+            phone_number='09128887766',
+            password='OtherUser123',
+            first_name='مهدی',
+            last_name='احمدی',
+            dormitory_name='فرهیختگان',
+            room_number='305',
+        )
+        self.client.force_authenticate(user=other_user)
+        tx_res = self.client.get('/api/accounts/wallet/transactions/')
+        self.assertEqual(tx_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(tx_res.data), 0)

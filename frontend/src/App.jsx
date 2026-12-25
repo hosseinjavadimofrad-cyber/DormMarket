@@ -110,6 +110,8 @@ import ImageLightbox from './components/ImageLightbox';
 import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
 import ConfirmActionModal from './components/admin/ConfirmActionModal';
 import EmptyStateIllustration from './components/EmptyStateIllustration';
+import FarhikhteganPromoPlayer from './components/FarhikhteganPromoPlayer';
+import AdSponsorBanner from './components/AdSponsorBanner';
 import { CampaignCardSkeleton } from './components/Skeletons';
 
 const CATEGORIES = [
@@ -1304,6 +1306,14 @@ export default function App() {
                   <DailyQuoteStrip variant="hero" />
                 </section>
 
+                {/* پیش‌نمایش تیزر ویدیویی انیمیشنی اختصاصی خوابگاه برادران فرهیختگان دانشگاه سمنان */}
+                <FarhikhteganPromoPlayer
+                  onExploreBoxes={() => {
+                    setStorefrontTab('all');
+                    scrollToExploreSection('storefront-grid');
+                  }}
+                />
+
                 {/* نوار زنده و خودکار «در آستانه تکمیل» با توقف نرم روی هاور/لمس */}
                 {almostFullCampaigns.length > 0 && (
                   <div
@@ -1968,6 +1978,11 @@ export default function App() {
                     )}
                   </AnimatePresence>
                 </section>
+                </div>
+
+                {/* جایگاه اختصاصی تبلیغات و اسپانسرینگ اطراف دانشگاه سمنان */}
+                <div className="pt-4">
+                  <AdSponsorBanner />
                 </div>
               </motion.main>
             )}
