@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
   ShieldCheck,
@@ -11,6 +12,10 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { formatPrice, formatPersianDateTime } from '../../utils/helpers';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../../hooks/useAnimatedClose';
 
 export default function LedgerAuditModal({
   isOpen,
@@ -28,8 +33,6 @@ export default function LedgerAuditModal({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const isHealthy = Boolean(auditData?.healthy);
   const metrics = auditData?.metrics || {};
@@ -55,14 +58,24 @@ export default function LedgerAuditModal({
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-950/60 backdrop-blur-xs tracking-normal"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-2xl mx-auto my-auto max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={MODAL_BACKDROP_TRANSITION}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-slate-950/60 backdrop-blur-sm tracking-normal"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={MODAL_PANEL_TRANSITION}
+            className="w-full max-w-2xl mx-auto my-auto max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* هدر مودال */}
         <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -104,7 +117,7 @@ export default function LedgerAuditModal({
               type="button"
               onClick={onClose}
               aria-label="بستن پنجره ممیزی"
-              className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+              className="btn-close-modal w-9 h-9 rounded-xl shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -244,7 +257,9 @@ export default function LedgerAuditModal({
             </>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import {
   X,
   Package,
@@ -66,6 +70,7 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
   const [customDeadline, setCustomDeadline] = useState('');
   const [selectedStoreId, setSelectedStoreId] = useState('');
   const fileInputRef = useRef(null);
+  const { isClosing, handleClose } = useAnimatedClose(onClose, { disabled: loading });
 
   const [form, setForm] = useState({
     product_name: initialDraft?.title || '',
@@ -406,19 +411,21 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-sm overflow-y-auto font-sans"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/65 backdrop-blur-sm overflow-y-auto font-sans ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-4xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto tracking-normal"
       >
         {/* هدر ساده و مدرن */}
@@ -433,9 +440,10 @@ export default function CreateCampaignModal({ onClose, onCreated, initialDraft =
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={loading}
+            onClick={handleClose}
             aria-label="بستن مودال"
-            className="min-w-[40px] min-h-[40px] rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="btn-close-modal min-w-[40px] min-h-[40px] rounded-xl shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

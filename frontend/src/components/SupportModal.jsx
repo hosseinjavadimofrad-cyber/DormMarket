@@ -1,5 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import {
   Headphones,
   X,
@@ -82,14 +86,7 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
   const [tickets, setTickets] = useState(() => loadTickets(user?.id));
   const [lastCreated, setLastCreated] = useState(null);
   const [copiedCode, setCopiedCode] = useState('');
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const { isClosing, handleClose } = useAnimatedClose(onClose);
 
   const validateSubject = (val) => {
     const trimmed = String(val || '').trim();
@@ -203,16 +200,21 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      transition={MODAL_BACKDROP_TRANSITION}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className={`fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.22 }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-2xl mx-auto my-auto max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden"
       >
@@ -234,9 +236,9 @@ export default function SupportModal({ user, campaigns = [], onClose }) {
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="بستن مرکز پشتیبانی"
-            className="btn-icon-soft w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0"
+            className="btn-close-modal-dark w-9 h-9 rounded-xl shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

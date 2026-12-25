@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import { X, Star, Send, BadgeCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -34,6 +38,7 @@ export default function RatingModal({ campaignId, campaignName, leaderName, onCl
   const [comment, setComment] = useState('');
   const [commentError, setCommentError] = useState('');
   const [loading, setLoading] = useState(false);
+  const { isClosing, handleClose } = useAnimatedClose(onClose, { disabled: loading });
 
   const activeScore = hovered || score;
 
@@ -75,19 +80,21 @@ export default function RatingModal({ campaignId, campaignName, leaderName, onCl
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl max-h-[90vh] overflow-y-auto my-auto tracking-normal"
       >
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -107,8 +114,10 @@ export default function RatingModal({ campaignId, campaignName, leaderName, onCl
           </div>
           <button
             type="button"
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+            disabled={loading}
+            onClick={handleClose}
+            aria-label="بستن پنجره امتیازدهی"
+            className="btn-close-modal w-9 h-9 rounded-xl shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

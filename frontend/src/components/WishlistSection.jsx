@@ -13,6 +13,10 @@ import toast from 'react-hot-toast';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice, extractDrfErrors, getCategoryMeta } from '../utils/helpers';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 
 const CATEGORY_OPTIONS = [
   { id: 'food', label: 'خوراکی و آشامیدنی' },
@@ -47,6 +51,15 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (!showCreate) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) setShowCreate(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showCreate, submitting]);
 
   useEffect(() => {
     Promise.resolve().then(() => fetchWishlist());
@@ -244,13 +257,15 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
+            transition={MODAL_BACKDROP_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
             onClick={() => !submitting && setShowCreate(false)}
           >
             <motion.form
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={MODAL_PANEL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSubmitNew}
               className="w-full max-w-md mx-auto rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-5 sm:p-6 space-y-4"
@@ -261,8 +276,10 @@ export default function WishlistSection({ onRequireAuth, onLaunchCampaign }) {
                 </h3>
                 <button
                   type="button"
+                  disabled={submitting}
                   onClick={() => setShowCreate(false)}
-                  className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer"
+                  aria-label="بستن فرم پیشنهاد کالا"
+                  className="btn-close-modal w-8.5 h-8.5 rounded-xl shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>

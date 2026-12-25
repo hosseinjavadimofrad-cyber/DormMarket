@@ -10,10 +10,15 @@ import {
   ReceiptText,
   RefreshCw,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatPrice } from '../utils/helpers';
 import { ZarinpalLogo } from './BrandLogos';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 
 export default function PaymentResultModal({
   result,
@@ -23,6 +28,7 @@ export default function PaymentResultModal({
   onRetryTopUp,
 }) {
   const [copied, setCopied] = useState(false);
+  const { isClosing, handleClose } = useAnimatedClose(onClose);
 
   if (!result) return null;
 
@@ -44,24 +50,26 @@ export default function PaymentResultModal({
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm tracking-normal"
+      className={`fixed inset-0 z-[75] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm tracking-normal ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.92, y: 12 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        initial={{ opacity: 0, scale: 0.94, y: 16 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden"
       >
         {/* نوار بالای هویت زرین‌پال */}
         <div
-          className={`px-5 py-4 text-white flex items-center justify-between ${
+          className={`px-5 py-4 text-white flex items-center justify-between gap-2 ${
             isSuccess
               ? 'bg-gradient-to-l from-emerald-600 via-teal-600 to-[#0b1f52]'
               : isAlreadyPaid
@@ -73,9 +81,19 @@ export default function PaymentResultModal({
             <ZarinpalLogo className="w-6 h-6 rounded-lg ring-1 ring-amber-300/60 shrink-0" />
             رسید درگاه پرداخت زرین‌پال
           </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">
-            DormMarket Pay
-          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">
+              DormMarket Pay
+            </span>
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="بستن رسید پرداخت"
+              className="btn-close-modal-dark w-8 h-8 rounded-xl shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-6 text-center space-y-5">

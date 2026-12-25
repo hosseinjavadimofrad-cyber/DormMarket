@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import {
   X,
   Printer,
@@ -17,14 +21,7 @@ import { ZarinpalLogo } from './BrandLogos';
 
 export default function TransactionReceiptModal({ transaction, user, onClose }) {
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const { isClosing, handleClose } = useAnimatedClose(onClose);
 
   if (!transaction) return null;
 
@@ -48,18 +45,21 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      className={`fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 14 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.2 }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="dm-print-area w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden tracking-normal"
       >
         {/* هدر رسمی رسید */}
@@ -82,9 +82,9 @@ export default function TransactionReceiptModal({ transaction, user, onClose }) 
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="بستن رسید تراکنش"
-            className="dm-no-print btn-icon-soft w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+            className="dm-no-print btn-close-modal-dark w-8.5 h-8.5 rounded-xl shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

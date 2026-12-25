@@ -1,5 +1,9 @@
 import { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import {
   X,
   Wallet,
@@ -83,6 +87,7 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
   const [simLoading, setSimLoading] = useState(false);
   const [canSimulateLocal, setCanSimulateLocal] = useState(false);
   const submittingRef = useRef(false);
+  const { isClosing, handleClose } = useAnimatedClose(onClose, { disabled: loading });
 
   const handleAmountChange = (e) => {
     const check = normalizeStrictDigits(e.target.value, { allowCommas: true, maxDigits: 9 });
@@ -192,19 +197,21 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget && !loading) onClose();
+        if (e.target === e.currentTarget && !loading) handleClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 14 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 8 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden my-auto tracking-normal"
       >
         {/* هدر مودال */}
@@ -225,8 +232,9 @@ export default function WalletModal({ onClose, suggestedAmount = 200000, onOpenT
           <button
             type="button"
             disabled={loading}
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+            onClick={handleClose}
+            aria-label="بستن کیف پول"
+            className="btn-close-modal w-9 h-9 rounded-xl"
           >
             <X className="w-4 h-4" />
           </button>

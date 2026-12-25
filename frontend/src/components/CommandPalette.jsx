@@ -1,5 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import {
   Search,
   X,
@@ -61,6 +65,7 @@ export default function CommandPalette({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const itemRefs = useRef([]);
+  const { isClosing, handleClose } = useAnimatedClose(onClose);
 
   useEffect(() => {
     const timer = setTimeout(() => inputRef.current?.focus(), 30);
@@ -451,7 +456,7 @@ export default function CommandPalette({
   const handleKeyDown = (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      onClose();
+      handleClose();
       return;
     }
     if (e.key === 'ArrowDown') {
@@ -479,19 +484,21 @@ export default function CommandPalette({
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[85] flex items-start justify-center pt-12 sm:pt-20 px-4 pb-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto tracking-normal"
+      className={`fixed inset-0 z-[85] flex items-start justify-center pt-12 sm:pt-20 px-4 pb-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto tracking-normal ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: -12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: -10 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
+        initial={{ opacity: 0, scale: 0.95, y: -12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: -12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: -12 }}
+        transition={MODAL_PANEL_TRANSITION}
         onKeyDown={handleKeyDown}
         role="dialog"
         aria-modal="true"
@@ -520,18 +527,19 @@ export default function CommandPalette({
                 setSelectedIndex(0);
                 inputRef.current?.focus();
               }}
-              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              className="btn-close-modal w-7.5 h-7.5 rounded-lg"
               aria-label="پاک کردن عبارت"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           ) : (
             <button
               type="button"
-              onClick={onClose}
-              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+              onClick={handleClose}
+              aria-label="بستن جستجوی سریع"
+              className="btn-close-modal w-8 h-8 rounded-xl"
             >
-              ESC
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>

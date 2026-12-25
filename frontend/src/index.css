@@ -286,6 +286,95 @@
   .btn-icon-soft:active:not(:disabled) {
     transform: scale(0.94);
   }
+
+  /* دکمه ضربدر یکدست با چرخش نرم ۹۰ درجه، رنگ ملایم هاور و افکت کلیک */
+  .btn-close-modal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(241, 245, 249, 0.95);
+    color: #64748b;
+    border: 1px solid transparent;
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      transform 200ms ease;
+    cursor: pointer;
+  }
+
+  .dark .btn-close-modal {
+    background-color: rgba(30, 41, 59, 0.9);
+    color: #94a3b8;
+  }
+
+  .btn-close-modal svg {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-close-modal:hover:not(:disabled) {
+    background-color: rgba(254, 226, 226, 0.88);
+    color: #e11d48;
+    border-color: rgba(253, 164, 175, 0.6);
+  }
+
+  .dark .btn-close-modal:hover:not(:disabled) {
+    background-color: rgba(244, 63, 94, 0.16);
+    color: #fb7185;
+    border-color: rgba(244, 63, 94, 0.32);
+  }
+
+  .btn-close-modal:hover:not(:disabled) svg {
+    transform: rotate(90deg);
+  }
+
+  .btn-close-modal:active:not(:disabled) {
+    transform: scale(0.9);
+  }
+
+  .btn-close-modal:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* نسخه شیشه‌ای دکمه ضربدر برای هدرهای تیره و گرادیانی */
+  .btn-close-modal-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease,
+      transform 200ms ease;
+    cursor: pointer;
+  }
+
+  .btn-close-modal-dark svg {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-close-modal-dark:hover:not(:disabled) {
+    background-color: rgba(244, 63, 94, 0.85);
+    border-color: rgba(253, 164, 175, 0.55);
+    color: #ffffff;
+  }
+
+  .btn-close-modal-dark:hover:not(:disabled) svg {
+    transform: rotate(90deg);
+  }
+
+  .btn-close-modal-dark:active:not(:disabled) {
+    transform: scale(0.9);
+  }
+
+  .btn-close-modal-dark:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 /* انیمیشن نوار زنده خبرنامه و صرفه‌جویی (متوقف هنگام Hover) */
@@ -355,9 +444,18 @@
   .animate-progress-sheen,
   .auth-panel-enter,
   .auth-dorm-pulse,
+  .btn-close-modal,
+  .btn-close-modal svg,
+  .btn-close-modal-dark,
+  .btn-close-modal-dark svg,
   .btn-shimmer-hover::after {
     animation: none !important;
     transition: none !important;
+  }
+
+  .btn-close-modal:hover svg,
+  .btn-close-modal-dark:hover svg {
+    transform: none !important;
   }
 
   .dm-urgent-marquee-viewport {

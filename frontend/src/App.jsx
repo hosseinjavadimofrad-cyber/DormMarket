@@ -1706,13 +1706,27 @@ export default function App() {
                   <AnimatePresence>
                     {showAdvancedFilters && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
+                        initial={{ height: 0, opacity: 0, y: -6 }}
+                        animate={{ height: 'auto', opacity: 1, y: 0 }}
+                        exit={{ height: 0, opacity: 0, y: -6 }}
+                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                         className="overflow-hidden border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900/90"
                       >
-                        <div className="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                        <div className="px-4 pt-3 pb-0 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                            <Filter className="w-3.5 h-3.5 text-indigo-500" />
+                            فیلترهای پیشرفته باکس‌ها
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowAdvancedFilters(false)}
+                            aria-label="بستن فیلترهای پیشرفته"
+                            className="btn-close-modal w-7.5 h-7.5 rounded-lg shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="p-4 pt-3 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                           {/* بازه قیمت هر سهم */}
                           <div className="lg:col-span-8 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">

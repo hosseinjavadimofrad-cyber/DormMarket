@@ -2,6 +2,10 @@ import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, X, CheckCheck, Wallet, Package } from 'lucide-react';
 import { formatPersianDateTime } from '../utils/helpers';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  DRAWER_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 
 const FINANCIAL_KEYWORDS = [
   'کیف پول',
@@ -64,7 +68,7 @@ export default function NotificationDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={MODAL_BACKDROP_TRANSITION}
             onClick={onClose}
             className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs"
           />
@@ -72,10 +76,10 @@ export default function NotificationDrawer({
           {/* پنل کشویی هوشمند اعلان‌ها از سمت چپ (هماهنگ با RTL و بدون تداخل با منوی همبرگری راست) */}
           <motion.aside
             key="notif-drawer"
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '-100%' }}
-            transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            initial={{ x: '-100%', opacity: 0.7 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: '-100%', opacity: 0.7 }}
+            transition={DRAWER_PANEL_TRANSITION}
             aria-label="پنل اعلان‌های کاربر"
             className="fixed top-0 bottom-0 left-0 z-50 w-[88vw] max-w-[360px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-r border-slate-200/80 dark:border-slate-800 shadow-2xl flex flex-col tracking-normal"
           >
@@ -106,7 +110,7 @@ export default function NotificationDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="بستن پنل اعلان‌ها"
-                className="btn-icon-soft w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                className="btn-close-modal w-8.5 h-8.5 rounded-xl shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

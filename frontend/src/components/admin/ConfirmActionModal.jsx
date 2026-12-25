@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, ShieldAlert, CheckCircle2, X, Loader2 } from 'lucide-react';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../../hooks/useAnimatedClose';
 
 const TONE_CONFIG = {
   danger: {
@@ -57,7 +61,7 @@ export default function ConfirmActionModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={MODAL_BACKDROP_TRANSITION}
           onClick={() => !loading && onClose?.()}
           className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 tracking-normal"
         >
@@ -65,7 +69,7 @@ export default function ConfirmActionModal({
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
-            transition={{ duration: 0.18 }}
+            transition={MODAL_PANEL_TRANSITION}
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden"
           >
@@ -83,7 +87,7 @@ export default function ConfirmActionModal({
                 disabled={loading}
                 onClick={() => onClose?.()}
                 aria-label="بستن پنجره"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                className="btn-close-modal w-8.5 h-8.5 rounded-xl shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

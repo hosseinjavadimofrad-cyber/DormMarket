@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { formatPrice, getSmartFallbackImage } from '../utils/helpers';
 import { QUICK_ASSISTANT_CHIPS, getAssistantReply } from '../utils/chatbotEngine';
+import { DRAWER_PANEL_TRANSITION } from '../hooks/useAnimatedClose';
 
 function getStorageKey(userId) {
   return `dormmarket_support_chat_${userId || 'guest'}`;
@@ -172,10 +173,10 @@ export default function DormAssistantWidget({
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            transition={DRAWER_PANEL_TRANSITION}
             className="pointer-events-auto mb-3 w-[calc(100vw-1.5rem)] sm:w-[365px] max-w-[365px] h-[480px] max-h-[70vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl flex flex-col overflow-hidden"
           >
             {/* هدر ساده و جدی */}
@@ -204,7 +205,7 @@ export default function DormAssistantWidget({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="بستن پنجره پشتیبانی"
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors cursor-pointer"
+                  className="btn-close-modal-dark w-8 h-8 rounded-lg shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>

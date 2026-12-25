@@ -1,6 +1,11 @@
 import { useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+  DRAWER_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
+import {
   Scale,
   X,
   Trash2,
@@ -95,7 +100,7 @@ export default function CompareDrawer({
             initial={{ y: 90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 90, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            transition={DRAWER_PANEL_TRANSITION}
             className="fixed bottom-[4.65rem] md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl"
           >
             <div className="rounded-2xl bg-slate-900/95 dark:bg-slate-900/95 backdrop-blur-xl text-white border border-white/15 shadow-2xl shadow-slate-950/35 px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
@@ -170,14 +175,15 @@ export default function CompareDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={MODAL_BACKDROP_TRANSITION}
             onClick={onCloseModal}
             className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              transition={{ duration: 0.22 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={MODAL_PANEL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden"
             >
@@ -213,7 +219,7 @@ export default function CompareDrawer({
                     type="button"
                     onClick={onCloseModal}
                     aria-label="بستن مقایسه"
-                    className="btn-icon-soft w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                    className="btn-close-modal w-9 h-9 rounded-xl shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>

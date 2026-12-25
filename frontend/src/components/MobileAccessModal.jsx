@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   X,
@@ -36,14 +40,7 @@ export default function MobileAccessModal({ onClose }) {
     typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
   const [urlInput, setUrlInput] = useState(defaultUrl);
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const { isClosing, handleClose } = useAnimatedClose(onClose);
 
   const trimmedUrl = urlInput.trim();
   const urlValid = isValidHttpUrl(trimmedUrl);
@@ -64,19 +61,21 @@ export default function MobileAccessModal({ onClose }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto font-sans"
+      className={`fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto font-sans ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 14 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.2 }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[92vh] overflow-y-auto tracking-normal"
       >
         {/* هدر مودال */}
@@ -97,9 +96,9 @@ export default function MobileAccessModal({ onClose }) {
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="بستن مودال اتصال موبایل"
-            className="btn-icon-soft w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white shrink-0"
+            className="btn-close-modal-dark w-9 h-9 rounded-xl shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

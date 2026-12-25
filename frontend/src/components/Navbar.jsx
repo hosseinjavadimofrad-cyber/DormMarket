@@ -31,6 +31,10 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice, isAdminUser, ACCENT_THEMES } from '../utils/helpers';
 import NotificationDrawer from './NotificationDrawer';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  DRAWER_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 
 export default function Navbar({
   activeTab,
@@ -496,10 +500,10 @@ export default function Navbar({
                   <AnimatePresence>
                     {profileMenuOpen && (
                       <motion.div
-                        initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                        initial={{ opacity: 0, y: 6, scale: 0.96 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                        transition={{ duration: 0.14 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                         className="fixed sm:absolute left-3 right-3 sm:left-0 sm:right-auto mt-2 sm:w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden z-50"
                       >
                         <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60">
@@ -619,17 +623,17 @@ export default function Navbar({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={MODAL_BACKDROP_TRANSITION}
               onClick={() => setDrawerOpen(false)}
               className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm"
             />
 
             <motion.aside
               key="drawer-panel"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              initial={{ x: '100%', opacity: 0.7 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: '100%', opacity: 0.7 }}
+              transition={DRAWER_PANEL_TRANSITION}
               aria-label="منوی کشویی ناوبری"
               className="fixed top-0 right-0 bottom-0 z-[55] w-[86vw] max-w-[345px] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-l border-slate-200/80 dark:border-slate-800 shadow-2xl flex flex-col overflow-y-auto tracking-normal"
             >
@@ -651,7 +655,7 @@ export default function Navbar({
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="بستن منو"
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  className="btn-close-modal w-8.5 h-8.5 rounded-xl shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>

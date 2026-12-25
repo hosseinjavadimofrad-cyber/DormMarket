@@ -1,20 +1,22 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import useAnimatedClose, { MODAL_BACKDROP_TRANSITION } from '../hooks/useAnimatedClose';
 
 export default function ImageLightbox({ src, alt = 'تصویر کالا', caption = '', onClose }) {
   const [scale, setScale] = useState(1);
+  const { isClosing, handleClose } = useAnimatedClose(onClose, { listenEscape: false });
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') handleClose();
       if (e.key === '+' || e.key === '=') setScale((s) => Math.min(2.6, Number((s + 0.35).toFixed(2))));
       if (e.key === '-') setScale((s) => Math.max(1, Number((s - 0.35).toFixed(2))));
       if (e.key === '0') setScale(1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [handleClose]);
 
   if (!src) return null;
 
@@ -25,13 +27,15 @@ export default function ImageLightbox({ src, alt = 'تصویر کالا', captio
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[70] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 tracking-normal"
+      className={`fixed inset-0 z-[70] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 tracking-normal ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       {/* نوار کنترل زوم بالای صفحه */}
       <div className="w-full max-w-4xl flex items-center justify-between gap-3 text-white z-10">
@@ -81,10 +85,10 @@ export default function ImageLightbox({ src, alt = 'تصویر کالا', captio
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             title="بستن (ESC)"
             aria-label="بستن نمایش تمام‌صفحه"
-            className="btn-icon-soft w-9 h-9 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white mr-1"
+            className="btn-close-modal-dark w-9 h-9 rounded-xl mr-1"
           >
             <X className="w-4 h-4" />
           </button>
@@ -94,7 +98,7 @@ export default function ImageLightbox({ src, alt = 'تصویر کالا', captio
       {/* ناحیه نمایش تصویر */}
       <div
         onClick={(e) => {
-          if (e.target === e.currentTarget) onClose?.();
+          if (e.target === e.currentTarget) handleClose();
         }}
         className="flex-1 w-full flex items-center justify-center overflow-auto py-4"
       >
@@ -102,8 +106,8 @@ export default function ImageLightbox({ src, alt = 'تصویر کالا', captio
           src={src}
           alt={alt}
           onClick={() => (scale > 1 ? resetZoom() : zoomIn())}
-          animate={{ scale }}
-          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+          animate={{ scale: isClosing ? 0.94 : scale, opacity: isClosing ? 0 : 1 }}
+          transition={isClosing ? MODAL_BACKDROP_TRANSITION : { type: 'spring', stiffness: 260, damping: 24 }}
           className={`max-h-[78vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl border border-white/15 select-none ${
             scale > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
           }`}

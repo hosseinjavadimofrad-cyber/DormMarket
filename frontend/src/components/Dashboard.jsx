@@ -30,6 +30,7 @@ import {
   KeyRound,
   TrendingDown,
   PiggyBank,
+  X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../services/api';
@@ -43,6 +44,10 @@ import {
   extractDrfErrors,
 } from '../utils/helpers';
 import CountdownTimer from './CountdownTimer';
+import {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 import RatingModal from './RatingModal';
 import ConfirmActionModal from './admin/ConfirmActionModal';
 import EmptyStateIllustration from './EmptyStateIllustration';
@@ -139,6 +144,15 @@ export default function Dashboard({
   useEffect(() => {
     Promise.resolve().then(() => setSubTab(initialTab));
   }, [initialTab]);
+
+  useEffect(() => {
+    if (!disputeTarget) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && !disputeSubmitting) setDisputeTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [disputeTarget, disputeSubmitting]);
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -1242,29 +1256,42 @@ export default function Dashboard({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-xs overflow-y-auto"
+            transition={MODAL_BACKDROP_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-sm overflow-y-auto"
             onClick={() => !disputeSubmitting && setDisputeTarget(null)}
           >
             <motion.form
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              transition={MODAL_PANEL_TRANSITION}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSubmitDispute}
               className="w-full max-w-md mx-auto rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-5 sm:p-6 space-y-4"
             >
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      ثبت گزارش اختلاف مالی امانی
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      باکس: {disputeTarget.campaign_name} ({formatPrice(disputeTarget.total_cost)} تومان)
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    ثبت گزارش اختلاف مالی امانی
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                    باکس: {disputeTarget.campaign_name} ({formatPrice(disputeTarget.total_cost)} تومان)
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  disabled={disputeSubmitting}
+                  onClick={() => setDisputeTarget(null)}
+                  aria-label="بستن پنجره ثبت اختلاف"
+                  className="btn-close-modal w-8.5 h-8.5 rounded-xl shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
               <div className="space-y-1.5">

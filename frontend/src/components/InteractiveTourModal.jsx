@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { STORE_BRAND_LIST } from '../utils/helpers';
 import { StoreLogo, ZarinpalLogo } from './BrandLogos';
+import useAnimatedClose, {
+  MODAL_BACKDROP_TRANSITION,
+  MODAL_PANEL_TRANSITION,
+} from '../hooks/useAnimatedClose';
 
 const TOUR_STEPS = [
   {
@@ -74,16 +78,17 @@ const TOUR_STEPS = [
 export default function InteractiveTourModal({ onClose, onOpenCreate }) {
   const [stepIdx, setStepIdx] = useState(0);
   const [imgFailed, setImgFailed] = useState({});
+  const { isClosing, handleClose } = useAnimatedClose(onClose, { listenEscape: false });
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleClose();
       if (e.key === 'ArrowLeft') setStepIdx((i) => Math.min(TOUR_STEPS.length - 1, i + 1));
       if (e.key === 'ArrowRight') setStepIdx((i) => Math.max(0, i - 1));
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  }, [handleClose]);
 
   const current = TOUR_STEPS[stepIdx];
   const Icon = current.icon;
@@ -92,19 +97,21 @@ export default function InteractiveTourModal({ onClose, onOpenCreate }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      animate={{ opacity: isClosing ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
+      transition={MODAL_BACKDROP_TRANSITION}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
-      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto tracking-normal"
+      className={`fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto tracking-normal ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.22, ease: 'easeOut' }}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={isClosing ? { opacity: 0, scale: 0.95, y: 12 } : { opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 12 }}
+        transition={MODAL_PANEL_TRANSITION}
         className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden my-auto"
       >
         <AnimatePresence mode="wait">
@@ -130,9 +137,9 @@ export default function InteractiveTourModal({ onClose, onOpenCreate }) {
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="بستن تور راهنما"
-                className="absolute top-3.5 left-3.5 p-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white transition-colors cursor-pointer"
+                className="btn-close-modal-dark absolute top-3.5 left-3.5 w-9 h-9 rounded-xl backdrop-blur-md"
               >
                 <X className="w-4 h-4" />
               </button>
