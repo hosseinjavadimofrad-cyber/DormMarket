@@ -541,57 +541,99 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
   const statCards = [
     {
       title: 'مجموع موجودی کیف پول‌ها',
-      value: `${formatPrice(stats?.total_wallet)} تومان`,
+      amount: formatPrice(stats?.total_wallet),
+      unit: 'تومان',
       hint: 'اعتبار در گردش حساب دانشجویان',
       icon: Wallet,
-      topBar: 'bg-gradient-to-l from-indigo-500 to-violet-500',
+      cardBg:
+        'bg-gradient-to-br from-indigo-50/95 via-white to-violet-50/85 dark:from-indigo-950/55 dark:via-[#10182B] dark:to-violet-950/35 border-indigo-200/85 dark:border-indigo-500/30',
+      glowBg: 'bg-indigo-400/20 dark:bg-indigo-500/20',
+      topBar: 'bg-gradient-to-l from-indigo-500 via-violet-500 to-purple-500',
       iconStyle:
-        'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20',
+        'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/35',
+      valueColor: 'text-indigo-950 dark:text-white',
+      hintBadge:
+        'bg-indigo-100/85 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 border-indigo-200/75 dark:border-indigo-500/30',
     },
     {
       title: 'مجموع شارژ موفق بانکی',
-      value: `${formatPrice(stats?.total_transactions)} تومان`,
+      amount: formatPrice(stats?.total_transactions),
+      unit: 'تومان',
       hint: 'واریزهای تاییدشده درگاه زرین‌پال',
       icon: CreditCard,
-      topBar: 'bg-gradient-to-l from-emerald-500 to-teal-500',
+      cardBg:
+        'bg-gradient-to-br from-emerald-50/95 via-white to-teal-50/85 dark:from-emerald-950/55 dark:via-[#10182B] dark:to-teal-950/35 border-emerald-200/85 dark:border-emerald-500/30',
+      glowBg: 'bg-emerald-400/20 dark:bg-emerald-500/20',
+      topBar: 'bg-gradient-to-l from-emerald-500 via-teal-500 to-cyan-500',
       iconStyle:
-        'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-500/20',
+        'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/35',
+      valueColor: 'text-emerald-950 dark:text-white',
+      hintBadge:
+        'bg-emerald-100/85 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-200/75 dark:border-emerald-500/30',
     },
     {
       title: 'حجم تسویه‌شده با سرگروه‌ها',
-      value: `${formatPrice(stats?.total_settled_volume || 0)} تومان`,
+      amount: formatPrice(stats?.total_settled_volume || 0),
+      unit: 'تومان',
       hint: 'آزادسازی امانی پس از تایید تحویل',
       icon: TrendingUp,
-      topBar: 'bg-gradient-to-l from-amber-500 to-orange-500',
+      cardBg:
+        'bg-gradient-to-br from-amber-50/95 via-white to-orange-50/85 dark:from-amber-950/50 dark:via-[#10182B] dark:to-orange-950/35 border-amber-200/90 dark:border-amber-500/30',
+      glowBg: 'bg-amber-400/22 dark:bg-amber-500/20',
+      topBar: 'bg-gradient-to-l from-amber-500 via-orange-500 to-rose-400',
       iconStyle:
-        'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/20',
+        'bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/35',
+      valueColor: 'text-amber-950 dark:text-white',
+      hintBadge:
+        'bg-amber-100/85 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 border-amber-200/80 dark:border-amber-500/30',
     },
     {
       title: 'کل دانشجویان ثبت‌نامی',
-      value: `${formatPrice(stats?.total_users)} نفر`,
+      amount: formatPrice(stats?.total_users),
+      unit: 'نفر',
       hint: `${formatPrice(stats?.active_users ?? stats?.total_users)} حساب کاربری فعال`,
       icon: Users,
-      topBar: 'bg-gradient-to-l from-violet-500 to-fuchsia-500',
+      cardBg:
+        'bg-gradient-to-br from-fuchsia-50/90 via-white to-purple-50/85 dark:from-fuchsia-950/45 dark:via-[#10182B] dark:to-violet-950/35 border-fuchsia-200/85 dark:border-fuchsia-500/30',
+      glowBg: 'bg-fuchsia-400/20 dark:bg-fuchsia-500/20',
+      topBar: 'bg-gradient-to-l from-violet-500 via-fuchsia-500 to-pink-500',
       iconStyle:
-        'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-sm shadow-violet-500/20',
+        'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white shadow-lg shadow-fuchsia-500/35',
+      valueColor: 'text-fuchsia-950 dark:text-white',
+      hintBadge:
+        'bg-fuchsia-100/80 dark:bg-fuchsia-500/15 text-fuchsia-800 dark:text-fuchsia-200 border-fuchsia-200/75 dark:border-fuchsia-500/30',
     },
     {
       title: 'باکس‌های فعال و در جریان',
-      value: `${formatPrice(stats?.active_campaigns)} فعال`,
+      amount: formatPrice(stats?.active_campaigns),
+      unit: 'فعال',
       hint: `${formatPrice(inProgressCount)} باکس در انتظار خرید یا تحویل`,
       icon: Package,
-      topBar: 'bg-gradient-to-l from-sky-500 to-cyan-500',
+      cardBg:
+        'bg-gradient-to-br from-sky-50/95 via-white to-cyan-50/85 dark:from-sky-950/50 dark:via-[#10182B] dark:to-cyan-950/35 border-sky-200/85 dark:border-sky-500/30',
+      glowBg: 'bg-sky-400/20 dark:bg-sky-500/20',
+      topBar: 'bg-gradient-to-l from-sky-500 via-cyan-500 to-blue-500',
       iconStyle:
-        'bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-sm shadow-sky-500/20',
+        'bg-gradient-to-br from-sky-500 to-cyan-600 text-white shadow-lg shadow-sky-500/35',
+      valueColor: 'text-sky-950 dark:text-white',
+      hintBadge:
+        'bg-sky-100/85 dark:bg-sky-500/15 text-sky-800 dark:text-sky-200 border-sky-200/75 dark:border-sky-500/30',
     },
     {
       title: 'باکس‌های تحویل و تسویه‌شده',
-      value: `${formatPrice(stats?.delivered_campaigns || 0)} باکس`,
+      amount: formatPrice(stats?.delivered_campaigns || 0),
+      unit: 'باکس',
       hint: `${formatPrice(stats?.expired_campaigns || 0)} باکس منقضی‌شده و بازگشت وجه`,
       icon: CheckCircle2,
-      topBar: 'bg-gradient-to-l from-teal-500 to-emerald-500',
+      cardBg:
+        'bg-gradient-to-br from-teal-50/95 via-white to-emerald-50/85 dark:from-teal-950/50 dark:via-[#10182B] dark:to-emerald-950/35 border-teal-200/85 dark:border-teal-500/30',
+      glowBg: 'bg-teal-400/20 dark:bg-teal-500/20',
+      topBar: 'bg-gradient-to-l from-teal-500 via-emerald-500 to-green-500',
       iconStyle:
-        'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-sm shadow-teal-500/20',
+        'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-lg shadow-teal-500/35',
+      valueColor: 'text-teal-950 dark:text-white',
+      hintBadge:
+        'bg-teal-100/85 dark:bg-teal-500/15 text-teal-800 dark:text-teal-200 border-teal-200/75 dark:border-teal-500/30',
     },
   ];
 
@@ -606,7 +648,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
     (activeTab === 'transactions' && txLoading);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 tracking-normal">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 space-y-6 tracking-normal">
       {/* هدر پنل مدیریت */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -701,25 +743,38 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
               return (
                 <div
                   key={card.title}
-                  className="rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-700/50 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all overflow-hidden"
+                  className={`group relative rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden ${card.cardBg}`}
                 >
-                  <div className={`h-1 w-full ${card.topBar}`} />
-                  <div className="p-5 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <div className={`h-1.5 w-full ${card.topBar}`} />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-10 -left-10 w-32 h-32 rounded-full blur-2xl transition-opacity duration-300 opacity-75 group-hover:opacity-100 ${card.glowBg}`}
+                  />
+                  <div className="relative z-10 p-5 sm:p-6 flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
                         {card.title}
                       </p>
-                      <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-2 tabular-nums">
-                        {card.value}
+                      <p
+                        className={`text-2xl sm:text-3xl font-black tracking-tight leading-none flex flex-wrap items-baseline gap-1.5 ${card.valueColor}`}
+                      >
+                        <span dir="ltr" className="inline-block tabular-nums">
+                          {card.amount}
+                        </span>
+                        <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">
+                          {card.unit}
+                        </span>
                       </p>
-                      <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-1.5 tabular-nums">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11px] font-bold tabular-nums ${card.hintBadge}`}
+                      >
                         {card.hint}
-                      </p>
+                      </span>
                     </div>
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconStyle}`}
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${card.iconStyle}`}
                     >
-                      <Icon className="w-5 h-5" />
+                      <Icon className="w-6 h-6" />
                     </div>
                   </div>
                 </div>
@@ -915,7 +970,10 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             <td className="py-3.5 px-4 min-w-[180px]">
                               <div className="flex items-center justify-between text-[11px] font-bold tabular-nums mb-1">
                                 <span className="text-slate-800 dark:text-slate-200">
-                                  {formatPrice(camp.gross_price)} تومان
+                                  <span dir="ltr" className="inline-block tabular-nums">
+                                    {formatPrice(camp.gross_price)}
+                                  </span>{' '}
+                                  تومان
                                 </span>
                                 <span className="text-slate-500 dark:text-slate-400">
                                   {formatPrice(reservedShares)} / {formatPrice(camp.total_capacity)} سهم
@@ -1073,8 +1131,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
                         <div>
                           <span className="text-[11px] text-slate-400">قیمت کل</span>
-                          <p className="font-bold text-slate-900 dark:text-white tabular-nums">
-                            {formatPrice(camp.gross_price)} تومان
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {formatPrice(camp.gross_price)}
+                            </span>{' '}
+                            تومان
                           </p>
                         </div>
                         <div>
@@ -1300,8 +1361,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <span className="font-bold text-slate-900 dark:text-white tabular-nums">
-                                {formatPrice(u.wallet_balance)} تومان
+                              <span className="font-bold text-slate-900 dark:text-white">
+                                <span dir="ltr" className="inline-block tabular-nums">
+                                  {formatPrice(u.wallet_balance)}
+                                </span>{' '}
+                                تومان
                               </span>
                             </td>
 
@@ -1431,8 +1495,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-950/50 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800">
                         <div>
                           <span className="text-[11px] text-slate-400">کیف پول</span>
-                          <p className="font-bold text-slate-900 dark:text-white tabular-nums">
-                            {formatPrice(u.wallet_balance)} تومان
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {formatPrice(u.wallet_balance)}
+                            </span>{' '}
+                            تومان
                           </p>
                         </div>
                         <div>
@@ -1497,8 +1564,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   مجموع واریزها (بر اساس فیلتر فعلی)
                 </p>
-                <p className="text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-                  + {formatPrice(txData.summary?.total_credit || 0)} تومان
+                <p className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 flex items-baseline gap-1.5">
+                  <span dir="ltr" className="inline-block tabular-nums">
+                    +{formatPrice(txData.summary?.total_credit || 0)}
+                  </span>
+                  <span className="text-xs font-bold">تومان</span>
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -1511,8 +1581,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   مجموع برداشت‌ها (بر اساس فیلتر فعلی)
                 </p>
-                <p className="text-lg sm:text-xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
-                  - {formatPrice(txData.summary?.total_debit || 0)} تومان
+                <p className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 mt-1 flex items-baseline gap-1.5">
+                  <span dir="ltr" className="inline-block tabular-nums">
+                    -{formatPrice(txData.summary?.total_debit || 0)}
+                  </span>
+                  <span className="text-xs font-bold">تومان</span>
                 </p>
               </div>
               <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200/70 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
@@ -1671,16 +1744,24 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
 
                             <td className="py-3.5 px-4 text-left whitespace-nowrap">
                               <p
-                                className={`font-bold tabular-nums ${
+                                className={`font-bold ${
                                   isCredit
                                     ? 'text-emerald-600 dark:text-emerald-400'
                                     : 'text-rose-600 dark:text-rose-400'
                                 }`}
                               >
-                                {isCredit ? '+' : '-'} {formatPrice(tx.amount)} تومان
+                                <span dir="ltr" className="inline-block tabular-nums">
+                                  {isCredit ? '+' : '-'}
+                                  {formatPrice(tx.amount)}
+                                </span>{' '}
+                                تومان
                               </p>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
-                                مانده: {formatPrice(tx.balance_after)} تومان
+                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                مانده:{' '}
+                                <span dir="ltr" className="inline-block tabular-nums">
+                                  {formatPrice(tx.balance_after)}
+                                </span>{' '}
+                                تومان
                               </p>
                             </td>
                           </tr>
@@ -1725,10 +1806,18 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                                 : 'text-rose-600 dark:text-rose-400'
                             }`}
                           >
-                            {isCredit ? '+' : '-'} {formatPrice(tx.amount)} ت
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {isCredit ? '+' : '-'}
+                              {formatPrice(tx.amount)}
+                            </span>{' '}
+                            تومان
                           </p>
                           <p className="text-[10px] text-slate-400">
-                            مانده: {formatPrice(tx.balance_after)} ت
+                            مانده:{' '}
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {formatPrice(tx.balance_after)}
+                            </span>{' '}
+                            تومان
                           </p>
                         </div>
                       </div>
@@ -1833,7 +1922,20 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                           <span>خریدار: <strong className="text-slate-700 dark:text-slate-200">{d.opened_by_name}</strong>{d.opened_by_phone ? ` (${d.opened_by_phone})` : ''}</span>
                           <span>سرگروه: <strong className="text-slate-700 dark:text-slate-200">{d.leader_name}</strong>{d.leader_phone ? ` (${d.leader_phone})` : ''}</span>
-                          <span className="tabular-nums">مبلغ مورد اختلاف: <strong className="text-rose-600 dark:text-rose-400">{formatPrice(d.disputed_amount)} تومان</strong> ({formatPrice(d.reserved_shares)} سهم)</span>
+                          <span>
+                            مبلغ مورد اختلاف:{' '}
+                            <strong className="text-rose-600 dark:text-rose-400">
+                              <span dir="ltr" className="inline-block tabular-nums">
+                                {formatPrice(d.disputed_amount)}
+                              </span>{' '}
+                              تومان
+                            </strong>{' '}
+                            (
+                            <span dir="ltr" className="inline-block tabular-nums">
+                              {formatPrice(d.reserved_shares)}
+                            </span>{' '}
+                            سهم)
+                          </span>
                         </div>
                       </div>
                       <span className="text-[11px] text-slate-400 tabular-nums shrink-0">

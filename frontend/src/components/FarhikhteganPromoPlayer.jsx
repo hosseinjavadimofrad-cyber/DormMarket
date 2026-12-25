@@ -36,6 +36,16 @@ const TOTAL_DURATION_MS = 24000;
 const SCENE_DURATION_MS = 6000;
 const OPTIONAL_VIDEO_URL = '/videos/farhikhtegan-promo.mp4';
 
+const SCENE_DISSOLVE_TRANSITION = {
+  duration: 0.54,
+  ease: [0.22, 1, 0.36, 1],
+};
+
+const CAPTION_TRANSITION = {
+  duration: 0.28,
+  ease: [0.22, 1, 0.36, 1],
+};
+
 const SCENES = [
   { id: 0, startMs: 0, badge: 'سکانس ۱', label: '۱. خوابگاه‌های دانشجویی' },
   { id: 1, startMs: 6000, badge: 'سکانس ۲', label: '۲. صرفه‌جویی عمده' },
@@ -381,11 +391,11 @@ function SceneOneDormitory({ sceneProgress }) {
   return (
     <motion.div
       key="promo-scene-1"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35 }}
-      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden select-none bg-slate-950"
+      initial={{ opacity: 0, scale: 1.045 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.965 }}
+      transition={SCENE_DISSOLVE_TRANSITION}
+      className="absolute inset-0 w-full h-full overflow-hidden select-none bg-slate-950 will-change-transform"
     >
       {/* هر دو فریم هم‌زاویه باندل‌شده توسط Vite داخل ظرف مشترک Ken Burns */}
       <div className="absolute inset-0 dm-ken-burns">
@@ -494,11 +504,11 @@ function SceneTwoGroupSavings({ sceneProgress }) {
   return (
     <motion.div
       key="promo-scene-2"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35 }}
-      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#3b0764] p-2.5 sm:p-5 flex flex-col justify-center gap-2.5 sm:gap-4 select-none"
+      initial={{ opacity: 0, scale: 1.045 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.965 }}
+      transition={SCENE_DISSOLVE_TRANSITION}
+      className="absolute inset-0 w-full h-full overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#3b0764] p-2.5 sm:p-5 flex flex-col justify-center gap-2.5 sm:gap-4 select-none will-change-transform"
     >
       <div className="pointer-events-none absolute -top-16 -left-16 w-56 h-56 rounded-full bg-violet-500/25 blur-3xl animate-float-slow" />
       <div className="pointer-events-none absolute -bottom-16 -right-16 w-56 h-56 rounded-full bg-emerald-400/20 blur-3xl animate-float-delayed" />
@@ -593,15 +603,15 @@ function SceneTwoGroupSavings({ sceneProgress }) {
   );
 }
 
-/* سکانس ۳: کامیون/ون تحویل براق سه‌بعدی بزرگ و واضح روی پس‌زمینه باندل‌شده جاده و سردر خوابگاه فرهیختگان */
+/* سکانس ۳: کامیون/ون تحویل براق سه‌بعدی بزرگ و واضح روی پس‌زمینه باندل‌شده جاده و سردر خوابگاه */
 function SceneThreeEscrowDelivery({ sceneProgress }) {
-  // حرکت نرم و واضح از سمت راست جاده تا مرکز-چپ جلوی سردر نورانی خوابگاه
+  // حرکت نرم و شتاب‌یافته GPU از سمت راست جاده تا مرکز-چپ جلوی سردر نورانی خوابگاه
   const travelT = Math.min(1, sceneProgress / 0.66);
   const easedT = 1 - Math.pow(1 - travelT, 2.4);
 
   const vanLeftPct = 82 - easedT * 63; // از ۸۲٪ (ورود روان از راست) تا ۱۹٪ (مرکز-چپ جلوی سردر)
   const vanBottomPct = 16 - easedT * 8; // هم‌تراز با آسفالت از ۱۶٪ تا ۸٪
-  const vanScale = 0.86 + easedT * 0.18; // همیشه بزرگ، خوانا و پرجزئیات در موبایل و دسکتاپ
+  const vanScale = 0.86 + easedT * 0.18;
   const isMoving = travelT < 0.985;
   const isBraking = travelT >= 0.74 && travelT < 0.99;
   const arrived = sceneProgress >= 0.66;
@@ -609,18 +619,20 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
   return (
     <motion.div
       key="promo-scene-3"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35 }}
-      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden bg-slate-950 select-none"
+      initial={{ opacity: 0, scale: 1.045 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.965 }}
+      transition={SCENE_DISSOLVE_TRANSITION}
+      className="absolute inset-0 w-full h-full overflow-hidden bg-slate-950 select-none will-change-transform"
     >
-      {/* پس‌زمینه سینمایی باندل‌شده با Vite (تضمین ۱۰۰٪ لود بدون 404 در Django) */}
-      <img
-        src={deliveryCampusBgImg}
-        alt="جاده و سردر نورانی خوابگاه دانشجویی"
-        className="absolute inset-0 w-full h-full object-cover object-bottom"
-      />
+      {/* پس‌زمینه سینمایی با حرکت ظریف Ken Burns (فقط transform برای ۶۰ فریم روان) */}
+      <div className="absolute inset-0 dm-ken-burns-subtle">
+        <img
+          src={deliveryCampusBgImg}
+          alt="جاده و سردر نورانی خوابگاه دانشجویی"
+          className="w-full h-full object-cover object-bottom"
+        />
+      </div>
       {/* سایه بسیار ملایم فقط در لبه بالایی برای خوانایی بج‌ها؛ جاده و کامیون کاملاً روشن بمانند */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/65 to-transparent" />
 
@@ -679,7 +691,7 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
         style={{
           left: `${vanLeftPct}%`,
           bottom: `${vanBottomPct}%`,
-          transform: `scale(${vanScale})`,
+          transform: `translate3d(0, 0, 0) scale(${vanScale})`,
           transformOrigin: 'bottom center',
         }}
       >
@@ -689,16 +701,16 @@ function SceneThreeEscrowDelivery({ sceneProgress }) {
   );
 }
 
-/* سکانس ۴: پایان‌بندی برند DormMarket با چیدمان فشرده و کاملاً وسط‌چین بدون بریدگی در موبایل */
+/* سکانس ۴: پایان‌بندی برند DormMarket با ورود مرحله‌ای ۶۰ فریم و وسط‌چین کامل بدون بریدگی در موبایل */
 function SceneFourBrandFinale({ onExploreBoxes }) {
   return (
     <motion.div
       key="promo-scene-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
-      className="relative flex-1 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] overflow-hidden flex flex-col items-center justify-center text-center px-4 py-3 sm:py-6 select-none"
+      initial={{ opacity: 0, scale: 1.045 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.965 }}
+      transition={SCENE_DISSOLVE_TRANSITION}
+      className="absolute inset-0 w-full h-full overflow-hidden flex flex-col items-center justify-center text-center px-4 py-3 sm:py-6 select-none will-change-transform"
       style={{
         backgroundImage:
           'radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--brand-primary-hex) 65%, #312e81), #090d20 78%)',
@@ -728,37 +740,43 @@ function SceneFourBrandFinale({ onExploreBoxes }) {
         ))}
       </div>
 
-      <motion.div
-        initial={{ scale: 0.86, opacity: 0, filter: 'blur(6px)' }}
-        animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 flex flex-col items-center justify-center gap-2 sm:gap-4 max-w-md px-2"
-      >
-        <div
+      <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 sm:gap-4 max-w-md px-2">
+        <motion.div
+          initial={{ scale: 0.78, opacity: 0, y: 12 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
           className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center text-white shadow-2xl border border-white/30 shrink-0"
           style={{ backgroundImage: 'var(--brand-gradient)' }}
         >
           <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8" />
-        </div>
+        </motion.div>
 
-        <div className="space-y-1">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-1"
+        >
           <p dir="ltr" className="text-xl sm:text-3xl font-bold text-white tracking-normal drop-shadow-sm">
             DormMarket
           </p>
           <p className="text-xs sm:text-sm font-semibold text-white/95 leading-relaxed">
             بازارچه هوشمند خوابگاه‌های دانشجویی
           </p>
-        </div>
+        </motion.div>
 
-        <button
+        <motion.button
           type="button"
+          initial={{ opacity: 0, y: 10, scale: 0.94 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.42, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
           onClick={onExploreBoxes}
           className="btn-shimmer-hover inline-flex items-center justify-center gap-2 px-4 py-2 sm:px-6 sm:py-2.5 rounded-2xl bg-white text-slate-900 hover:bg-slate-50 text-xs sm:text-sm font-semibold shadow-xl shadow-slate-950/35 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer shrink-0"
         >
           <span>مشاهده باکس‌های فعال</span>
           <ArrowLeft className="w-4 h-4 shrink-0 text-[var(--brand-primary-hex)]" />
-        </button>
-      </motion.div>
+        </motion.button>
+      </div>
     </motion.div>
   );
 }
@@ -788,10 +806,12 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
   const [isMuted, setIsMuted] = useState(false);
   const [hasRealVideo, setHasRealVideo] = useState(false);
   const [useRealVideo, setUseRealVideo] = useState(false);
+  const [sceneSweepNonce, setSceneSweepNonce] = useState(0);
 
   const rafRef = useRef(null);
   const lastFrameRef = useRef(null);
   const prevSceneRef = useRef(0);
+  const lastSweepSceneRef = useRef(0);
   const sfxFlagsRef = useRef({
     waveWhoosh: false,
     waveChime: false,
@@ -892,6 +912,13 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
   const overallPercent = Math.min(100, (elapsedMs / TOTAL_DURATION_MS) * 100);
   const currentSceneMeta = SCENES[activeSceneIdx] || SCENES[0];
   const currentCaption = getSceneCaption(activeSceneIdx, sceneProgress);
+
+  useEffect(() => {
+    if (activeSceneIdx !== lastSweepSceneRef.current) {
+      lastSweepSceneRef.current = activeSceneIdx;
+      setSceneSweepNonce((n) => n + 1);
+    }
+  }, [activeSceneIdx]);
 
   useEffect(() => {
     if (!isPlaying || useRealVideo || isClosing) return;
@@ -1071,8 +1098,8 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
 
         {/* بدنه قابل اسکرول ایمن برای نمایشگرهای کوتاه موبایل */}
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
-          {/* صحنه نمایش با حداقل ارتفاع مطمئن و وسط‌چین کامل در موبایل و دسکتاپ */}
-          <div className="relative shrink-0 w-full min-h-[290px] sm:min-h-[360px] md:min-h-[390px] flex flex-col justify-center bg-slate-950 overflow-hidden">
+          {/* صحنه نمایش با ترنزیشن هم‌پوشان سینمایی Cross-Dissolve + موج نور گذرا */}
+          <div className="relative shrink-0 w-full h-[290px] sm:h-[360px] md:h-[390px] min-h-[290px] sm:min-h-[360px] md:min-h-[390px] bg-slate-950 overflow-hidden">
             {useRealVideo && hasRealVideo ? (
               <video
                 src={OPTIONAL_VIDEO_URL}
@@ -1083,35 +1110,61 @@ function PromoVideoModal({ onClose, onExploreBoxes, audioEngine }) {
                 className="w-full h-full min-h-[290px] sm:min-h-[360px] object-cover"
               />
             ) : (
-              <AnimatePresence mode="wait">
-                {activeSceneIdx === 0 && (
-                  <SceneOneDormitory key="s1" sceneProgress={sceneProgress} />
+              <>
+                <AnimatePresence mode="sync" initial={false}>
+                  {activeSceneIdx === 0 && (
+                    <SceneOneDormitory key="s1" sceneProgress={sceneProgress} />
+                  )}
+                  {activeSceneIdx === 1 && (
+                    <SceneTwoGroupSavings key="s2" sceneProgress={sceneProgress} />
+                  )}
+                  {activeSceneIdx === 2 && (
+                    <SceneThreeEscrowDelivery key="s3" sceneProgress={sceneProgress} />
+                  )}
+                  {activeSceneIdx === 3 && (
+                    <SceneFourBrandFinale key="s4" onExploreBoxes={handleExploreFromFinale} />
+                  )}
+                </AnimatePresence>
+
+                {/* موج نور سینمایی ظریف هنگام انتقال بین سکانس‌ها */}
+                {sceneSweepNonce > 0 && (
+                  <div
+                    key={`scene-light-sweep-${sceneSweepNonce}`}
+                    aria-hidden="true"
+                    className="dm-scene-light-sweep pointer-events-none absolute inset-y-0 left-0 w-[60%] z-40 bg-gradient-to-r from-transparent via-violet-300/35 to-transparent"
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(90deg, transparent 0%, rgba(167,139,250,0.22) 32%, rgba(255,255,255,0.42) 50%, rgba(34,211,238,0.24) 68%, transparent 100%)',
+                    }}
+                  />
                 )}
-                {activeSceneIdx === 1 && (
-                  <SceneTwoGroupSavings key="s2" sceneProgress={sceneProgress} />
-                )}
-                {activeSceneIdx === 2 && (
-                  <SceneThreeEscrowDelivery key="s3" sceneProgress={sceneProgress} />
-                )}
-                {activeSceneIdx === 3 && (
-                  <SceneFourBrandFinale key="s4" onExploreBoxes={handleExploreFromFinale} />
-                )}
-              </AnimatePresence>
+              </>
             )}
           </div>
 
-          {/* نوار زیرنویس اختصاصی و کاملاً مجزا زیر صحنه (بدون هیچ تداخلی با کامیون، جاده یا ساختمان) */}
+          {/* نوار زیرنویس اختصاصی و مجزا زیر صحنه با انیمیشن بسیار نرم fade + slide-up */}
           {!useRealVideo && (
-            <div className="shrink-0 px-3.5 sm:px-5 py-2.5 bg-gradient-to-l from-slate-950 via-slate-900/95 to-slate-950 border-t border-white/10 flex items-start sm:items-center gap-2.5">
-              <span
-                className="shrink-0 mt-0.5 sm:mt-0 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-white"
-                style={{ backgroundImage: 'var(--brand-gradient)' }}
-              >
-                {currentSceneMeta.badge}
-              </span>
-              <p className="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed">
-                {currentCaption}
-              </p>
+            <div className="shrink-0 px-3.5 sm:px-5 py-2.5 min-h-[54px] sm:min-h-[52px] bg-gradient-to-l from-slate-950 via-slate-900/95 to-slate-950 border-t border-white/10 flex items-start sm:items-center gap-2.5 overflow-hidden">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={`${activeSceneIdx}-${currentCaption}`}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={CAPTION_TRANSITION}
+                  className="flex items-start sm:items-center gap-2.5 w-full"
+                >
+                  <span
+                    className="shrink-0 mt-0.5 sm:mt-0 px-2 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-semibold text-white"
+                    style={{ backgroundImage: 'var(--brand-gradient)' }}
+                  >
+                    {currentSceneMeta.badge}
+                  </span>
+                  <p className="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed">
+                    {currentCaption}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
             </div>
           )}
 
@@ -1266,68 +1319,124 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
             handleOpenPromo();
           }
         }}
-        className="group ui-card rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 hover:border-[var(--brand-soft-border)] transition-all duration-200 cursor-pointer overflow-hidden"
+        className="group relative rounded-3xl p-4 sm:p-5 lg:p-6 bg-gradient-to-br from-[#0B1026] via-[#1C144A] to-[#2E1065] border border-violet-400/30 shadow-2xl shadow-indigo-950/20 dark:shadow-black/50 hover:border-violet-300/55 hover:shadow-violet-950/35 transition-all duration-300 cursor-pointer overflow-hidden"
       >
-        <div className="relative w-full sm:w-52 h-34 sm:h-28 rounded-xl overflow-hidden shrink-0 border border-slate-200/70 dark:border-slate-700/60 bg-slate-900">
-          <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
-            <img
-              src={magic3dFrameImg}
-              alt="خرید گروهی در خوابگاه‌های دانشجویی"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/55 via-slate-950/15 to-transparent group-hover:via-slate-950/5 transition-colors" />
+        {/* هاله‌های نوری سینمایی و خط درخشان بالای کارت */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-cyan-400/70 via-fuchsia-400/90 to-violet-400/70"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl animate-float-slow"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-cyan-400/15 blur-3xl animate-float-delayed"
+        />
 
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="relative flex items-center justify-center">
-              <span
-                className="animate-ping absolute inline-flex h-11 w-11 rounded-full opacity-50"
-                style={{ backgroundColor: 'var(--brand-primary-hex)' }}
+        <div className="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-center gap-5 lg:gap-7">
+          {/* پیش‌نمایش ویدیویی بزرگ و سینمایی (۴۸٪ عرض دسکتاپ، تمام‌عرض موبایل) */}
+          <div className="relative w-full lg:w-[48%] aspect-video min-h-[220px] sm:min-h-[260px] rounded-2xl overflow-hidden shrink-0 border border-white/20 shadow-2xl shadow-slate-950/60 bg-slate-950">
+            <div className="relative w-full h-full transition-transform duration-700 ease-out group-hover:scale-105 will-change-transform">
+              <img
+                src={magic3dFrameImg}
+                alt="خرید گروهی در خوابگاه‌های دانشجویی"
+                className="w-full h-full object-cover"
               />
-              <span
-                className="relative w-10 h-10 rounded-full text-white flex items-center justify-center shadow-lg border border-white/50 group-hover:scale-110 transition-transform duration-200"
-                style={{ backgroundImage: 'var(--brand-gradient)' }}
-              >
-                <Play className="w-4 h-4 fill-white mr-[-2px]" />
-              </span>
-            </span>
-          </div>
+            </div>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/15 group-hover:via-slate-950/10 transition-colors duration-300" />
 
-          <span
-            dir="ltr"
-            className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold tabular-nums inline-flex items-center gap-1"
-          >
-            <Volume2 className="w-3 h-3 text-emerald-300" />
-            ۰۰:۲۴
-          </span>
-        </div>
+            {/* بج بالای کاور */}
+            <div className="pointer-events-none absolute top-3 right-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span>پیش‌نمایش HD</span>
+            </div>
 
-        <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--brand-soft-bg)] border border-[var(--brand-soft-border)] text-[var(--brand-primary-hex)] dark:text-indigo-300 text-[11px] font-semibold">
-                <Film className="w-3 h-3 shrink-0" />
-                تیزر معرفی سامانه
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                <Volume2 className="w-3 h-3 shrink-0" />
-                همراه با موزیک و افکت صوتی
+            {/* دکمه Play بزرگ و درخشان با حلقه پالس سینمایی */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="relative flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="dm-showcase-pulse-ring absolute inline-flex w-16 h-16 sm:w-20 sm:h-20 rounded-full border-2 border-violet-300/75 bg-fuchsia-500/25"
+                />
+                <span
+                  aria-hidden="true"
+                  className="dm-showcase-pulse-ring absolute inline-flex w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-cyan-300/60"
+                  style={{ animationDelay: '0.85s' }}
+                />
+                <span
+                  className="relative w-15 h-15 sm:w-18 sm:h-18 rounded-full text-white flex items-center justify-center shadow-[0_0_32px_rgba(168,85,247,0.75)] border-2 border-white/75 group-hover:scale-110 transition-transform duration-300"
+                  style={{
+                    backgroundImage: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 52%, #4f46e5 100%)',
+                  }}
+                >
+                  <Play className="w-6 h-6 sm:w-7 sm:h-7 fill-white mr-[-3px]" />
+                </span>
               </span>
             </div>
 
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-[var(--brand-primary-hex)] transition-colors">
-              خرید گروهی در خوابگاه‌های دانشجویی
-            </h2>
-
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
-              آشنایی ۲۴ ثانیه‌ای با سفارش عمده هم‌اتاقی‌ها، پرداخت امانی زرین‌پال و تحویل حضوری درب خوابگاه
-            </p>
+            {/* برچسب زمان و صدا در پایین کاور */}
+            <div className="pointer-events-none absolute bottom-3 inset-x-3 flex items-center justify-between gap-2">
+              <span className="px-3 py-1 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/20 text-white text-[11px] sm:text-xs font-bold tabular-nums inline-flex items-center gap-1.5 shadow-lg">
+                <Volume2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>۰۰:۲۴ • با صدا و انیمیشن</span>
+              </span>
+            </div>
           </div>
 
-          <span className="btn-brand btn-shimmer-hover h-9.5 px-4 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center">
-            <Play className="w-3.5 h-3.5 fill-white shrink-0" />
-            <span>پخش تیزر</span>
-          </span>
+          {/* ستون متن و فراخوان پرانرژی کنار ویدیو */}
+          <div className="flex-1 min-w-0 flex flex-col justify-center space-y-3.5 sm:space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 border border-violet-300/35 text-violet-100 text-[11px] sm:text-xs font-bold backdrop-blur-md">
+                <Film className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span>تیزر معرفی سامانه • ۲۴ ثانیه</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-[11px] font-bold">
+                <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                <span>موزیک و موشن‌گرافیک</span>
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              <h2 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white leading-snug tracking-normal">
+                خرید گروهی در خوابگاه‌های دانشجویی
+              </h2>
+              <p className="text-xs sm:text-sm text-indigo-100/85 leading-relaxed max-w-xl">
+                در ۲۴ ثانیه ببینید چطور با هم‌اتاقی‌ها باکس عمده می‌سازید، با قفل امانی زرین‌پال با خیال راحت پرداخت می‌کنید و سفارش را مستقیم درب خوابگاه تحویل می‌گیرید.
+              </p>
+            </div>
+
+            {/* ۳ پیل رنگی کلیدی */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/18 border border-emerald-300/35 text-emerald-100 text-xs font-bold backdrop-blur-sm">
+                <TrendingDown className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>تا ۳۲٪ صرفه‌جویی عمده</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/18 border border-amber-300/35 text-amber-100 text-xs font-bold backdrop-blur-sm">
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>پرداخت امانی زرین‌پال</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/18 border border-cyan-300/35 text-cyan-100 text-xs font-bold backdrop-blur-sm">
+                <Package className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span>تحویل درب خوابگاه</span>
+              </span>
+            </div>
+
+            {/* دکمه CTA بزرگ و پرانرژی */}
+            <div className="pt-1 flex flex-wrap items-center gap-3">
+              <span
+                className="btn-shimmer-hover inline-flex items-center justify-center gap-2.5 h-11 sm:h-12 px-5 sm:px-6 rounded-2xl text-white text-xs sm:text-sm font-bold shadow-xl shadow-fuchsia-600/35 border border-white/25 group-hover:-translate-y-0.5 transition-all duration-200 whitespace-nowrap"
+                style={{
+                  backgroundImage: 'linear-gradient(270deg, #7c3aed 0%, #c026d3 55%, #4f46e5 100%)',
+                }}
+              >
+                <Play className="w-4 h-4 fill-white shrink-0" />
+                <span>پخش تیزر معرفی (۲۴ ثانیه)</span>
+                <ArrowLeft className="w-4 h-4 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 

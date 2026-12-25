@@ -311,7 +311,7 @@ export default function Dashboard({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 overflow-x-hidden">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 space-y-6 overflow-x-hidden">
       {/* کارت پروفایل و کیف پول */}
       <div className="ui-card rounded-2xl p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-5 min-w-0 bg-[linear-gradient(135deg,var(--brand-soft-bg),transparent_55%)]">
         <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">

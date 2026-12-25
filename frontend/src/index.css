@@ -448,6 +448,9 @@
   .dm-promo-star,
   .dm-promo-wheel,
   .dm-ken-burns,
+  .dm-ken-burns-subtle,
+  .dm-scene-light-sweep,
+  .dm-showcase-pulse-ring,
   .dm-promo-ray,
   .dm-promo-particle,
   .dm-speed-line,
@@ -643,6 +646,58 @@ input:-webkit-autofill:active {
 .dm-ken-burns {
   animation: dmKenBurns 6.5s ease-out forwards;
   will-change: transform;
+}
+
+/* حرکت بسیار ظریف سینمایی دوربین برای پس‌زمینه جاده و سردر خوابگاه در سکانس ۳ */
+@keyframes dmKenBurnsSubtle {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.055) translate3d(1%, -0.8%, 0);
+  }
+}
+
+.dm-ken-burns-subtle {
+  animation: dmKenBurnsSubtle 6.4s ease-out forwards;
+  will-change: transform;
+}
+
+/* موج نور سینمایی گذرا هنگام انتقال بین سکانس‌ها (فقط transform و opacity برای ۶۰ فریم) */
+@keyframes dmSceneLightSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(120%, 0, 0) skewX(-16deg);
+  }
+  35% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-140%, 0, 0) skewX(-16deg);
+  }
+}
+
+.dm-scene-light-sweep {
+  animation: dmSceneLightSweep 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* حلقه پالس ملایم دکمه Play در بنر شوکیس ویدیو */
+@keyframes dmShowcasePulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.dm-showcase-pulse-ring {
+  animation: dmShowcasePulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
 }
 
 /* پرتو نور غروب سمنان و ذرات نورانی شناور */
