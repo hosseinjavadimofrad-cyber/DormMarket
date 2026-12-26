@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import toast, { Toaster, useToasterStore } from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -43,14 +43,51 @@ import {
 import Navbar from './components/Navbar';
 import AuthPage from './components/AuthPage';
 import CampaignCard from './components/CampaignCard';
-import BookingModal from './components/BookingModal';
-import CreateCampaignModal from './components/CreateCampaignModal';
-import Dashboard from './components/Dashboard';
-import WalletModal from './components/WalletModal';
-import ProfileModal from './components/ProfileModal';
-import CampaignDetailModal from './components/CampaignDetailModal';
-import WishlistSection from './components/WishlistSection';
 import DailyQuoteStrip from './components/DailyQuoteStrip';
+import FeaturedDealBanner from './components/FeaturedDealBanner';
+import HotDealsCarousel from './components/HotDealsCarousel';
+import CompareDrawer from './components/CompareDrawer';
+import TopLeadersSection from './components/TopLeadersSection';
+import RecentlyViewedStrip from './components/RecentlyViewedStrip';
+import Footer from './components/Footer';
+import ConfirmActionModal from './components/admin/ConfirmActionModal';
+import EmptyStateIllustration from './components/EmptyStateIllustration';
+import AdSponsorBanner from './components/AdSponsorBanner';
+import UrgentBoxesTicker from './components/UrgentBoxesTicker';
+import {
+  CampaignCardSkeleton,
+  DashboardSkeleton,
+  AdminStatsSkeleton,
+  VideoShowcaseSkeleton,
+  SectionSkeleton,
+} from './components/Skeletons';
+
+// بارگذاری تنبل (Code-Splitting) برای کامپوننت‌های سنگین و مودال‌های غیرفوری جهت حداکثر سرعت لود اولیه
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const FarhikhteganPromoPlayer = lazy(() => import('./components/FarhikhteganPromoPlayer'));
+const WishlistSection = lazy(() => import('./components/WishlistSection'));
+const TrustAndHowItWorks = lazy(() => import('./components/TrustAndHowItWorks'));
+const FaqSection = lazy(() => import('./components/FaqSection'));
+const DormAssistantWidget = lazy(() => import('./components/DormAssistantWidget'));
+const BookingModal = lazy(() => import('./components/BookingModal'));
+const CreateCampaignModal = lazy(() => import('./components/CreateCampaignModal'));
+const WalletModal = lazy(() => import('./components/WalletModal'));
+const ProfileModal = lazy(() => import('./components/ProfileModal'));
+const CampaignDetailModal = lazy(() => import('./components/CampaignDetailModal'));
+const PaymentResultModal = lazy(() => import('./components/PaymentResultModal'));
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
+const InteractiveTourModal = lazy(() => import('./components/InteractiveTourModal'));
+const SupportModal = lazy(() => import('./components/SupportModal'));
+const BoxQrModal = lazy(() => import('./components/BoxQrModal'));
+const MobileAccessModal = lazy(() => import('./components/MobileAccessModal'));
+const QuickViewModal = lazy(() => import('./components/QuickViewModal'));
+const ImageLightbox = lazy(() => import('./components/ImageLightbox'));
+const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal'));
+
+// کش حافظه‌ای سبک Stale-While-Revalidate (SWR) برای پاسخ‌های GET ویترین
+const STOREFRONT_SWR_CACHE = new Map();
+const STOREFRONT_SWR_TTL_MS = 30_000;
 
 function CountUpNumber({ target, duration = 700, format = (v) => v.toLocaleString('fa-IR') }) {
   const [display, setDisplay] = useState(0);
@@ -87,31 +124,6 @@ function CountUpNumber({ target, duration = 700, format = (v) => v.toLocaleStrin
 
   return <>{format(display)}</>;
 }
-import AdminDashboard from './components/AdminDashboard';
-import PaymentResultModal from './components/PaymentResultModal';
-import CommandPalette from './components/CommandPalette';
-import InteractiveTourModal from './components/InteractiveTourModal';
-import FaqSection from './components/FaqSection';
-import DormAssistantWidget from './components/DormAssistantWidget';
-import FeaturedDealBanner from './components/FeaturedDealBanner';
-import HotDealsCarousel from './components/HotDealsCarousel';
-import TrustAndHowItWorks from './components/TrustAndHowItWorks';
-import CompareDrawer from './components/CompareDrawer';
-import TopLeadersSection from './components/TopLeadersSection';
-import RecentlyViewedStrip from './components/RecentlyViewedStrip';
-import SupportModal from './components/SupportModal';
-import Footer from './components/Footer';
-import BoxQrModal from './components/BoxQrModal';
-import MobileAccessModal from './components/MobileAccessModal';
-import QuickViewModal from './components/QuickViewModal';
-import ImageLightbox from './components/ImageLightbox';
-import KeyboardShortcutsModal from './components/KeyboardShortcutsModal';
-import ConfirmActionModal from './components/admin/ConfirmActionModal';
-import EmptyStateIllustration from './components/EmptyStateIllustration';
-import FarhikhteganPromoPlayer from './components/FarhikhteganPromoPlayer';
-import AdSponsorBanner from './components/AdSponsorBanner';
-import UrgentBoxesTicker from './components/UrgentBoxesTicker';
-import { CampaignCardSkeleton } from './components/Skeletons';
 
 const CATEGORIES = [
   {
@@ -706,16 +718,31 @@ export default function App() {
       });
   }, [authLoading, user, recordRecentlyViewed]);
 
-  const fetchCampaigns = useCallback(async () => {
-    setLoadingCampaigns(true);
-    try {
-      const params = { ordering };
-      if (categoryFilter) params.category = categoryFilter;
-      if (statusFilter) params.status = statusFilter;
-      if (bookmarkedOnly && user) params.bookmarked = 'true';
-      if (search.trim()) params.search = search.trim();
+  const fetchCampaigns = useCallback(async ({ forceRefresh = false } = {}) => {
+    const params = { ordering };
+    if (categoryFilter) params.category = categoryFilter;
+    if (statusFilter) params.status = statusFilter;
+    if (bookmarkedOnly && user) params.bookmarked = 'true';
+    if (search.trim()) params.search = search.trim();
 
+    const cacheKey = `${user?.id || 'guest'}::${JSON.stringify(params)}`;
+    const cachedEntry = STOREFRONT_SWR_CACHE.get(cacheKey);
+    const hasFreshCache =
+      !forceRefresh &&
+      cachedEntry &&
+      Date.now() - cachedEntry.timestamp < STOREFRONT_SWR_TTL_MS;
+
+    if (hasFreshCache) {
+      // نمایش فوری داده کش‌شده (Stale-While-Revalidate) بدون مکث سفید + تازه‌سازی بی‌صدا در پس‌زمینه
+      setCampaigns(cachedEntry.data);
+      setLoadingCampaigns(false);
+    } else {
+      setLoadingCampaigns(true);
+    }
+
+    try {
       const { data } = await api.get('/campaigns/', { params });
+      STOREFRONT_SWR_CACHE.set(cacheKey, { data, timestamp: Date.now() });
       setCampaigns(data);
 
       const isUnfiltered = !categoryFilter && !statusFilter && !bookmarkedOnly && !search.trim();
@@ -737,7 +764,7 @@ export default function App() {
   const fetchVerifiedReviews = useCallback(async () => {}, []);
 
   useEffect(() => {
-    const timer = setTimeout(fetchCampaigns, 250);
+    const timer = setTimeout(() => fetchCampaigns(), 200);
     return () => clearTimeout(timer);
   }, [fetchCampaigns]);
 
@@ -760,7 +787,8 @@ export default function App() {
       removeFromRecentlyViewed(targetId);
       setCompareIds((prev) => prev.filter((id) => id !== targetId));
       setDeleteTarget(null);
-      await Promise.all([fetchCampaigns(), fetchProfile()]);
+      STOREFRONT_SWR_CACHE.clear();
+      await Promise.all([fetchCampaigns({ forceRefresh: true }), fetchProfile()]);
     } catch (err) {
       toast.error(extractDrfErrors(err, 'خطا در حذف کمپین.').message);
     } finally {
@@ -1132,10 +1160,15 @@ export default function App() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
               >
-                <AdminDashboard
-                  onBackToExplore={() => setActiveTab('explore')}
-                  onDataChanged={fetchCampaigns}
-                />
+                <Suspense fallback={<AdminStatsSkeleton />}>
+                  <AdminDashboard
+                    onBackToExplore={() => setActiveTab('explore')}
+                    onDataChanged={() => {
+                      STOREFRONT_SWR_CACHE.clear();
+                      fetchCampaigns({ forceRefresh: true });
+                    }}
+                  />
+                </Suspense>
               </motion.div>
             ) : activeTab === 'dashboard' ? (
               <motion.div
@@ -1145,23 +1178,26 @@ export default function App() {
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: 0.2 }}
               >
-                <Dashboard
-                  initialTab={dashboardInitialTab}
-                  onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
-                  onOpenProfile={() => setShowProfileModal(true)}
-                  onOpenCreate={() => setShowCreateModal(true)}
-                  onGoToExplore={() => setActiveTab('explore')}
-                  onDataChanged={() => {
-                    fetchCampaigns();
-                    fetchVerifiedReviews();
-                  }}
-                  darkMode={darkMode}
-                  setDarkMode={setDarkMode}
-                  accentTheme={accentTheme}
-                  setAccentTheme={setAccentTheme}
-                  fontSizeMode={fontSizeMode}
-                  setFontSizeMode={setFontSizeMode}
-                />
+                <Suspense fallback={<DashboardSkeleton />}>
+                  <Dashboard
+                    initialTab={dashboardInitialTab}
+                    onOpenWallet={() => { setSuggestedTopUp(200000); setShowWalletModal(true); }}
+                    onOpenProfile={() => setShowProfileModal(true)}
+                    onOpenCreate={() => setShowCreateModal(true)}
+                    onGoToExplore={() => setActiveTab('explore')}
+                    onDataChanged={() => {
+                      STOREFRONT_SWR_CACHE.clear();
+                      fetchCampaigns({ forceRefresh: true });
+                      fetchVerifiedReviews();
+                    }}
+                    darkMode={darkMode}
+                    setDarkMode={setDarkMode}
+                    accentTheme={accentTheme}
+                    setAccentTheme={setAccentTheme}
+                    fontSizeMode={fontSizeMode}
+                    setFontSizeMode={setFontSizeMode}
+                  />
+                </Suspense>
               </motion.div>
             ) : activeTab === 'guide' ? (
               <motion.main
@@ -1194,15 +1230,17 @@ export default function App() {
                   </button>
                 </div>
 
-                <TrustAndHowItWorks
-                  activeTab={trustTab}
-                  onTabChange={setTrustTab}
-                  onOpenTour={() => setShowTourModal(true)}
-                  onOpenCreate={() => setShowCreateModal(true)}
-                  onOpenSupport={() => setShowSupportModal(true)}
-                />
+                <Suspense fallback={<SectionSkeleton />}>
+                  <TrustAndHowItWorks
+                    activeTab={trustTab}
+                    onTabChange={setTrustTab}
+                    onOpenTour={() => setShowTourModal(true)}
+                    onOpenCreate={() => setShowCreateModal(true)}
+                    onOpenSupport={() => setShowSupportModal(true)}
+                  />
 
-                <FaqSection />
+                  <FaqSection />
+                </Suspense>
               </motion.main>
             ) : (
               <motion.main
@@ -1305,12 +1343,14 @@ export default function App() {
                 </section>
 
                 {/* پیش‌نمایش تیزر ویدیویی انیمیشنی معرفی خرید گروهی در خوابگاه‌های دانشجویی */}
-                <FarhikhteganPromoPlayer
-                  onExploreBoxes={() => {
-                    setStorefrontTab('all');
-                    scrollToExploreSection('storefront-grid');
-                  }}
-                />
+                <Suspense fallback={<VideoShowcaseSkeleton />}>
+                  <FarhikhteganPromoPlayer
+                    onExploreBoxes={() => {
+                      setStorefrontTab('all');
+                      scrollToExploreSection('storefront-grid');
+                    }}
+                  />
+                </Suspense>
 
                 {/* نوار زنده و بی‌نهایت «در آستانه تکمیل» با موتور ریاضی requestAnimationFrame */}
                 <UrgentBoxesTicker
@@ -1356,15 +1396,17 @@ export default function App() {
 
                 {/* تب پیشنهاد کالا و رای‌گیری خوابگاهی */}
                 {storefrontTab === 'wishlist' && (
-                  <WishlistSection
-                    onRequireAuth={() => requireAuth(() => {}, 'explore')}
-                    onLaunchCampaign={(wishItem) =>
-                      requireAuth(() => {
-                        setCreateDraft(wishItem);
-                        setShowCreateModal(true);
-                      }, 'explore')
-                    }
-                  />
+                  <Suspense fallback={<SectionSkeleton />}>
+                    <WishlistSection
+                      onRequireAuth={() => requireAuth(() => {}, 'explore')}
+                      onLaunchCampaign={(wishItem) =>
+                        requireAuth(() => {
+                          setCreateDraft(wishItem);
+                          setShowCreateModal(true);
+                        }, 'explore')
+                      }
+                    />
+                  </Suspense>
                 )}
 
                 {/* تب ۲: پیشنهادهای داغ و ویژه */}
@@ -1943,31 +1985,34 @@ export default function App() {
           />
 
           {/* پشتیبانی و راهنمای شناور */}
-          <DormAssistantWidget
-            user={user}
-            campaigns={catalogSource}
-            externalOpen={assistantOpen}
-            onExternalOpenChange={setAssistantOpen}
-            onSelectCampaign={openCampaignDetail}
-            onOpenWallet={() =>
-              requireAuth(() => {
-                setSuggestedTopUp(200000);
-                setShowWalletModal(true);
-              }, 'explore')
-            }
-            onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
-            onOpenDashboard={() => openDashboardTab('created')}
-            onOpenTransactions={() => openDashboardTab('transactions')}
-            onOpenGuide={() => jumpToTrustSection('how')}
-            onOpenSupport={() => setShowSupportModal(true)}
-            onOpenLogin={() => {
-              postLoginReturnRef.current = { tab: activeTab, action: null };
-              setActiveTab('login');
-            }}
-          />
+          <Suspense fallback={null}>
+            <DormAssistantWidget
+              user={user}
+              campaigns={catalogSource}
+              externalOpen={assistantOpen}
+              onExternalOpenChange={setAssistantOpen}
+              onSelectCampaign={openCampaignDetail}
+              onOpenWallet={() =>
+                requireAuth(() => {
+                  setSuggestedTopUp(200000);
+                  setShowWalletModal(true);
+                }, 'explore')
+              }
+              onOpenCreate={() => requireAuth(() => setShowCreateModal(true), 'explore')}
+              onOpenDashboard={() => openDashboardTab('created')}
+              onOpenTransactions={() => openDashboardTab('transactions')}
+              onOpenGuide={() => jumpToTrustSection('how')}
+              onOpenSupport={() => setShowSupportModal(true)}
+              onOpenLogin={() => {
+                postLoginReturnRef.current = { tab: activeTab, action: null };
+                setActiveTab('login');
+              }}
+            />
+          </Suspense>
 
-          {/* مودال‌ها با انیمیشن ورود و خروج روان */}
-          <AnimatePresence>
+          {/* مودال‌ها با انیمیشن ورود و خروج روان و بارگذاری تنبل (Code-Splitting) */}
+          <Suspense fallback={null}>
+            <AnimatePresence>
             {showCommandPalette && (
               <CommandPalette
                 key="command-palette"
@@ -2082,7 +2127,10 @@ export default function App() {
                 key="booking-modal"
                 campaign={selectedCampaign}
                 onClose={() => setSelectedCampaign(null)}
-                onSuccess={fetchCampaigns}
+                onSuccess={() => {
+                  STOREFRONT_SWR_CACHE.clear();
+                  fetchCampaigns({ forceRefresh: true });
+                }}
                 onNeedTopUp={(amount) => { setSuggestedTopUp(amount); setShowWalletModal(true); }}
               />
             )}
@@ -2099,7 +2147,8 @@ export default function App() {
                     recordRecentlyViewed(createdCamp);
                   }
                   setCreateDraft(null);
-                  fetchCampaigns();
+                  STOREFRONT_SWR_CACHE.clear();
+                  fetchCampaigns({ forceRefresh: true });
                 }}
               />
             )}
@@ -2140,6 +2189,7 @@ export default function App() {
               />
             )}
           </AnimatePresence>
+          </Suspense>
 
           {/* مودال تایید اختصاصی حذف باکس از ویترین (بدون window.confirm) */}
           <ConfirmActionModal

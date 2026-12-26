@@ -367,3 +367,35 @@ class AccountsAuthSecurityAndHealthTests(APITestCase):
         tx_res = self.client.get('/api/accounts/wallet/transactions/')
         self.assertEqual(tx_res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(tx_res.data), 0)
+
+    def test_12_admin_users_directory_security_and_fields(self):
+        # ۱. کاربر ناشناس -> 401
+        self.client.force_authenticate(user=None)
+        anon_res = self.client.get('/api/accounts/admin/users/')
+        self.assertEqual(anon_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # ۲. دانشجوی عادی -> 403 Forbidden
+        self.client.force_authenticate(user=self.student)
+        student_res = self.client.get('/api/accounts/admin/users/')
+        self.assertEqual(student_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # ۳. ادمین -> 200 OK با فیلدهای امن و بدون فیلد حساس password
+        self.client.force_authenticate(user=self.admin)
+        admin_res = self.client.get('/api/accounts/admin/users/')
+        self.assertEqual(admin_res.status_code, status.HTTP_200_OK)
+        self.assertIn('results', admin_res.data)
+        self.assertIn('summary', admin_res.data)
+        self.assertGreaterEqual(len(admin_res.data['results']), 2)
+        for row in admin_res.data['results']:
+            self.assertNotIn('password', row)
+            self.assertIn('full_name', row)
+            self.assertIn('dorm_name', row)
+            self.assertIn('wallet_balance', row)
+            self.assertIn('created_campaigns_count', row)
+            self.assertIn('participations_count', row)
+
+        # ۴. پشتیبانی از فیلتر q و dorm
+        q_res = self.client.get(f'/api/accounts/admin/users/?q={self.student.phone_number}')
+        self.assertEqual(q_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(q_res.data['results']), 1)
+        self.assertEqual(q_res.data['results'][0]['phone_number'], self.student.phone_number)

@@ -121,6 +121,7 @@ if HAS_DRF_SPECTACULAR:
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'django.middleware.gzip.GZipMiddleware',
     *(
         ['whitenoise.middleware.WhiteNoiseMiddleware']
         if HAS_WHITENOISE

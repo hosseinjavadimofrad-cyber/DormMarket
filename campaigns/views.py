@@ -424,6 +424,7 @@ class MyDashboardView(APIView):
         participations = list(
             Participation.objects.filter(user=request.user)
             .select_related('campaign', 'campaign__leader', 'user')
+            .prefetch_related('disputes')
             .order_by('-joined_at')
         )
         serializer_ctx = build_campaign_serializer_context(request, created)

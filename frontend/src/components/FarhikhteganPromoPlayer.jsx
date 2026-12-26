@@ -1342,6 +1342,8 @@ export default function FarhikhteganPromoPlayer({ onExploreBoxes }) {
               <img
                 src={magic3dFrameImg}
                 alt="خرید گروهی در خوابگاه‌های دانشجویی"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

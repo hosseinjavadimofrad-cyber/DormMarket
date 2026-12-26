@@ -451,6 +451,7 @@
   .dm-ken-burns-subtle,
   .dm-scene-light-sweep,
   .dm-showcase-pulse-ring,
+  .dm-shimmer::after,
   .dm-promo-ray,
   .dm-promo-particle,
   .dm-speed-line,
@@ -698,6 +699,45 @@ input:-webkit-autofill:active {
 .dm-showcase-pulse-ring {
   animation: dmShowcasePulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform, opacity;
+}
+
+/* افکت Shimmer روان ۶۰ فریم برای اسکلتون‌های بارگذاری */
+@keyframes dmShimmerSlide {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.dm-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.dm-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 100%
+  );
+  animation: dmShimmerSlide 1.5s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.dark .dm-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.14) 50%,
+    transparent 100%
+  );
 }
 
 /* پرتو نور غروب سمنان و ذرات نورانی شناور */

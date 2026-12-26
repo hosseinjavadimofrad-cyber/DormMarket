@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   Users,
+  UserRound,
   Wallet,
   Package,
   CheckCircle2,
@@ -50,7 +51,7 @@ const ADMIN_TABS = [
   { id: 'overview', label: 'نمای کلی و نمودارها', icon: LayoutDashboard },
   { id: 'campaigns', label: 'مدیریت باکس‌ها', icon: Package },
   { id: 'disputes', label: 'حل اختلاف امانی', icon: ShieldAlert },
-  { id: 'users', label: 'مدیریت کاربران', icon: Users },
+  { id: 'users', label: 'کاربران ثبت‌نامی', icon: Users },
   { id: 'transactions', label: 'گزارش تراکنش‌ها', icon: Receipt },
 ];
 
@@ -174,10 +175,12 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
     page: 1,
     page_size: 10,
     total_pages: 1,
+    summary: { total_users: 0, active_users: 0, dormitories_count: 0, dormitories: [] },
   });
   const [usersLoading, setUsersLoading] = useState(false);
   const [userSearchInput, setUserSearchInput] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [userDorm, setUserDorm] = useState('');
   const [userStatus, setUserStatus] = useState('');
   const [userRole, setUserRole] = useState('');
   const [userPage, setUserPage] = useState(1);
@@ -347,7 +350,11 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
       const params = new URLSearchParams();
       params.set('page', String(userPage));
       params.set('page_size', '10');
-      if (userSearch.trim()) params.set('search', userSearch.trim());
+      if (userSearch.trim()) {
+        params.set('q', userSearch.trim());
+        params.set('search', userSearch.trim());
+      }
+      if (userDorm) params.set('dorm', userDorm);
       if (userStatus) params.set('status', userStatus);
       if (userRole) params.set('role', userRole);
 
@@ -359,7 +366,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
     } finally {
       setUsersLoading(false);
     }
-  }, [userPage, userSearch, userStatus, userRole]);
+  }, [userPage, userSearch, userDorm, userStatus, userRole]);
 
   const fetchTransactionsList = useCallback(async () => {
     setTxLoading(true);
@@ -399,7 +406,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
     const timer = setTimeout(() => {
       setUserSearch(userSearchInput);
       setUserPage(1);
-    }, 350);
+    }, 200);
     return () => clearTimeout(timer);
   }, [userSearchInput]);
 
@@ -591,8 +598,12 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
       title: 'کل دانشجویان ثبت‌نامی',
       amount: formatPrice(stats?.total_users),
       unit: 'نفر',
-      hint: `${formatPrice(stats?.active_users ?? stats?.total_users)} حساب کاربری فعال`,
+      hint: `${formatPrice(stats?.active_users ?? stats?.total_users)} حساب فعال • مشاهده لیست`,
       icon: Users,
+      onClick: () => {
+        setActiveTab('users');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
       cardBg:
         'bg-gradient-to-br from-fuchsia-50/90 via-white to-purple-50/85 dark:from-fuchsia-950/45 dark:via-[#10182B] dark:to-violet-950/35 border-fuchsia-200/85 dark:border-fuchsia-500/30',
       glowBg: 'bg-fuchsia-400/20 dark:bg-fuchsia-500/20',
@@ -638,7 +649,7 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
   ];
 
   const hasCampFilters = Boolean(campSearchInput.trim() || campStatus || campCategory);
-  const hasUserFilters = Boolean(userSearchInput.trim() || userStatus || userRole);
+  const hasUserFilters = Boolean(userSearchInput.trim() || userDorm || userStatus || userRole);
   const hasTxFilters = Boolean(txSearchInput.trim() || txType || txDirection);
 
   const isCurrentRefreshing =
@@ -728,6 +739,17 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                     {openCount.toLocaleString('fa-IR')}
                   </span>
                 )}
+                {tab.id === 'users' && Number(stats?.total_users || 0) > 0 && (
+                  <span
+                    className={`min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums shrink-0 ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : 'bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-700 dark:text-fuchsia-300'
+                    }`}
+                  >
+                    {Number(stats?.total_users || 0).toLocaleString('fa-IR')}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -740,10 +762,26 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {statCards.map((card) => {
               const Icon = card.icon;
+              const isClickable = typeof card.onClick === 'function';
               return (
                 <div
                   key={card.title}
-                  className={`group relative rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden ${card.cardBg}`}
+                  onClick={card.onClick}
+                  role={isClickable ? 'button' : undefined}
+                  tabIndex={isClickable ? 0 : undefined}
+                  onKeyDown={
+                    isClickable
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            card.onClick();
+                          }
+                        }
+                      : undefined
+                  }
+                  className={`group relative rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden ${card.cardBg} ${
+                    isClickable ? 'cursor-pointer' : ''
+                  }`}
                 >
                   <div className={`h-1.5 w-full ${card.topBar}`} />
                   <div
@@ -1218,36 +1256,39 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
         </div>
       )}
 
-      {/* ================= تب ۳: مدیریت کاربران ================= */}
+      {/* ================= تب ۳: کاربران ثبت‌نامی ================= */}
       {activeTab === 'users' && (
         <div className="space-y-4">
-          {/* نوار جستجو و فیلتر کاربران */}
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs">
+          {/* نوار جستجو و فیلتر کاربران (با فیلتر خوابگاه، وضعیت و نقش) */}
+          <div className="rounded-2xl bg-white dark:bg-[#10182B] border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div className="md:col-span-5 relative">
+              <div className="md:col-span-4 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={userSearchInput}
                   onChange={(e) => setUserSearchInput(e.target.value)}
-                  placeholder="جستجوی نام، نام خانوادگی، شماره موبایل یا خوابگاه..."
+                  placeholder="جستجوی نام، موبایل، خوابگاه یا شماره اتاق..."
                   className="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="md:col-span-2">
                 <select
-                  value={userStatus}
+                  value={userDorm}
                   onChange={(e) => {
-                    setUserStatus(e.target.value);
+                    setUserDorm(e.target.value);
                     setUserPage(1);
                   }}
-                  aria-label="فیلتر وضعیت حساب"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  aria-label="فیلتر خوابگاه"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 >
-                  <option value="">همه وضعیت‌ها</option>
-                  <option value="active">حساب‌های فعال</option>
-                  <option value="inactive">حساب‌های غیرفعال</option>
+                  <option value="">همه خوابگاه‌ها</option>
+                  {(usersData.summary?.dormitories || []).map((dorm) => (
+                    <option key={dorm} value={dorm}>
+                      {dorm}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1259,33 +1300,62 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                     setUserPage(1);
                   }}
                   aria-label="فیلتر نقش کاربری"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
                 >
                   <option value="">همه نقش‌ها</option>
-                  <option value="student">دانشجو</option>
-                  <option value="admin">مدیر</option>
+                  <option value="student">دانشجویان</option>
+                  <option value="admin">مدیران</option>
                 </select>
               </div>
 
-              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-2">
+              <div className="md:col-span-2">
+                <select
+                  value={userStatus}
+                  onChange={(e) => {
+                    setUserStatus(e.target.value);
+                    setUserPage(1);
+                  }}
+                  aria-label="فیلتر وضعیت حساب"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                >
+                  <option value="">همه وضعیت‌ها</option>
+                  <option value="active">حساب‌های فعال</option>
+                  <option value="inactive">حساب‌های غیرفعال</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2 flex items-center justify-between md:justify-end gap-1.5">
                 {hasUserFilters && (
                   <button
                     type="button"
                     onClick={() => {
                       setUserSearchInput('');
                       setUserSearch('');
+                      setUserDorm('');
                       setUserStatus('');
                       setUserRole('');
                       setUserPage(1);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    حذف فیلتر
+                    حذف
                   </button>
                 )}
-                <span className="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold tabular-nums shrink-0">
-                  {formatPrice(usersData.count)} کاربر
+                <button
+                  type="button"
+                  onClick={fetchUsersList}
+                  disabled={usersLoading}
+                  title="بروزرسانی لیست کاربران"
+                  className="h-9 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${usersLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <span className="px-2.5 py-2 rounded-xl bg-fuchsia-50 dark:bg-fuchsia-950/50 border border-fuchsia-200/70 dark:border-fuchsia-500/30 text-fuchsia-700 dark:text-fuchsia-300 text-xs font-bold tabular-nums shrink-0">
+                  <span dir="ltr" className="inline-block">
+                    {formatPrice(usersData.count)}
+                  </span>{' '}
+                  کاربر
                 </span>
               </div>
             </div>
@@ -1297,11 +1367,12 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
             <EmptyStateCard
               icon={Users}
               title="کاربری با این مشخصات پیدا نشد"
-              subtitle="عبارت جستجو یا فیلتر وضعیت و نقش کاربری را تغییر دهید."
+              subtitle="عبارت جستجو یا فیلتر خوابگاه، وضعیت و نقش کاربری را تغییر دهید."
               hasFilters={hasUserFilters}
               onReset={() => {
                 setUserSearchInput('');
                 setUserSearch('');
+                setUserDorm('');
                 setUserStatus('');
                 setUserRole('');
                 setUserPage(1);
@@ -1335,29 +1406,44 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                             className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
                           >
                             <td className="py-3.5 px-4">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-slate-900 dark:text-white">
-                                  {fullName}
-                                </span>
-                                {(u.is_staff || u.is_superuser) && (
-                                  <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70 text-[10px] font-bold">
-                                    {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
-                                  </span>
-                                )}
+                              <div className="flex items-center gap-2.5">
+                                <div
+                                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ${
+                                    u.is_staff || u.is_superuser
+                                      ? 'bg-gradient-to-br from-violet-500 to-fuchsia-600'
+                                      : 'bg-gradient-to-br from-indigo-500 to-sky-500'
+                                  }`}
+                                >
+                                  <UserRound className="w-4 h-4 shrink-0" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-bold text-slate-900 dark:text-white">
+                                      {fullName}
+                                    </span>
+                                    {(u.is_staff || u.is_superuser) && (
+                                      <span className="px-2 py-0.5 rounded-full bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-800 dark:text-fuchsia-200 border border-fuchsia-200/80 dark:border-fuchsia-500/35 text-[10px] font-bold">
+                                        {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 tabular-nums">
+                                    عضویت: {formatPersianDateTime(u.date_joined)}
+                                  </p>
+                                </div>
                               </div>
-                              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 tabular-nums">
-                                عضویت: {formatPersianDateTime(u.date_joined)}
-                              </p>
                             </td>
 
                             <td className="py-3.5 px-4">
-                              <p dir="ltr" className="text-right font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                                {u.phone_number}
+                              <p className="font-bold text-slate-800 dark:text-slate-200">
+                                <span dir="ltr" className="inline-block tabular-nums">
+                                  {u.phone_number}
+                                </span>
                               </p>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+                              <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-200/75 dark:border-sky-500/30 text-sky-800 dark:text-sky-200 text-[11px] font-semibold">
                                 <Building2 className="w-3 h-3 shrink-0" />
                                 {u.dormitory_name || '---'} • اتاق {u.room_number || '---'}
-                              </p>
+                              </span>
                             </td>
 
                             <td className="py-3.5 px-4">
@@ -1465,20 +1551,33 @@ export default function AdminDashboard({ onBackToExplore, onDataChanged }) {
                       className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                              {fullName}
-                            </h4>
-                            {(u.is_staff || u.is_superuser) && (
-                              <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
-                                {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
-                              </span>
-                            )}
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 shadow-xs ${
+                              u.is_staff || u.is_superuser
+                                ? 'bg-gradient-to-br from-violet-500 to-fuchsia-600'
+                                : 'bg-gradient-to-br from-indigo-500 to-sky-500'
+                            }`}
+                          >
+                            <UserRound className="w-4 h-4 shrink-0" />
                           </div>
-                          <p dir="ltr" className="text-right text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                            {u.phone_number}
-                          </p>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                {fullName}
+                              </h4>
+                              {(u.is_staff || u.is_superuser) && (
+                                <span className="px-2 py-0.5 rounded-full bg-fuchsia-100 dark:bg-fuchsia-500/20 text-fuchsia-800 dark:text-fuchsia-200 text-[10px] font-bold">
+                                  {u.is_superuser ? 'مدیر ارشد' : 'مدیر'}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              <span dir="ltr" className="inline-block tabular-nums">
+                                {u.phone_number}
+                              </span>
+                            </p>
+                          </div>
                         </div>
 
                         <span

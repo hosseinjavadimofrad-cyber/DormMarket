@@ -24,10 +24,12 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/framer-motion')) return 'motion-vendor'
-          if (id.includes('node_modules/lucide-react')) return 'icons-vendor'
+          if (id.includes('node_modules/lucide-react')) return 'lucide-icons'
           if (id.includes('node_modules/qrcode.react')) return 'qr-vendor'
-          if (id.includes('node_modules')) return 'react-vendor'
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react-vendor'
+          if (id.includes('node_modules')) return 'vendor-misc'
           if (id.includes('/components/AdminDashboard') || id.includes('/components/admin/')) return 'admin-panel'
+          if (id.includes('/components/FarhikhteganPromoPlayer') || id.includes('/utils/teaserAudio')) return 'promo-player'
         },
       },
     },

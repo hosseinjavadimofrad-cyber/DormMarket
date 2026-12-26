@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, memo } from 'react';
 import { motion } from 'framer-motion';
 import {
   Package,
@@ -36,7 +36,7 @@ const AVATAR_PALETTES = [
   'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300',
 ];
 
-export default function CampaignCard({
+function CampaignCard({
   campaign,
   index = 0,
   viewMode = 'grid',
@@ -122,6 +122,7 @@ export default function CampaignCard({
               src={activeImageSrc}
               alt={campaign.product_name}
               loading="lazy"
+              decoding="async"
               onError={() => setFallbackLevel((lvl) => lvl + 1)}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
@@ -537,3 +538,5 @@ export default function CampaignCard({
     </motion.article>
   );
 }
+
+export default memo(CampaignCard);

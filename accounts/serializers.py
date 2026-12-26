@@ -137,6 +137,8 @@ class WalletTransactionSerializer(serializers.ModelSerializer):
 
 
 class AdminStudentSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    dorm_name = serializers.ReadOnlyField(source='dormitory_name')
     created_campaigns_count = serializers.SerializerMethodField()
     participations_count = serializers.SerializerMethodField()
     rating_avg = serializers.SerializerMethodField()
@@ -145,12 +147,16 @@ class AdminStudentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Student
         fields = [
-            'id', 'phone_number', 'first_name', 'last_name',
-            'dormitory_name', 'room_number', 'wallet_balance',
+            'id', 'phone_number', 'first_name', 'last_name', 'full_name',
+            'dormitory_name', 'dorm_name', 'room_number', 'wallet_balance',
             'is_active', 'is_staff', 'is_superuser', 'date_joined',
             'created_campaigns_count', 'participations_count',
             'rating_avg', 'rating_count',
         ]
+
+    def get_full_name(self, obj) -> str:
+        name = f"{obj.first_name or ''} {obj.last_name or ''}".strip()
+        return name or 'دانشجو'
 
     def get_created_campaigns_count(self, obj) -> int:
         if hasattr(obj, 'created_campaigns_count'):

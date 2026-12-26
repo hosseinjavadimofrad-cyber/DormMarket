@@ -507,16 +507,21 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
           aria-hidden="true"
           className="pointer-events-none absolute top-0 inset-x-0 h-[2px] z-30 bg-gradient-to-l from-violet-500 via-indigo-500 to-fuchsia-500 opacity-90"
         />
-        {/* بنر هدر موبایل (< lg) — فشرده در موبایل برای نمایش کامل فرم در یک صفحه */}
+        {/* بنر هدر موبایل (< lg) — ضدبریدگی در عرض ۳۶۰px تا ۴۳۰px */}
         <div className="lg:hidden relative w-full max-w-full min-w-0 box-border p-4 md:p-6 text-white ui-hero-banner space-y-2.5 md:space-y-4">
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
                 <ShoppingBag className="w-4 h-4 text-white shrink-0" />
               </div>
-              <div className="min-w-0">
-                <p className="text-sm sm:text-base font-bold leading-tight truncate text-white">DormMarket</p>
-                <p className="text-[11px] sm:text-xs text-white/90 font-medium truncate">
+              <div className="shrink-0">
+                <p
+                  dir="ltr"
+                  className="text-sm sm:text-base font-bold leading-tight text-white whitespace-nowrap shrink-0"
+                >
+                  DormMarket
+                </p>
+                <p className="hidden sm:block text-xs text-white/90 font-medium whitespace-nowrap">
                   خرید گروهی خوابگاه
                 </p>
               </div>
@@ -530,7 +535,8 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                   className="h-8.5 px-2.5 sm:px-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Store className="w-3.5 h-3.5 shrink-0" />
-                  <span>بازگشت به ویترین</span>
+                  <span className="sm:hidden">ویترین</span>
+                  <span className="hidden sm:inline">بازگشت به ویترین</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               )}
@@ -597,7 +603,9 @@ export default function AuthPage({ darkMode, setDarkMode, onBackToExplore, onAut
                 <ShoppingBag className="w-5 h-5 text-white shrink-0" />
               </div>
               <div className="min-w-0">
-                <p className="text-lg font-bold leading-tight truncate text-white">DormMarket</p>
+                <p dir="ltr" className="text-lg font-bold leading-tight text-white whitespace-nowrap">
+                  DormMarket
+                </p>
                 <p className="text-xs text-white/90 font-medium mt-0.5 truncate">خرید گروهی خوابگاه</p>
               </div>
             </div>

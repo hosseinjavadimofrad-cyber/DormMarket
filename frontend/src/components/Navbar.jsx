@@ -292,7 +292,10 @@ export default function Navbar({
               <div className="w-8 h-8 rounded-xl bg-[image:var(--brand-gradient)] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <ShoppingBag className="w-4 h-4" />
               </div>
-              <span className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-normal hidden sm:block">
+              <span
+                dir="ltr"
+                className="font-bold text-base sm:text-lg text-slate-900 dark:text-white tracking-normal whitespace-nowrap shrink-0 hidden sm:block"
+              >
                 DormMarket
               </span>
             </button>
@@ -425,7 +428,9 @@ export default function Navbar({
                   className="whitespace-nowrap shrink-0 h-8 sm:h-9 max-w-[104px] sm:max-w-none flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/90 dark:bg-emerald-500/15 hover:bg-emerald-100/90 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 font-semibold text-[11px] sm:text-sm shadow-xs transition-all cursor-pointer touch-manipulation select-none tabular-nums"
                 >
                   <Wallet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="truncate">{formatPrice(user?.wallet_balance)}</span>
+                  <span dir="ltr" className="inline-block truncate tabular-nums">
+                    {formatPrice(user?.wallet_balance)}
+                  </span>
                   <span className="hidden xl:inline text-[11px] font-bold text-emerald-700/80 dark:text-emerald-300/80">
                     تومان
                   </span>
@@ -698,8 +703,10 @@ export default function Navbar({
                     </div>
 
                     <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-white tabular-nums">
-                        {formatPrice(user?.wallet_balance)}{' '}
+                      <span className="text-sm font-bold text-white">
+                        <span dir="ltr" className="inline-block tabular-nums">
+                          {formatPrice(user?.wallet_balance)}
+                        </span>{' '}
                         <span className="text-[11px] font-medium text-emerald-300">تومان</span>
                       </span>
                       <button

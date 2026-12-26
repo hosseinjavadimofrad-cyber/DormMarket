@@ -422,7 +422,8 @@ class AdminUserListView(APIView):
             rating_count_val=Count('received_ratings', distinct=True),
         ).order_by('-date_joined', '-id')
 
-        search = (request.query_params.get('search') or '').strip()
+        search = (request.query_params.get('q') or request.query_params.get('search') or '').strip()
+        dorm_param = (request.query_params.get('dorm') or '').strip()
         status_param = request.query_params.get('status')
         role_param = request.query_params.get('role')
 
@@ -432,7 +433,10 @@ class AdminUserListView(APIView):
                 | Q(first_name__icontains=search)
                 | Q(last_name__icontains=search)
                 | Q(dormitory_name__icontains=search)
+                | Q(room_number__icontains=search)
             )
+        if dorm_param:
+            queryset = queryset.filter(dormitory_name__icontains=dorm_param)
         if status_param == 'active':
             queryset = queryset.filter(is_active=True)
         elif status_param == 'inactive':
@@ -443,9 +447,27 @@ class AdminUserListView(APIView):
         elif role_param == 'student':
             queryset = queryset.filter(is_staff=False, is_superuser=False)
 
+        summary_agg = Student.objects.aggregate(
+            total_users=Count('id'),
+            active_users=Count('id', filter=Q(is_active=True)),
+        )
+        dormitories = sorted(
+            {
+                d.strip()
+                for d in Student.objects.exclude(dormitory_name='').values_list('dormitory_name', flat=True)
+                if d and d.strip()
+            }
+        )
+
         items, meta = paginate_queryset(queryset, request, default_page_size=10)
         return Response({
             **meta,
+            'summary': {
+                'total_users': summary_agg['total_users'] or 0,
+                'active_users': summary_agg['active_users'] or 0,
+                'dormitories_count': len(dormitories),
+                'dormitories': dormitories,
+            },
             'results': AdminStudentSerializer(items, many=True).data,
         })
 
